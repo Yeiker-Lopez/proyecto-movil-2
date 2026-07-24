@@ -19,6 +19,7 @@ const menuItems = [
   { label: "Escanear QR", action: "scan" },
   { label: "Asistentes", action: "attendees" },
   { label: "Notificaciones", action: "notifications" },
+  { label: "Volver a vista de usuario", action: "user-view" },
 ];
 
 export function OrganizerSettingsScreen() {
@@ -43,6 +44,9 @@ export function OrganizerSettingsScreen() {
         break;
       case "notifications":
         router.push("/notifications");
+        break;
+      case "user-view":
+        router.replace("/(tabs)");
         break;
       default:
         break;
