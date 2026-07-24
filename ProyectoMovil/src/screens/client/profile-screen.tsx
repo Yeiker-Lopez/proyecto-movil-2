@@ -196,14 +196,22 @@ export function ProfileScreen() {
         {renderSection("App", appItems)}
 
         {(user?.role === "organizador" || hasPublishedEvents) && (
-          <Pressable
-            onPress={() => router.push("/organizer/dashboard")}
-            style={styles.organizerButton}
-          >
-            <Text style={styles.organizerButtonText}>
-              Ir a mi dashboard de eventos
-            </Text>
-          </Pressable>
+          <View style={styles.eventManagementActions}>
+            <Pressable
+              onPress={() => router.push("/organizer/dashboard")}
+              style={styles.organizerButton}
+            >
+              <Text style={styles.organizerButtonText}>
+                Ir a mi dashboard de eventos
+              </Text>
+            </Pressable>
+            <Pressable
+              onPress={() => router.push("/organizer/scan-qr")}
+              style={styles.scanButton}
+            >
+              <Text style={styles.scanButtonText}>Escanear QR de entradas</Text>
+            </Pressable>
+          </View>
         )}
 
         <Pressable onPress={handleLogout} style={styles.logoutButton}>
@@ -312,8 +320,6 @@ const getStyles = (
       borderColor: colors.border,
       borderRadius: 14,
       borderWidth: 1,
-      marginHorizontal: 20,
-      marginTop: 20,
       paddingVertical: 14,
     },
     organizerButtonText: {
@@ -321,6 +327,18 @@ const getStyles = (
       fontSize: 14,
       fontWeight: "700",
     },
+    eventManagementActions: {
+      gap: 10,
+      marginHorizontal: 20,
+      marginTop: 20,
+    },
+    scanButton: {
+      alignItems: "center",
+      backgroundColor: colors.accent,
+      borderRadius: 14,
+      paddingVertical: 14,
+    },
+    scanButtonText: { color: "#fff", fontSize: 14, fontWeight: "700" },
     logoutButton: {
       alignItems: "center",
       backgroundColor: mode === "dark" ? "rgba(255,255,255,0.10)" : "#fdece8",
