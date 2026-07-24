@@ -1,0 +1,220 @@
+import { API_BASE_URL } from "@/src/config/api";
+import type { EventItem, Review, Ticket } from "@/src/types";
+import { DEFAULT_EVENT_IMAGE } from "@/src/utils/event-helpers";
+
+function getApiOrigin(): string {
+  return API_BASE_URL.replace(/\/api\/?$/, "");
+}
+
+/** Convierte URLs del servidor (localhost o relativas) para que carguen en el teléfono. */
+function resolveMediaUrl(url: string | null | undefined): string {
+  if (!url) {
+    return DEFAULT_EVENT_IMAGE;
+  }
+
+  if (url.startsWith("/")) {
+    return `${getApiOrigin()}${url}`;
+  }
+
+  try {
+    const apiOrigin = new URL(getApiOrigin());
+    const parsed = new URL(url);
+
+    if (
+      parsed.hostname === "127.0.0.1" ||
+      parsed.hostname === "localhost" ||
+      parsed.hostname === "10.0.2.2"
+    ) {
+      parsed.protocol = apiOrigin.protocol;
+      parsed.hostname = apiOrigin.hostname;
+      parsed.port = apiOrigin.port;
+      return parsed.toString();
+    }
+  } catch {
+    return url;
+  }
+
+  return url;
+}
+
+export interface ApiUser {
+  id: number;
+  nombre: string;
+  email: string;
+  role: string;
+}
+
+export interface ApiEvent {
+  id: number;
+  titulo: string;
+  descripcion: string;
+  categoria: string;
+  fecha: string;
+  hora_inicio?: string;
+  hora_fin?: string;
+  horario?: string | null;
+  ciudad: string;
+  direccion: string;
+  latitud?: number | null;
+  longitud?: number | null;
+  precio: number;
+  capacidad: number;
+  disponibles?: number;
+  imagen_url?: string | null;
+  imagenes_extra?: string[];
+  destacado?: boolean;
+  organizador_id: number;
+  organizador?: { id: number; nombre: string; email?: string };
+}
+
+export interface ApiTicket {
+  id: number;
+  usuario_id: number;
+  evento_id: number;
+  codigo_unico: string;
+  titular: string;
+  zona: string;
+  cantidad: number;
+  precio_pagado: number;
+  total_pagado: number;
+  escaneado: boolean;
+  escaneado_at?: string | null;
+  created_at?: string;
+  evento?: ApiEvent;
+  usuario?: { id: number; nombre: string; email?: string };
+}
+
+export interface ApiReview {
+  id: number;
+  usuario_id: number;
+  evento_id: number;
+  calificacion: number;
+  comentario?: string | null;
+  created_at?: string;
+  usuario?: { id: number; nombre: string };
+}
+
+export function mapApiUserToAuthUser(user: ApiUser) {
+  return {
+    id: String(user.id),
+    name: user.nombre,
+    email: user.email,
+    role: user.role === "organizador" ? ("organizador" as const) : ("cliente" as const),
+  };
+}
+
+export function mapApiEventToEventItem(event: ApiEvent): EventItem {
+  const horario =
+    event.horario ??
+    (event.hora_inicio && event.hora_fin
+      ? `${event.hora_inicio} - ${event.hora_fin}`
+      : "19:00 - 23:00");
+
+  return {
+    id: String(event.id),
+    title: event.titulo,
+    category: event.categoria as EventItem["category"],
+    date: event.fecha,
+    time: horario,
+    city: event.ciudad,
+    address: event.direccion,
+    latitude: event.latitud ?? undefined,
+    longitude: event.longitud ?? undefined,
+    price: Number(event.precio),
+    capacity: Number(event.capacidad),
+    available: Number(event.disponibles ?? event.capacidad),
+    image: resolveMediaUrl(event.imagen_url),
+    organizer: event.organizador?.nombre ?? "Organizador",
+    description: event.descripcion,
+    featured: Boolean(event.destacado),
+    createdBy: String(event.organizador_id),
+  };
+}
+
+export function mapEventItemToApiPayload(
+  event: Partial<EventItem> & {
+    date?: string;
+    time?: string;
+  },
+): Record<string, unknown> {
+  const times = parseTimeRange(event.time ?? "19:00 - 23:00");
+
+  const payload: Record<string, unknown> = {};
+
+  if (event.title !== undefined) payload.titulo = event.title;
+  if (event.description !== undefined) payload.descripcion = event.description;
+  if (event.category !== undefined) payload.categoria = event.category;
+  if (event.date !== undefined) payload.fecha = event.date;
+  if (times.hora_inicio) payload.hora_inicio = times.hora_inicio;
+  if (times.hora_fin) payload.hora_fin = times.hora_fin;
+  if (event.city !== undefined) payload.ciudad = event.city;
+  if (event.address !== undefined) payload.direccion = event.address;
+  if (event.latitude !== undefined) payload.latitud = event.latitude;
+  if (event.longitude !== undefined) payload.longitud = event.longitude;
+  if (event.price !== undefined) payload.precio = event.price ?? 0;
+  if (event.capacity !== undefined) payload.capacidad = event.capacity;
+  if (event.featured !== undefined) payload.destacado = event.featured;
+
+  if (event.image && event.image.startsWith("http")) {
+    payload.imagen_url = event.image;
+  }
+
+  return payload;
+}
+
+export function mapApiTicketToTicket(ticket: ApiTicket): Ticket {
+  return {
+    id: String(ticket.id),
+    userId: String(ticket.usuario_id),
+    eventId: String(ticket.evento_id),
+    eventTitle: ticket.evento?.titulo ?? "Evento",
+    holder: ticket.titular,
+    quantity: ticket.cantidad,
+    zone: ticket.zona,
+    price: Number(ticket.precio_pagado),
+    total: Number(ticket.total_pagado),
+    codigo_unico: ticket.codigo_unico,
+    scanned: ticket.escaneado,
+    createdAt: ticket.created_at ?? new Date().toISOString(),
+  };
+}
+
+export function mapApiReviewToReview(review: ApiReview): Review {
+  return {
+    id: String(review.id),
+    userId: String(review.usuario_id),
+    eventId: String(review.evento_id),
+    rating: review.calificacion,
+    comment: review.comentario ?? "",
+    createdAt: review.created_at ?? new Date().toISOString(),
+    userName: review.usuario?.nombre,
+  };
+}
+
+function parseTimeRange(time: string): { hora_inicio: string; hora_fin: string } {
+  const [start, end] = time.split("-").map((part) => part.trim());
+  return {
+    hora_inicio: start || "19:00",
+    hora_fin: end || "23:00",
+  };
+}
+
+export function buildImageFormData(uri: string): FormData {
+  const filename = uri.split("/").pop() ?? `evento-${Date.now()}.jpg`;
+  const extension = filename.split(".").pop()?.toLowerCase();
+  const mime =
+    extension === "png"
+      ? "image/png"
+      : extension === "webp"
+        ? "image/webp"
+        : "image/jpeg";
+
+  const formData = new FormData();
+  formData.append("imagen", {
+    uri,
+    name: filename,
+    type: mime,
+  } as unknown as Blob);
+
+  return formData;
+}

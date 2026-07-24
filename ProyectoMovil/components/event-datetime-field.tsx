@@ -1,0 +1,201 @@
+import DateTimePicker, {
+  type DateTimePickerEvent,
+} from "@react-native-community/datetimepicker";
+import React, { useState } from "react";
+import {
+  Modal,
+  Platform,
+  Pressable,
+  StyleSheet,
+  Text,
+  View,
+} from "react-native";
+
+import { FormFieldError } from "@/components/form-field-error";
+import { useAppColors, useAppTheme } from "@/src/context/theme-context";
+import {
+  formatDisplayDate,
+  formatDisplayTime,
+} from "@/src/utils/event-helpers";
+
+type PickerMode = "date" | "time";
+
+interface EventDateTimeFieldProps {
+  label: string;
+  mode: PickerMode;
+  value: Date;
+  onChange: (date: Date) => void;
+  minimumDate?: Date;
+  error?: string;
+  icon?: string;
+}
+
+export function EventDateTimeField({
+  label,
+  mode,
+  value,
+  onChange,
+  minimumDate,
+  error,
+  icon = mode === "date" ? "📅" : "🕐",
+}: EventDateTimeFieldProps) {
+  const colors = useAppColors();
+  const { effectiveMode } = useAppTheme();
+  const styles = getStyles(colors, !!error);
+  const [visible, setVisible] = useState(false);
+  const [draft, setDraft] = useState(value);
+
+  const displayValue =
+    mode === "date" ? formatDisplayDate(value) : formatDisplayTime(value);
+
+  const openPicker = () => {
+    setDraft(value);
+    setVisible(true);
+  };
+
+  const closePicker = () => setVisible(false);
+
+  const confirmPicker = () => {
+    onChange(draft);
+    closePicker();
+  };
+
+  const handleChange = (_: DateTimePickerEvent, date?: Date) => {
+    if (!date) {
+      if (Platform.OS === "android") {
+        closePicker();
+      }
+      return;
+    }
+    setDraft(date);
+    if (Platform.OS === "android") {
+      onChange(date);
+      closePicker();
+    }
+  };
+
+  return (
+    <View style={styles.wrapper}>
+      <Text style={styles.label}>{label}</Text>
+      <Pressable style={styles.input} onPress={openPicker}>
+        <Text style={styles.icon}>{icon}</Text>
+        <Text style={styles.inputText}>{displayValue}</Text>
+        <Text style={styles.chevron}>▼</Text>
+      </Pressable>
+      <FormFieldError message={error} />
+
+      {Platform.OS === "ios" ? (
+        <Modal transparent visible={visible} animationType="slide">
+          <Pressable style={styles.overlay} onPress={closePicker} />
+          <View style={styles.sheet}>
+            <View style={styles.sheetHeader}>
+              <Pressable onPress={closePicker} hitSlop={8}>
+                <Text style={styles.cancelText}>Cancelar</Text>
+              </Pressable>
+              <Text style={styles.sheetTitle}>{label}</Text>
+              <Pressable onPress={confirmPicker} hitSlop={8}>
+                <Text style={styles.doneText}>Listo</Text>
+              </Pressable>
+            </View>
+            <View style={styles.pickerBox}>
+              <DateTimePicker
+                value={draft}
+                mode={mode}
+                display="spinner"
+                minimumDate={minimumDate}
+                onChange={handleChange}
+                locale="es-EC"
+                themeVariant={effectiveMode}
+                textColor={colors.primary}
+                accentColor={colors.accent}
+                style={styles.picker}
+              />
+            </View>
+          </View>
+        </Modal>
+      ) : (
+        visible && (
+          <DateTimePicker
+            value={draft}
+            mode={mode}
+            minimumDate={minimumDate}
+            onChange={handleChange}
+            accentColor={colors.accent}
+          />
+        )
+      )}
+    </View>
+  );
+}
+
+const getStyles = (
+  colors: typeof import("@/constants/theme").AppThemeColors.light,
+  hasError: boolean,
+) =>
+  StyleSheet.create({
+    wrapper: { marginBottom: 4 },
+    label: {
+      color: colors.primary,
+      fontSize: 13,
+      fontWeight: "700",
+      marginBottom: 6,
+    },
+    input: {
+      backgroundColor: colors.background,
+      borderColor: hasError ? colors.danger : colors.border,
+      borderRadius: 12,
+      borderWidth: 1,
+      paddingHorizontal: 12,
+      paddingVertical: 12,
+      flexDirection: "row",
+      alignItems: "center",
+      gap: 8,
+    },
+    icon: { fontSize: 16 },
+    inputText: {
+      color: colors.primary,
+      fontSize: 15,
+      fontWeight: "700",
+      flex: 1,
+    },
+    chevron: {
+      color: colors.accent,
+      fontSize: 10,
+      fontWeight: "800",
+    },
+    overlay: {
+      flex: 1,
+      backgroundColor: "rgba(58,42,31,0.45)",
+    },
+    sheet: {
+      backgroundColor: colors.surface,
+      borderTopLeftRadius: 20,
+      borderTopRightRadius: 20,
+      paddingBottom: 28,
+      borderTopWidth: 1,
+      borderColor: colors.border,
+    },
+    sheetHeader: {
+      alignItems: "center",
+      borderBottomColor: colors.border,
+      borderBottomWidth: 1,
+      flexDirection: "row",
+      justifyContent: "space-between",
+      paddingHorizontal: 16,
+      paddingVertical: 14,
+      backgroundColor: colors.background,
+      borderTopLeftRadius: 20,
+      borderTopRightRadius: 20,
+    },
+    sheetTitle: { color: colors.primary, fontWeight: "800", fontSize: 15 },
+    cancelText: { color: colors.secondaryText, fontWeight: "700" },
+    doneText: { color: colors.accent, fontWeight: "800" },
+    pickerBox: {
+      backgroundColor: colors.background,
+      paddingVertical: 8,
+    },
+    picker: {
+      height: 216,
+      width: "100%",
+    },
+  });

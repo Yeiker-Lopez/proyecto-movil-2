@@ -1,0 +1,183 @@
+<?php
+
+namespace App\Http\Controllers\Api;
+
+use App\Http\Controllers\Controller;
+use App\Http\Requests\EventRequest;
+use App\Http\Resources\EventResource;
+use App\Models\Event;
+use App\Models\User;
+use App\Support\ApiResponse;
+use Illuminate\Http\JsonResponse;
+use Illuminate\Http\Request;
+use Illuminate\Support\Carbon;
+
+class EventController extends Controller
+{
+    /**
+     * Listado público de eventos con filtros y paginación.
+     */
+    public function index(Request $request): JsonResponse
+    {
+        $query = Event::query()
+            ->with('organizador:id,nombre,email')
+            ->withSum('tickets as entradas_vendidas_sum', 'cantidad')
+            ->withAvg('reviews as promedio_calificacion_avg', 'calificacion')
+            ->withCount('reviews');
+
+        if ($request->filled('q')) {
+            $termino = '%'.$request->string('q')->trim()->value().'%';
+            $query->where(function ($builder) use ($termino) {
+                $builder->where('titulo', 'ilike', $termino)
+                    ->orWhere('ciudad', 'ilike', $termino)
+                    ->orWhere('direccion', 'ilike', $termino)
+                    ->orWhere('descripcion', 'ilike', $termino);
+            });
+        }
+
+        if ($request->filled('categoria')) {
+            $query->where('categoria', 'ilike', $request->string('categoria')->trim()->value());
+        }
+
+        if ($request->filled('precio')) {
+            match ($request->string('precio')->lower()->value()) {
+                'gratis' => $query->where('precio', '<=', 0),
+                'pago' => $query->where('precio', '>', 0),
+                default => null,
+            };
+        }
+
+        $hoy = Carbon::today();
+
+        if ($request->filled('fecha')) {
+            match ($request->string('fecha')->lower()->value()) {
+                'hoy' => $query->whereDate('fecha', $hoy),
+                'semana' => $query->whereBetween('fecha', [
+                    $hoy->copy()->startOfWeek(),
+                    $hoy->copy()->endOfWeek(),
+                ]),
+                'mes' => $query->whereYear('fecha', $hoy->year)
+                    ->whereMonth('fecha', $hoy->month),
+                default => null,
+            };
+        } elseif (! $request->boolean('incluir_pasados')) {
+            $query->whereDate('fecha', '>=', $hoy);
+        }
+
+        $eventos = $query
+            ->orderByDesc('created_at')
+            ->orderBy('fecha')
+            ->orderBy('hora_inicio')
+            ->paginate(15);
+
+        return ApiResponse::success([
+            'events' => EventResource::collection($eventos->items()),
+            'pagination' => [
+                'current_page' => $eventos->currentPage(),
+                'last_page' => $eventos->lastPage(),
+                'per_page' => $eventos->perPage(),
+                'total' => $eventos->total(),
+            ],
+        ]);
+    }
+
+    /**
+     * Detalle público de un evento.
+     */
+    public function show(Event $event): JsonResponse
+    {
+        $event->load('organizador:id,nombre,email')
+            ->loadSum('tickets as entradas_vendidas_sum', 'cantidad')
+            ->loadAvg('reviews as promedio_calificacion_avg', 'calificacion')
+            ->loadCount('reviews');
+
+        return ApiResponse::success([
+            'event' => new EventResource($event),
+        ]);
+    }
+
+    /**
+     * Crear evento (cualquier usuario autenticado).
+     */
+    public function store(EventRequest $request): JsonResponse
+    {
+        $user = $request->user();
+
+        $payload = $request->validatedPayload();
+        $payload['organizador_id'] = $user->isAdmin() && $request->filled('organizador_id')
+            ? (int) $request->input('organizador_id')
+            : $user->id;
+
+        $event = Event::query()->create($payload);
+        $event->load('organizador:id,nombre,email');
+
+        return ApiResponse::success([
+            'event' => new EventResource($event),
+        ], 'Evento publicado correctamente.', 201);
+    }
+
+    /**
+     * Actualizar evento (solo su organizador o admin).
+     */
+    public function update(EventRequest $request, Event $event): JsonResponse
+    {
+        if ($response = $this->autorizarGestionEvento($request, $event)) {
+            return $response;
+        }
+
+        $payload = $request->validatedPayload();
+
+        if (isset($payload['capacidad'])) {
+            $vendidas = $event->entradasVendidas();
+            if ((int) $payload['capacidad'] < $vendidas) {
+                return ApiResponse::error(
+                    "La capacidad no puede ser menor a las {$vendidas} entradas ya vendidas.",
+                    status: 422,
+                );
+            }
+        }
+
+        $event->update($payload);
+        $event->load('organizador:id,nombre,email')
+            ->loadSum('tickets as entradas_vendidas_sum', 'cantidad')
+            ->loadAvg('reviews as promedio_calificacion_avg', 'calificacion')
+            ->loadCount('reviews');
+
+        return ApiResponse::success([
+            'event' => new EventResource($event),
+        ], 'Evento actualizado correctamente.');
+    }
+
+    /**
+     * Eliminar evento (solo su organizador o admin).
+     */
+    public function destroy(Request $request, Event $event): JsonResponse
+    {
+        if ($response = $this->autorizarGestionEvento($request, $event)) {
+            return $response;
+        }
+
+        $event->delete();
+
+        return ApiResponse::success(message: 'Evento eliminado correctamente.');
+    }
+
+    private function autorizarGestionEvento(Request $request, Event $event): ?JsonResponse
+    {
+        /** @var User $user */
+        $user = $request->user();
+
+        if ($user->isAdmin()) {
+            return null;
+        }
+
+        if ($event->organizador_id !== $user->id) {
+            return ApiResponse::error(
+                'No tienes permiso para modificar este evento.',
+                status: 403,
+            );
+        }
+
+        return null;
+    }
+}

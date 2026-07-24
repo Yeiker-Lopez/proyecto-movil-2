@@ -1,0 +1,267 @@
+import { useFocusEffect, useRouter } from "expo-router";
+import React, { useCallback, useState } from "react";
+import {
+  Alert,
+  Image,
+  Pressable,
+  ScrollView,
+  StyleSheet,
+  Text,
+  View,
+} from "react-native";
+import { SafeAreaView } from "react-native-safe-area-context";
+import { Swipeable } from "react-native-gesture-handler";
+
+import { OrganizerHeroHeader } from "@/components/organizer-hero-header";
+import { useAppColors } from "@/src/context/theme-context";
+import { useAuth } from "@/src/context/auth-context";
+import { useToast } from "@/src/context/toast-context";
+import { deleteEvent, getEventsByOrganizer } from "@/src/services/events-service";
+import {
+  getOrganizerStats,
+  getSoldCountForEvent,
+} from "@/src/services/organizer-service";
+import { getOrganizerTickets } from "@/src/services/tickets-service";
+import type { EventItem } from "@/src/types";
+
+export function DashboardScreen() {
+  const router = useRouter();
+  const colors = useAppColors();
+  const styles = getStyles(colors);
+  const { user } = useAuth();
+  const { showToast } = useToast();
+  const [events, setEvents] = useState<EventItem[]>([]);
+  const [stats, setStats] = useState({
+    activeEvents: 0,
+    ticketsSold: 0,
+    revenue: 0,
+  });
+  const [soldMap, setSoldMap] = useState<Record<string, number>>({});
+
+  const loadData = useCallback(async () => {
+    if (!user) {
+      return;
+    }
+    const [organizerEvents, organizerStats, tickets] = await Promise.all([
+      getEventsByOrganizer(user.id),
+      getOrganizerStats(user.id),
+      getOrganizerTickets(user.id),
+    ]);
+    setEvents(organizerEvents);
+    setStats(organizerStats);
+    const map: Record<string, number> = {};
+    organizerEvents.forEach((event) => {
+      map[event.id] = getSoldCountForEvent(event.id, tickets);
+    });
+    setSoldMap(map);
+  }, [user]);
+
+  useFocusEffect(
+    useCallback(() => {
+      loadData();
+    }, [loadData]),
+  );
+
+  const handleDelete = (event: EventItem) => {
+    Alert.alert(
+      "Eliminar evento",
+      `¿Eliminar "${event.title}"?`,
+      [
+        { text: "Cancelar", style: "cancel" },
+        {
+          text: "Eliminar",
+          style: "destructive",
+          onPress: async () => {
+            await deleteEvent(event.id);
+            showToast(`"${event.title}" fue eliminado.`, "success");
+            loadData();
+          },
+        },
+      ],
+    );
+  };
+
+  const renderActions = (event: EventItem) => (
+    <View style={styles.swipeActions}>
+      <Pressable
+        style={styles.editAction}
+        onPress={() =>
+          router.push({
+            pathname: "/organizer/edit-event",
+            params: { id: event.id },
+          })
+        }
+      >
+        <Text style={styles.actionText}>Editar</Text>
+      </Pressable>
+      <Pressable
+        style={styles.deleteAction}
+        onPress={() => handleDelete(event)}
+      >
+        <Text style={styles.actionText}>Eliminar</Text>
+      </Pressable>
+    </View>
+  );
+
+  return (
+    <SafeAreaView style={styles.container} edges={["top"]}>
+      <ScrollView
+        contentContainerStyle={styles.content}
+        showsVerticalScrollIndicator={false}
+      >
+        <OrganizerHeroHeader
+          greeting={`Hola, ${user?.name ?? "Organizador"} 👋`}
+          title="Dashboard"
+          description="Resumen de ventas, ingresos y gestión de eventos."
+        />
+
+        <View style={styles.body}>
+          <View style={styles.statsRow}>
+            <View style={styles.statCard}>
+              <Text style={styles.statValue}>{stats.activeEvents}</Text>
+              <Text style={styles.statLabel}>Eventos activos</Text>
+            </View>
+            <View style={styles.statCard}>
+              <Text style={[styles.statValue, styles.statGreen]}>
+                {stats.ticketsSold}
+              </Text>
+              <Text style={styles.statLabel}>Entradas vendidas</Text>
+            </View>
+            <View style={styles.statCard}>
+              <Text style={styles.statValue}>${stats.revenue}</Text>
+              <Text style={styles.statLabel}>Ingresos</Text>
+            </View>
+          </View>
+
+          <View style={styles.sectionHeader}>
+            <Text style={styles.sectionTitle}>Mis eventos</Text>
+            <Text style={styles.sectionHint}>Desliza para editar o eliminar</Text>
+          </View>
+
+          {events.map((event) => {
+            const sold = soldMap[event.id] ?? event.capacity - event.available;
+            return (
+              <Swipeable
+                key={event.id}
+                renderRightActions={() => renderActions(event)}
+              >
+                <Pressable
+                  style={styles.eventCard}
+                  onPress={() =>
+                    router.push({
+                      pathname: "/organizer/attendees",
+                      params: { id: event.id, title: event.title },
+                    })
+                  }
+                >
+                  <Image source={{ uri: event.image }} style={styles.thumb} />
+                  <View style={styles.eventInfo}>
+                    <Text style={styles.eventTitle}>{event.title}</Text>
+                    <Text style={styles.eventMeta}>
+                      {event.date} • {sold}/{event.capacity} vendidos
+                    </Text>
+                    <Text style={styles.eventPrice}>
+                      {event.price === 0 ? "Gratis" : `$${event.price}`}
+                    </Text>
+                  </View>
+                  <Pressable
+                    style={styles.scanButton}
+                    onPress={() =>
+                      router.push({
+                        pathname: "/organizer/scan-qr",
+                        params: { id: event.id, title: event.title },
+                      })
+                    }
+                  >
+                    <Text style={styles.scanText}>QR</Text>
+                  </Pressable>
+                </Pressable>
+              </Swipeable>
+            );
+          })}
+        </View>
+      </ScrollView>
+    </SafeAreaView>
+  );
+}
+
+const getStyles = (
+  colors: typeof import("@/constants/theme").AppThemeColors.light,
+) =>
+  StyleSheet.create({
+    container: { flex: 1, backgroundColor: colors.background },
+    content: { paddingBottom: 100 },
+    body: { paddingHorizontal: 20, paddingTop: 8 },
+    statsRow: {
+      flexDirection: "row",
+      gap: 10,
+      marginBottom: 20,
+    },
+    statCard: {
+      flex: 1,
+      backgroundColor: colors.surface,
+      borderRadius: 16,
+      padding: 12,
+      borderWidth: 1,
+      borderColor: colors.border,
+    },
+    statValue: { color: colors.accent, fontSize: 18, fontWeight: "800" },
+    statGreen: { color: colors.success },
+    statLabel: { color: colors.secondaryText, fontSize: 11, marginTop: 4 },
+    sectionHeader: {
+      flexDirection: "row",
+      justifyContent: "space-between",
+      alignItems: "center",
+      marginBottom: 12,
+    },
+    sectionTitle: {
+      color: colors.primary,
+      fontSize: 18,
+      fontWeight: "700",
+    },
+    sectionHint: { color: colors.secondaryText, fontSize: 11 },
+    eventCard: {
+      backgroundColor: colors.surface,
+      borderRadius: 16,
+      marginBottom: 12,
+      padding: 12,
+      flexDirection: "row",
+      alignItems: "center",
+      borderWidth: 1,
+      borderColor: colors.border,
+    },
+    thumb: { width: 64, height: 64, borderRadius: 12 },
+    eventInfo: { flex: 1, marginLeft: 12 },
+    eventTitle: { color: colors.primary, fontSize: 16, fontWeight: "700" },
+    eventMeta: { color: colors.secondaryText, fontSize: 12, marginTop: 6 },
+    eventPrice: {
+      color: colors.accent,
+      fontSize: 14,
+      fontWeight: "700",
+      marginTop: 8,
+    },
+    scanButton: {
+      backgroundColor: colors.accent,
+      borderRadius: 10,
+      paddingHorizontal: 10,
+      paddingVertical: 8,
+      marginLeft: 8,
+    },
+    scanText: { color: "#fff", fontWeight: "800", fontSize: 12 },
+    swipeActions: { flexDirection: "row", marginBottom: 12, marginLeft: 8 },
+    editAction: {
+      backgroundColor: colors.primary,
+      justifyContent: "center",
+      paddingHorizontal: 16,
+      borderTopLeftRadius: 16,
+      borderBottomLeftRadius: 16,
+    },
+    deleteAction: {
+      backgroundColor: colors.danger,
+      justifyContent: "center",
+      paddingHorizontal: 16,
+      borderTopRightRadius: 16,
+      borderBottomRightRadius: 16,
+    },
+    actionText: { color: "#fff", fontWeight: "700" },
+  });
