@@ -17,3 +17,14 @@ export function useRequireRole(requiredRole: "cliente" | "organizador") {
     }
   }, [isAuthenticated, user, requiredRole]);
 }
+
+/** Protege pantallas que cualquier usuario autenticado puede usar. */
+export function useRequireAuth() {
+  const { isAuthenticated } = useAuth();
+
+  useEffect(() => {
+    if (!isAuthenticated) {
+      router.replace("/login");
+    }
+  }, [isAuthenticated]);
+}

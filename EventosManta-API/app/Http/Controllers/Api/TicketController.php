@@ -230,7 +230,7 @@ class TicketController extends Controller
 
 
 
-        if (! $user->isAdmin() && (! $user->isOrganizador() || $event->organizador_id !== $user->id)) {
+        if (! $user->isAdmin() && $event->organizador_id !== $user->id) {
 
             return ApiResponse::error(
 
@@ -308,7 +308,7 @@ class TicketController extends Controller
 
 
 
-        if (! $user->isOrganizador() && ! $user->isAdmin()) {
+        if (! $user->isAdmin() && ! $user->isOrganizador() && ! $user->eventosOrganizados()->exists()) {
 
             return ApiResponse::error('Solo los organizadores pueden validar entradas.', status: 403);
 
@@ -640,4 +640,3 @@ class TicketController extends Controller
     }
 
 }
-

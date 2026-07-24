@@ -1,9 +1,10 @@
-import { useRequireRole } from "@/src/hooks/useRequireRole";
+import { useRequireAuth } from "@/src/hooks/useRequireRole";
 import { Stack } from "expo-router";
 import React from "react";
 
 export default function OrganizerLayout() {
-  useRequireRole("organizador");
+  // El servidor comprueba que el usuario sea dueño de cada evento.
+  useRequireAuth();
 
   return (
     <Stack

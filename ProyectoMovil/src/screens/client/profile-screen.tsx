@@ -16,6 +16,7 @@ import { useAuth } from "@/src/context/auth-context";
 import { useToast } from "@/src/context/toast-context";
 import { getFavoriteIds } from "@/src/services/favorites-service";
 import { getTicketsForUser } from "@/src/services/tickets-service";
+import { getEventsByOrganizer } from "@/src/services/events-service";
 
 const accountItems = [
   { label: "Mi perfil", action: "profile", icon: "👤" },
@@ -41,16 +42,21 @@ export function ProfileScreen() {
   const styles = getStyles(colors, effectiveMode);
   const [ticketCount, setTicketCount] = useState(0);
   const [favoriteCount, setFavoriteCount] = useState(0);
+  const [hasPublishedEvents, setHasPublishedEvents] = useState(false);
 
   useFocusEffect(
     useCallback(() => {
       if (!user) {
         setTicketCount(0);
         setFavoriteCount(0);
+        setHasPublishedEvents(false);
         return;
       }
       getTicketsForUser(user.id).then((tickets) => setTicketCount(tickets.length));
       getFavoriteIds(user.id).then((ids) => setFavoriteCount(ids.length));
+      getEventsByOrganizer(user.id).then((events) =>
+        setHasPublishedEvents(events.length > 0),
+      );
     }, [user]),
   );
 
@@ -189,13 +195,13 @@ export function ProfileScreen() {
         {renderSection("Mis eventos", activityItems)}
         {renderSection("App", appItems)}
 
-        {user?.role === "organizador" && (
+        {(user?.role === "organizador" || hasPublishedEvents) && (
           <Pressable
             onPress={() => router.push("/organizer/dashboard")}
             style={styles.organizerButton}
           >
             <Text style={styles.organizerButtonText}>
-              Ir al panel del organizador
+              Ir a mi dashboard de eventos
             </Text>
           </Pressable>
         )}

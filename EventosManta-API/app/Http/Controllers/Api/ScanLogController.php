@@ -19,10 +19,6 @@ class ScanLogController extends Controller
         /** @var User $user */
         $user = $request->user();
 
-        if (! $user->isOrganizador() && ! $user->isAdmin()) {
-            return ApiResponse::error('Solo los organizadores pueden consultar el historial de escaneos.', status: 403);
-        }
-
         $logs = ScanLog::query()
             ->where('organizador_id', $user->id)
             ->with('evento:id,titulo')
