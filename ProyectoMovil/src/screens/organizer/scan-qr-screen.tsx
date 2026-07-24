@@ -1,6 +1,6 @@
 import { CameraView, useCameraPermissions } from "expo-camera";
 import * as Haptics from "expo-haptics";
-import { useFocusEffect, useLocalSearchParams } from "expo-router";
+import { router, useFocusEffect, useLocalSearchParams } from "expo-router";
 import React, { useCallback, useRef, useState } from "react";
 import {
   Animated,
@@ -176,13 +176,22 @@ export function ScanQrScreen() {
           description={eventTitle}
         />
 
+        <Pressable
+          style={styles.backToEventsButton}
+          onPress={() => router.replace("/(tabs)")}
+        >
+          <Text style={styles.backToEventsText}>← Volver a explorar eventos</Text>
+        </Pressable>
+
         <View style={styles.cameraWrap}>
           {scanning ? (
             <CameraView
               style={styles.camera}
               facing="back"
               barcodeScannerSettings={{ barcodeTypes: ["qr"] }}
-              onBarcodeScanned={({ data }) => handleScan(data)}
+              onBarcodeScanned={
+                scanning ? ({ data }) => void handleScan(data) : undefined
+              }
             />
           ) : (
             <View style={[styles.camera, styles.cameraPaused]}>
@@ -263,6 +272,13 @@ const getStyles = (
     marginTop: 8,
   },
   camera: { flex: 1 },
+  backToEventsButton: {
+    alignSelf: "flex-start",
+    marginHorizontal: 20,
+    marginTop: 8,
+    paddingVertical: 6,
+  },
+  backToEventsText: { color: colors.accent, fontSize: 14, fontWeight: "700" },
   cameraPaused: {
     alignItems: "center",
     justifyContent: "center",

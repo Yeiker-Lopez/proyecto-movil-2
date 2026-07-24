@@ -116,6 +116,13 @@ export function DashboardScreen() {
         />
 
         <View style={styles.body}>
+          <Pressable
+            onPress={() => router.replace("/(tabs)")}
+            style={styles.backToEventsButton}
+          >
+            <Text style={styles.backToEventsText}>← Volver a explorar eventos</Text>
+          </Pressable>
+
           <View style={styles.statsRow}>
             <View style={styles.statCard}>
               <Text style={styles.statValue}>{stats.activeEvents}</Text>
@@ -192,6 +199,12 @@ const getStyles = (
     container: { flex: 1, backgroundColor: colors.background },
     content: { paddingBottom: 100 },
     body: { paddingHorizontal: 20, paddingTop: 8 },
+    backToEventsButton: {
+      alignSelf: "flex-start",
+      marginBottom: 16,
+      paddingVertical: 6,
+    },
+    backToEventsText: { color: colors.accent, fontSize: 14, fontWeight: "700" },
     statsRow: {
       flexDirection: "row",
       gap: 10,
