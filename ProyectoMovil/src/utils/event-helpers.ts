@@ -79,6 +79,68 @@ export function formatDisplayTime(date: Date) {
   });
 }
 
+/**
+ * Fecha en formato `YYYY-MM-DD` según el huso horario del dispositivo.
+ *
+ * No se usa `toISOString()` porque convierte a UTC: en Ecuador (UTC-5) una
+ * fecha seleccionada a partir de las 19:00 se guardaría con el día siguiente.
+ */
 export function formatStorageDate(date: Date) {
-  return date.toISOString().slice(0, 10);
+  const year = date.getFullYear();
+  const month = String(date.getMonth() + 1).padStart(2, "0");
+  const day = String(date.getDate()).padStart(2, "0");
+
+  return `${year}-${month}-${day}`;
+}
+
+export const DATE_FILTERS = ["Hoy", "Esta semana", "Este mes"] as const;
+
+export type DateFilter = (typeof DATE_FILTERS)[number];
+
+/**
+ * Lunes y domingo de la semana a la que pertenece `reference`, como fechas
+ * `YYYY-MM-DD`. La semana empieza en lunes para coincidir con el
+ * `startOfWeek()` de Carbon que usa la API.
+ */
+function getWeekRange(reference: Date): { start: string; end: string } {
+  const daysFromMonday = (reference.getDay() + 6) % 7;
+
+  const monday = new Date(reference);
+  monday.setDate(reference.getDate() - daysFromMonday);
+
+  const sunday = new Date(monday);
+  sunday.setDate(monday.getDate() + 6);
+
+  return { start: formatStorageDate(monday), end: formatStorageDate(sunday) };
+}
+
+/**
+ * Indica si un evento cae dentro del filtro de fecha seleccionado.
+ *
+ * `eventDate` llega de la API como `YYYY-MM-DD`, formato que se puede comparar
+ * lexicográficamente sin construir objetos `Date` intermedios.
+ *
+ * @param today Inyectable para poder cubrir la función con pruebas.
+ */
+export function matchesDateFilter(
+  eventDate: string,
+  filter: DateFilter | null,
+  today: Date = new Date(),
+): boolean {
+  switch (filter) {
+    case "Hoy":
+      return eventDate === formatStorageDate(today);
+
+    case "Esta semana": {
+      const { start, end } = getWeekRange(today);
+
+      return eventDate >= start && eventDate <= end;
+    }
+
+    case "Este mes":
+      return eventDate.startsWith(formatStorageDate(today).slice(0, 7));
+
+    default:
+      return true;
+  }
 }

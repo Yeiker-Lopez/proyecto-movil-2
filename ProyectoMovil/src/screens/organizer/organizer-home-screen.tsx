@@ -78,7 +78,7 @@ export function OrganizerHomeScreen() {
             autoCorrect={false}
             onChangeText={setQuery}
             placeholder="Busca entre tus eventos"
-            placeholderTextColor={colors.inputBackground}
+            placeholderTextColor={colors.secondaryText}
             style={styles.searchInput}
             value={query}
           />

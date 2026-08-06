@@ -48,7 +48,7 @@ export async function saveEvents(_events: EventItem[]): Promise<void> {
 export async function updateEvent(
   id: string,
   updates: Partial<EventItem>,
-): Promise<EventItem | null> {
+): Promise<EventItem> {
   const payload = mapEventItemToApiPayload(updates);
   const response = await apiPut<EventResponse>(`/events/${id}`, payload);
 

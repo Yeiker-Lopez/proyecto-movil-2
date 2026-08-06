@@ -22,6 +22,7 @@ import { useDebouncedValue } from "@/src/hooks/useDebouncedValue";
 import { useAppColors } from "@/src/context/theme-context";
 import { useAuth } from "@/src/context/auth-context";
 import { useToast } from "@/src/context/toast-context";
+import { getValidationMessage } from "@/src/services/api-client";
 import { getEvents } from "@/src/services/events-service";
 import {
   getFavoriteIds,
@@ -80,16 +81,23 @@ export function HomeScreen() {
       router.push("/login");
       return;
     }
-    const isNowFavorite = await toggleFavorite(user.id, eventId);
-    setFavoriteIds((current) =>
-      isNowFavorite
-        ? [...current, eventId]
-        : current.filter((id) => id !== eventId),
-    );
-    showToast(
-      isNowFavorite ? "Agregado a favoritos." : "Eliminado de favoritos.",
-      "success",
-    );
+    try {
+      const isNowFavorite = await toggleFavorite(user.id, eventId);
+      setFavoriteIds((current) =>
+        isNowFavorite
+          ? [...current, eventId]
+          : current.filter((id) => id !== eventId),
+      );
+      showToast(
+        isNowFavorite ? "Agregado a favoritos." : "Eliminado de favoritos.",
+        "success",
+      );
+    } catch (error) {
+      showToast(
+        getValidationMessage(error, "No se pudo actualizar tus favoritos."),
+        "error",
+      );
+    }
   };
 
   const filteredEvents = useMemo(() => {
@@ -149,7 +157,7 @@ export function HomeScreen() {
             autoCorrect={false}
             onChangeText={setQuery}
             placeholder="Busca evento, ciudad o categoría"
-            placeholderTextColor={colors.inputBackground}
+            placeholderTextColor={colors.secondaryText}
             style={styles.searchInput}
             value={query}
           />

@@ -14,14 +14,19 @@ import {
 } from "react-native";
 
 import { EmptyState } from "@/components/empty-state";
+import { NetworkErrorState } from "@/components/network-error-state";
 import { useDebouncedValue } from "@/src/hooks/useDebouncedValue";
 import { useAppColors } from "@/src/context/theme-context";
 import { getEvents } from "@/src/services/events-service";
 import type { EventItem } from "@/src/types";
-import { EVENT_CATEGORIES } from "@/src/utils/event-helpers";
+import {
+  DATE_FILTERS,
+  EVENT_CATEGORIES,
+  matchesDateFilter,
+  type DateFilter,
+} from "@/src/utils/event-helpers";
 
 const priceFilters = ["Gratis", "De pago"];
-const dateFilters = ["Hoy", "Esta semana", "Este mes"];
 
 export function SearchScreen() {
   const router = useRouter();
@@ -32,13 +37,21 @@ export function SearchScreen() {
   const [query, setQuery] = useState("");
   const [activeCategory, setActiveCategory] = useState<string | null>(null);
   const [activePrice, setActivePrice] = useState<string | null>(null);
-  const [activeDate, setActiveDate] = useState<string | null>(null);
+  const [activeDate, setActiveDate] = useState<DateFilter | null>(null);
   const [filtersOpen, setFiltersOpen] = useState(true);
   const [refreshing, setRefreshing] = useState(false);
+  const [loadError, setLoadError] = useState<string | null>(null);
   const debouncedQuery = useDebouncedValue(query, 300);
 
   const load = useCallback(async () => {
-    setEvents(await getEvents());
+    try {
+      setLoadError(null);
+      setEvents(await getEvents());
+    } catch {
+      setLoadError(
+        "No pudimos cargar los eventos. Revisa tu conexión e intenta de nuevo.",
+      );
+    }
   }, []);
 
   useFocusEffect(
@@ -53,8 +66,11 @@ export function SearchScreen() {
 
   const onRefresh = async () => {
     setRefreshing(true);
-    await load();
-    setRefreshing(false);
+    try {
+      await load();
+    } finally {
+      setRefreshing(false);
+    }
   };
 
   const filteredEvents = useMemo(() => {
@@ -67,7 +83,7 @@ export function SearchScreen() {
       const matchesPrice =
         !activePrice ||
         (activePrice === "Gratis" ? event.price === 0 : event.price !== 0);
-      const matchesDate = !activeDate || event.date.includes("2026-07");
+      const matchesDate = matchesDateFilter(event.date, activeDate);
       return matchesQuery && matchesCategory && matchesPrice && matchesDate;
     });
   }, [activeCategory, activeDate, activePrice, debouncedQuery, events]);
@@ -79,10 +95,10 @@ export function SearchScreen() {
     setActiveDate(null);
   };
 
-  const renderChips = (
-    items: string[],
-    active: string | null,
-    onSelect: (value: string | null) => void,
+  const renderChips = <T extends string>(
+    items: readonly T[],
+    active: T | null,
+    onSelect: (value: T | null) => void,
   ) => (
     <View style={styles.chipsRow}>
       <Pressable
@@ -165,51 +181,60 @@ export function SearchScreen() {
             {renderChips(priceFilters, activePrice, setActivePrice)}
 
             <Text style={styles.sectionTitle}>Fecha</Text>
-            {renderChips(dateFilters, activeDate, setActiveDate)}
+            {renderChips(DATE_FILTERS, activeDate, setActiveDate)}
           </View>
         ) : null}
 
-        <View style={styles.resultsBar}>
-          <Text style={styles.resultsText}>
-            {filteredEvents.length} resultados
-          </Text>
-        </View>
-
-        {filteredEvents.length === 0 ? (
-          <EmptyState
-            title="No encontramos eventos"
-            description="Ajusta los filtros o prueba con otras palabras clave."
-            actionLabel="Limpiar filtros"
-            onAction={clearFilters}
-          />
+        {loadError ? (
+          <NetworkErrorState message={loadError} onRetry={load} />
         ) : (
-          filteredEvents.map((event) => (
-            <Pressable
-              key={event.id}
-              onPress={() =>
-                router.push({
-                  pathname: "/event-detail",
-                  params: { id: event.id },
-                })
-              }
-            >
-              <View style={styles.resultCard}>
-                <Image source={{ uri: event.image }} style={styles.resultImage} />
-                <View style={styles.resultInfo}>
-                  <Text style={styles.resultTitle}>{event.title}</Text>
-                  <Text style={styles.resultMeta}>
-                    {event.category} • {event.city}
-                  </Text>
-                  <Text style={styles.resultMeta}>
-                    {event.date} • {event.time}
-                  </Text>
-                  <Text style={styles.resultPrice}>
-                    {event.price === 0 ? "Gratis" : `$${event.price}`}
-                  </Text>
-                </View>
-              </View>
-            </Pressable>
-          ))
+          <>
+            <View style={styles.resultsBar}>
+              <Text style={styles.resultsText}>
+                {filteredEvents.length} resultados
+              </Text>
+            </View>
+
+            {filteredEvents.length === 0 ? (
+              <EmptyState
+                title="No encontramos eventos"
+                description="Ajusta los filtros o prueba con otras palabras clave."
+                actionLabel="Limpiar filtros"
+                onAction={clearFilters}
+              />
+            ) : (
+              filteredEvents.map((event) => (
+                <Pressable
+                  key={event.id}
+                  onPress={() =>
+                    router.push({
+                      pathname: "/event-detail",
+                      params: { id: event.id },
+                    })
+                  }
+                >
+                  <View style={styles.resultCard}>
+                    <Image
+                      source={{ uri: event.image }}
+                      style={styles.resultImage}
+                    />
+                    <View style={styles.resultInfo}>
+                      <Text style={styles.resultTitle}>{event.title}</Text>
+                      <Text style={styles.resultMeta}>
+                        {event.category} • {event.city}
+                      </Text>
+                      <Text style={styles.resultMeta}>
+                        {event.date} • {event.time}
+                      </Text>
+                      <Text style={styles.resultPrice}>
+                        {event.price === 0 ? "Gratis" : `$${event.price}`}
+                      </Text>
+                    </View>
+                  </View>
+                </Pressable>
+              ))
+            )}
+          </>
         )}
       </ScrollView>
     </SafeAreaView>

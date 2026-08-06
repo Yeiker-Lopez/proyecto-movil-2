@@ -23,6 +23,7 @@ import {
 import { StackBackHeader } from "@/components/stack-back-header";
 import { useAppColors, useAppTheme } from "@/src/context/theme-context";
 import { useToast } from "@/src/context/toast-context";
+import { getValidationMessage } from "@/src/services/api-client";
 import { getEventById, updateEvent } from "@/src/services/events-service";
 import type { EventItem } from "@/src/types";
 import {
@@ -162,24 +163,27 @@ export function EditEventScreen() {
     const numericCapacity = Math.max(1, Number(capacity) || 1);
     const nextAvailable = Math.max(0, numericCapacity - sold);
 
-    const updated = await updateEvent(id, {
-      title: name.trim(),
-      description: description.trim(),
-      category: category.trim(),
-      date: formatStorageDate(eventDate),
-      time: `${formatDisplayTime(startTime)} - ${formatDisplayTime(endTime)}`,
-      city: location?.city.trim() ?? city.trim(),
-      address: location?.address.trim() ?? address.trim(),
-      latitude: location?.latitude,
-      longitude: location?.longitude,
-      price: numericPrice,
-      capacity: numericCapacity,
-      available: nextAvailable,
-      image: imageUri ?? DEFAULT_EVENT_IMAGE,
-    });
-
-    if (!updated) {
-      showToast("No se pudo guardar el evento.", "error");
+    try {
+      await updateEvent(id, {
+        title: name.trim(),
+        description: description.trim(),
+        category: category.trim(),
+        date: formatStorageDate(eventDate),
+        time: `${formatDisplayTime(startTime)} - ${formatDisplayTime(endTime)}`,
+        city: location?.city.trim() ?? city.trim(),
+        address: location?.address.trim() ?? address.trim(),
+        latitude: location?.latitude,
+        longitude: location?.longitude,
+        price: numericPrice,
+        capacity: numericCapacity,
+        available: nextAvailable,
+        image: imageUri ?? DEFAULT_EVENT_IMAGE,
+      });
+    } catch (error) {
+      showToast(
+        getValidationMessage(error, "No se pudo guardar el evento."),
+        "error",
+      );
       return;
     }
 

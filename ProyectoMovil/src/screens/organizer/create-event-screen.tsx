@@ -25,6 +25,7 @@ import { StackBackHeader } from "@/components/stack-back-header";
 import { useAppColors, useAppTheme } from "@/src/context/theme-context";
 import { useAuth } from "@/src/context/auth-context";
 import { useToast } from "@/src/context/toast-context";
+import { getValidationMessage } from "@/src/services/api-client";
 import { createEvent } from "@/src/services/events-service";
 import {
   DEFAULT_EVENT_IMAGE,
@@ -133,25 +134,35 @@ export function CreateEventScreen({ variant = "organizador" }: CreateEventScreen
     const numericCapacity = Math.max(1, Number(capacity) || 1);
 
     setSaving(true);
-    await createEvent({
-      title: name.trim(),
-      description: description.trim(),
-      category: category.trim(),
-      date: formatStorageDate(eventDate),
-      time: `${formatDisplayTime(startTime)} - ${formatDisplayTime(endTime)}`,
-      city: location!.city.trim() || city.trim() || "Manta",
-      address: location!.address.trim() || address.trim(),
-      latitude: location!.latitude,
-      longitude: location!.longitude,
-      price: numericPrice,
-      capacity: numericCapacity,
-      available: numericCapacity,
-      image: imageUri ?? DEFAULT_EVENT_IMAGE,
-      organizer: user.name,
-      createdBy: user.id,
-      featured: false,
-    });
-    setSaving(false);
+
+    try {
+      await createEvent({
+        title: name.trim(),
+        description: description.trim(),
+        category: category.trim(),
+        date: formatStorageDate(eventDate),
+        time: `${formatDisplayTime(startTime)} - ${formatDisplayTime(endTime)}`,
+        city: location!.city.trim() || city.trim() || "Manta",
+        address: location!.address.trim() || address.trim(),
+        latitude: location!.latitude,
+        longitude: location!.longitude,
+        price: numericPrice,
+        capacity: numericCapacity,
+        available: numericCapacity,
+        image: imageUri ?? DEFAULT_EVENT_IMAGE,
+        organizer: user.name,
+        createdBy: user.id,
+        featured: false,
+      });
+    } catch (error) {
+      showToast(
+        getValidationMessage(error, "No se pudo publicar el evento."),
+        "error",
+      );
+      return;
+    } finally {
+      setSaving(false);
+    }
 
     showToast(`"${name.trim()}" ya está visible en la app.`, "success");
     router.replace(variant === "client" ? "/(tabs)" : "/organizer/dashboard");
