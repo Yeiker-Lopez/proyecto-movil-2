@@ -1,8 +1,6 @@
 import { getEventsByOrganizer } from "@/src/services/events-service";
-import {
-  getOrganizerTickets,
-  type Ticket,
-} from "@/src/services/tickets-service";
+import { getOrganizerTickets } from "@/src/services/tickets-service";
+import type { Ticket } from "@/src/types";
 import { apiGet, apiPost } from "@/src/services/api-client";
 
 export interface OrganizerStats {
@@ -43,7 +41,7 @@ interface ValidateResponse {
 
 interface ScansResponse {
   data: {
-    scans: Array<{
+    scans: {
       id: number;
       codigo_unico: string;
       status: string;
@@ -52,7 +50,7 @@ interface ScansResponse {
       zona?: string | null;
       evento_titulo?: string | null;
       created_at?: string | null;
-    }>;
+    }[];
   };
 }
 

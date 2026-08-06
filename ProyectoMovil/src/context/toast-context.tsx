@@ -6,7 +6,7 @@ import React, {
   useRef,
   useState,
 } from "react";
-import { Animated, Pressable, StyleSheet, Text, View } from "react-native";
+import { Animated, Pressable, StyleSheet, Text } from "react-native";
 
 import { useAppColors } from "@/src/context/theme-context";
 

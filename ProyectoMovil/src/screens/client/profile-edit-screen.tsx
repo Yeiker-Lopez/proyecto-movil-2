@@ -12,7 +12,6 @@ import {
 } from "react-native";
 
 import { FormFieldError } from "@/components/form-field-error";
-import { StackBackHeader } from "@/components/stack-back-header";
 import { useAppColors } from "@/src/context/theme-context";
 import { useAuth } from "@/src/context/auth-context";
 import { useToast } from "@/src/context/toast-context";

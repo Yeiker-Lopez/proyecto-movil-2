@@ -28,7 +28,13 @@ interface AttendeesResponse {
   };
 }
 
-export async function getAllTickets(): Promise<Ticket[]> {
+/**
+ * Entradas del usuario autenticado.
+ *
+ * `GET /tickets/my` ya está acotado al portador del token, por lo que no hace
+ * falta filtrar por usuario en el cliente.
+ */
+export async function getMyTickets(): Promise<Ticket[]> {
   try {
     const response = await apiGet<MyTicketsResponse>("/tickets/my");
     return response.data.tickets.map(mapApiTicketToTicket);
@@ -45,11 +51,6 @@ export async function getOrganizerTickets(userId: string): Promise<Ticket[]> {
   return batches.flat();
 }
 
-export async function getTicketsForUser(userId: string): Promise<Ticket[]> {
-  const tickets = await getAllTickets();
-  return tickets.filter((ticket) => ticket.userId === userId);
-}
-
 export async function getTicketsForEvent(eventId: string): Promise<Ticket[]> {
   try {
     const response = await apiGet<AttendeesResponse>(
@@ -59,14 +60,6 @@ export async function getTicketsForEvent(eventId: string): Promise<Ticket[]> {
   } catch {
     return [];
   }
-}
-
-export async function getTicketByCode(code: string): Promise<Ticket | undefined> {
-  const normalized = code.trim().toUpperCase();
-  const clientTickets = await getAllTickets();
-  return clientTickets.find(
-    (ticket) => ticket.codigo_unico.toUpperCase() === normalized,
-  );
 }
 
 export async function createTicket(input: {
@@ -118,13 +111,3 @@ export async function createTicket(input: {
   }
 }
 
-export async function markTicketScanned(code: string): Promise<Ticket | null> {
-  const ticket = await getTicketByCode(code);
-  if (!ticket) {
-    return null;
-  }
-
-  return { ...ticket, scanned: true };
-}
-
-export type { Ticket };

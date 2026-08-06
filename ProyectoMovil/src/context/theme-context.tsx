@@ -1,7 +1,5 @@
 import AsyncStorage from "@react-native-async-storage/async-storage";
 import {
-  DarkTheme as NavigationDarkThemeBase,
-  DefaultTheme as NavigationDefaultTheme,
   Theme,
   ThemeProvider as NavigationThemeProvider,
 } from "@react-navigation/native";

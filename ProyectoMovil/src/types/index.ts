@@ -58,13 +58,3 @@ export interface Review {
   createdAt: string;
   userName?: string;
 }
-
-export interface StoredAccount {
-  user: {
-    id: string;
-    name: string;
-    email: string;
-    role: UserRole;
-  };
-  password: string;
-}

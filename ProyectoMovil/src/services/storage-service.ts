@@ -1,18 +1,17 @@
 import AsyncStorage from "@react-native-async-storage/async-storage";
 
+/**
+ * Claves persistidas en el dispositivo.
+ *
+ * Solo la sesión vive en local: el resto del estado (eventos, entradas,
+ * favoritos y reseñas) es responsabilidad de la API.
+ */
 export const StorageKeys = {
-  EVENTS_CACHE: "@eventosmanta:events_cache",
   USER: "@eventosmanta:user",
-  USERS: "@eventosmanta:users",
-  ACCOUNTS: "@eventosmanta:accounts",
-  TICKETS: "@eventosmanta:tickets",
-  REVIEWS: "@eventosmanta:reviews",
-  FAVORITES: "@eventosmanta:favorites",
-  SCAN_HISTORY: "@eventosmanta:scan_history",
   TOKEN: "@eventosmanta:auth_token",
 };
 
-export async function saveJSON(key: string, value: any) {
+export async function saveJSON(key: string, value: unknown) {
   try {
     await AsyncStorage.setItem(key, JSON.stringify(value));
   } catch (e) {
@@ -20,7 +19,7 @@ export async function saveJSON(key: string, value: any) {
   }
 }
 
-export async function loadJSON<T = any>(key: string): Promise<T | null> {
+export async function loadJSON<T>(key: string): Promise<T | null> {
   try {
     const raw = await AsyncStorage.getItem(key);
     if (!raw) return null;

@@ -50,7 +50,7 @@ export function HomeScreen() {
       setLoadError(null);
       setEvents(await getEvents());
       if (user) {
-        setFavoriteIds(await getFavoriteIds(user.id));
+        setFavoriteIds(await getFavoriteIds());
       }
     } catch {
       setLoadError("No pudimos cargar los eventos. Revisa tu conexión e intenta de nuevo.");
@@ -82,7 +82,7 @@ export function HomeScreen() {
       return;
     }
     try {
-      const isNowFavorite = await toggleFavorite(user.id, eventId);
+      const isNowFavorite = await toggleFavorite(eventId);
       setFavoriteIds((current) =>
         isNowFavorite
           ? [...current, eventId]

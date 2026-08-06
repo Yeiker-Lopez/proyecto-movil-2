@@ -15,7 +15,7 @@ import { useAppColors, useAppTheme } from "@/src/context/theme-context";
 import { useAuth } from "@/src/context/auth-context";
 import { useToast } from "@/src/context/toast-context";
 import { getFavoriteIds } from "@/src/services/favorites-service";
-import { getTicketsForUser } from "@/src/services/tickets-service";
+import { getMyTickets } from "@/src/services/tickets-service";
 import { getEventsByOrganizer } from "@/src/services/events-service";
 
 const accountItems = [
@@ -52,8 +52,8 @@ export function ProfileScreen() {
         setHasPublishedEvents(false);
         return;
       }
-      getTicketsForUser(user.id).then((tickets) => setTicketCount(tickets.length));
-      getFavoriteIds(user.id).then((ids) => setFavoriteCount(ids.length));
+      getMyTickets().then((tickets) => setTicketCount(tickets.length));
+      getFavoriteIds().then((ids) => setFavoriteCount(ids.length));
       getEventsByOrganizer(user.id).then((events) =>
         setHasPublishedEvents(events.length > 0),
       );

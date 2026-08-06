@@ -4,7 +4,7 @@ import {
   mapApiReviewToReview,
   type ApiReview,
 } from "@/src/services/api-mappers";
-import { getTicketsForUser } from "@/src/services/tickets-service";
+import { getMyTickets } from "@/src/services/tickets-service";
 import { validateReviewForm } from "@/src/utils/form-validation-helpers";
 
 interface ReviewsResponse {
@@ -73,7 +73,7 @@ export async function userCanReviewEvent(
   userId: string,
   eventId: string,
 ): Promise<boolean> {
-  const tickets = await getTicketsForUser(userId);
+  const tickets = await getMyTickets();
   const hasTicket = tickets.some((ticket) => ticket.eventId === eventId);
   if (!hasTicket) {
     return false;

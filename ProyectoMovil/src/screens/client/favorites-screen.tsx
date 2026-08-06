@@ -36,7 +36,7 @@ export function FavoritesScreen() {
     }
     const [allEvents, ids] = await Promise.all([
       getEvents(),
-      getFavoriteIds(user.id),
+      getFavoriteIds(),
     ]);
     setEvents(allEvents);
     setFavoriteIds(ids);

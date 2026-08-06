@@ -1,5 +1,4 @@
 import { StackBackHeader } from "@/components/stack-back-header";
-import { OrganizerHeroHeader } from "@/components/organizer-hero-header";
 import { useAppColors } from "@/src/context/theme-context";
 import { useAuth } from "@/src/context/auth-context";
 import { getEventsByOrganizer } from "@/src/services/events-service";
@@ -11,7 +10,6 @@ import { getOrganizerTickets } from "@/src/services/tickets-service";
 import { useFocusEffect } from "expo-router";
 import React, { useCallback, useState } from "react";
 import {
-  Pressable,
   ScrollView,
   StyleSheet,
   Text,

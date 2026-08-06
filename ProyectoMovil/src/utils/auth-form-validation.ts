@@ -102,7 +102,3 @@ export function validateProfileForm(name: string, email: string): ProfileFormErr
 
   return errors;
 }
-
-export function hasFieldErrors<T extends Record<string, string | undefined>>(errors: T) {
-  return Object.values(errors).some(Boolean);
-}

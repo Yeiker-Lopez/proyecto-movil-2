@@ -12,7 +12,8 @@ import {
 import { EmptyState } from "@/components/empty-state";
 import { useAppColors } from "@/src/context/theme-context";
 import { useAuth } from "@/src/context/auth-context";
-import { getTicketsForUser, type Ticket } from "@/src/services/tickets-service";
+import { getMyTickets } from "@/src/services/tickets-service";
+import type { Ticket } from "@/src/types";
 
 function formatDate(iso: string) {
   const date = new Date(iso);
@@ -41,7 +42,7 @@ export function PurchaseHistoryScreen() {
         setPurchases([]);
         return;
       }
-      getTicketsForUser(user.id).then((tickets) => {
+      getMyTickets().then((tickets) => {
         setPurchases(
           [...tickets].sort(
             (a, b) =>

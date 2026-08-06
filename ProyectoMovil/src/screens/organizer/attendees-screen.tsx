@@ -1,6 +1,6 @@
 import { StackBackHeader } from "@/components/stack-back-header";
 import { useAppColors } from "@/src/context/theme-context";
-import { getAllTickets, getTicketsForEvent } from "@/src/services/tickets-service";
+import { getMyTickets, getTicketsForEvent } from "@/src/services/tickets-service";
 import { useFocusEffect, useLocalSearchParams } from "expo-router";
 import React, { useCallback, useState } from "react";
 import {
@@ -35,7 +35,7 @@ export function AttendeesScreen() {
       (async () => {
         const tickets = eventId
           ? await getTicketsForEvent(eventId)
-          : await getAllTickets();
+          : await getMyTickets();
 
         const mapped = tickets.map((ticket) => ({
           id: ticket.id,

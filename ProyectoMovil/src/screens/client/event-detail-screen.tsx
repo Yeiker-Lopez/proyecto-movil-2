@@ -83,7 +83,7 @@ export function EventDetailScreen({ id = "1" }: { id?: string }) {
 
     if (user && found) {
 
-      setFavorite(await isFavorite(user.id, found.id));
+      setFavorite(await isFavorite(found.id));
 
     }
 
@@ -113,7 +113,7 @@ export function EventDetailScreen({ id = "1" }: { id?: string }) {
       return;
     }
 
-    const next = await toggleFavorite(user.id, event.id);
+    const next = await toggleFavorite(event.id);
 
     setFavorite(next);
     showToast(

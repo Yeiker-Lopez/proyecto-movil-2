@@ -1,4 +1,4 @@
-import { decreaseEventAvailability, getEventById } from "@/src/services/events-service";
+import { getEventById } from "@/src/services/events-service";
 import { createTicket } from "@/src/services/tickets-service";
 import { useAuth } from "@/src/context/auth-context";
 import { useAppColors } from "@/src/context/theme-context";
@@ -141,8 +141,6 @@ export function BuyTicketScreen({ route }: { route?: { params?: { id?: string } 
       showToast(result.error, "error");
       return;
     }
-
-    await decreaseEventAvailability(event.id, quantity);
 
     setSuccessModal({
       code: result.ticket.codigo_unico,

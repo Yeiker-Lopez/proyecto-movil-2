@@ -20,9 +20,9 @@ import { LoadingState } from "@/components/loading-state";
 import { useAppColors } from "@/src/context/theme-context";
 import { useAuth } from "@/src/context/auth-context";
 import { getEventById } from "@/src/services/events-service";
-import { getTicketsForUser, type Ticket } from "@/src/services/tickets-service";
+import { getMyTickets } from "@/src/services/tickets-service";
+import type { EventItem, Ticket } from "@/src/types";
 import { buildGoogleCalendarUrl } from "@/src/utils/maps";
-import type { EventItem } from "@/src/types";
 
 type TicketWithEvent = Ticket & { event?: EventItem | null };
 
@@ -41,7 +41,7 @@ export function TicketsScreen() {
       setLoading(false);
       return;
     }
-    const userTickets = await getTicketsForUser(user.id);
+    const userTickets = await getMyTickets();
     const enriched = await Promise.all(
       userTickets.map(async (ticket) => ({
         ...ticket,

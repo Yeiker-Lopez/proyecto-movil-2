@@ -41,10 +41,6 @@ export async function getEventById(id: string): Promise<EventItem | undefined> {
   }
 }
 
-export async function saveEvents(_events: EventItem[]): Promise<void> {
-  // Los eventos viven en el servidor; no hay caché local editable.
-}
-
 export async function updateEvent(
   id: string,
   updates: Partial<EventItem>,
@@ -80,16 +76,7 @@ export async function deleteEvent(id: string): Promise<boolean> {
   return true;
 }
 
-export async function decreaseEventAvailability(
-  _eventId: string,
-  _quantity: number,
-): Promise<boolean> {
-  return true;
-}
-
 export async function getEventsByOrganizer(userId: string): Promise<EventItem[]> {
   const events = await getEvents();
   return events.filter((event) => event.createdBy === userId);
 }
-
-export type { EventItem };
