@@ -66,11 +66,8 @@ export function SearchScreen() {
 
   const onRefresh = async () => {
     setRefreshing(true);
-    try {
-      await load();
-    } finally {
-      setRefreshing(false);
-    }
+    await load();
+    setRefreshing(false);
   };
 
   const filteredEvents = useMemo(() => {

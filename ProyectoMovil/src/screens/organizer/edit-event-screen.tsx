@@ -163,22 +163,26 @@ export function EditEventScreen() {
     const numericCapacity = Math.max(1, Number(capacity) || 1);
     const nextAvailable = Math.max(0, numericCapacity - sold);
 
+    // El encadenamiento opcional se resuelve fuera del `try`: dentro, el
+    // compilador de React no puede analizarlo y descarta la pantalla entera.
+    const payload = {
+      title: name.trim(),
+      description: description.trim(),
+      category: category.trim(),
+      date: formatStorageDate(eventDate),
+      time: `${formatDisplayTime(startTime)} - ${formatDisplayTime(endTime)}`,
+      city: location?.city.trim() ?? city.trim(),
+      address: location?.address.trim() ?? address.trim(),
+      latitude: location?.latitude,
+      longitude: location?.longitude,
+      price: numericPrice,
+      capacity: numericCapacity,
+      available: nextAvailable,
+      image: imageUri ?? DEFAULT_EVENT_IMAGE,
+    };
+
     try {
-      await updateEvent(id, {
-        title: name.trim(),
-        description: description.trim(),
-        category: category.trim(),
-        date: formatStorageDate(eventDate),
-        time: `${formatDisplayTime(startTime)} - ${formatDisplayTime(endTime)}`,
-        city: location?.city.trim() ?? city.trim(),
-        address: location?.address.trim() ?? address.trim(),
-        latitude: location?.latitude,
-        longitude: location?.longitude,
-        price: numericPrice,
-        capacity: numericCapacity,
-        available: nextAvailable,
-        image: imageUri ?? DEFAULT_EVENT_IMAGE,
-      });
+      await updateEvent(id, payload);
     } catch (error) {
       showToast(
         getValidationMessage(error, "No se pudo guardar el evento."),

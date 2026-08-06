@@ -683,11 +683,53 @@ Quedan fuera los `ScrollView` que envuelven formularios (`create-event`,
 `edit-event`, `settings`, `profile-edit`), donde su uso es correcto, y
 `scan-qr-screen:243`, cuyo historial el backend limita a 10 elementos.
 
-**10.2 · `StyleSheet.create()` se ejecuta en cada render, en 36 archivos.**
-Verificado: 36 llamadas directas `const styles = getStyles(colors)` frente a **1**
-sola memoizada (`toast-context.tsx:68`). Cada render reconstruye la hoja de estilos
-completa, que en algunos casos supera las 60 reglas. El patrón correcto ya está en
-el proyecto; simplemente no se propagó.
+**10.2 · ~~`StyleSheet.create()` se ejecuta en cada render, en 36 archivos.~~**
+**Corregido: el hallazgo original era falso.**
+
+La primera versión de este plan proponía añadir `useMemo` a las 36 llamadas
+`const styles = getStyles(colors)`. Al ir a ejecutarlo se comprobó que
+`app.json` declara `experiments.reactCompiler: true`, que
+`babel-plugin-react-compiler` v1.0.0 está instalado, y que la bandera llega
+al build por esta cadena:
+
+```
+app.json → Expo CLI → @expo/metro-config/build/babel-transformer.js:81
+        → babel-preset-expo/build/common.js:113 (getReactCompiler)
+        → babel-preset-expo/build/index.js:74 (activa el plugin)
+```
+
+Compilando el patrón real a través del plugin, la salida es:
+
+```js
+if ($[0] !== colors) { t0 = getStyles(colors); $[0] = colors; $[1] = t0; }
+else { t0 = $[1]; }
+const styles = t0;
+```
+
+Es decir, **el compilador ya genera exactamente ese `useMemo`**. Añadirlo a
+mano habría sido ruido en 36 archivos sin ninguna ganancia.
+
+Lo que sí importa es que el compilador **se desactiva en silencio** por archivo
+cuando encuentra construcciones que no sabe analizar (en producción
+`panicThreshold: 'NONE'`). Auditando los 36 archivos con el plugin, 8 quedaban
+fuera, **4 de ellos por culpa del manejo de errores introducido en la Fase 2**
+(`try/finally` y `try` sin `catch`), incluidas las dos pantallas con las listas
+más pesadas.
+
+El trabajo real es, por tanto:
+
+1. Devolver la elegibilidad a las pantallas afectadas reescribiendo esos
+   bloques — sin `finally`, con el `try` envolviendo solo la llamada que puede
+   fallar y los operadores lógicos resueltos fuera.
+2. Poner `useMemo` a mano **solo** en los archivos que el compilador no puede
+   procesar por motivos estructurales que no compensa forzar:
+   `scan-qr-screen` (refs en render), `event-datetime-field` (expresión
+   condicional no reordenable) y `event-location-picker` /
+   `event-map-preview` (`import()` dinámico, deliberado para no cargar
+   `react-native-maps` salvo que haga falta).
+
+Resultado medido: de 28 a **32 de 36** archivos memoizados por el compilador,
+más 4 memoizados a mano. Cobertura completa tocando 8 archivos en vez de 36.
 
 **10.3 · Dos peticiones de red por cada pulsación en el corazón.**
 `favorites-service.ts:28-42`: `toggleFavorite` llama a `isFavorite`, que hace un

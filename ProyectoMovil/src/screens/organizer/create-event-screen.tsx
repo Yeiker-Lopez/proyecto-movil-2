@@ -133,37 +133,41 @@ export function CreateEventScreen({ variant = "organizador" }: CreateEventScreen
     const numericPrice = Number(price) || 0;
     const numericCapacity = Math.max(1, Number(capacity) || 1);
 
+    // Los operadores lógicos se resuelven fuera del `try`: dentro, el
+    // compilador de React no puede analizarlos y descarta la pantalla entera.
+    const nuevoEvento = {
+      title: name.trim(),
+      description: description.trim(),
+      category: category.trim(),
+      date: formatStorageDate(eventDate),
+      time: `${formatDisplayTime(startTime)} - ${formatDisplayTime(endTime)}`,
+      city: location!.city.trim() || city.trim() || "Manta",
+      address: location!.address.trim() || address.trim(),
+      latitude: location!.latitude,
+      longitude: location!.longitude,
+      price: numericPrice,
+      capacity: numericCapacity,
+      available: numericCapacity,
+      image: imageUri ?? DEFAULT_EVENT_IMAGE,
+      organizer: user.name,
+      createdBy: user.id,
+      featured: false,
+    };
+
     setSaving(true);
 
     try {
-      await createEvent({
-        title: name.trim(),
-        description: description.trim(),
-        category: category.trim(),
-        date: formatStorageDate(eventDate),
-        time: `${formatDisplayTime(startTime)} - ${formatDisplayTime(endTime)}`,
-        city: location!.city.trim() || city.trim() || "Manta",
-        address: location!.address.trim() || address.trim(),
-        latitude: location!.latitude,
-        longitude: location!.longitude,
-        price: numericPrice,
-        capacity: numericCapacity,
-        available: numericCapacity,
-        image: imageUri ?? DEFAULT_EVENT_IMAGE,
-        organizer: user.name,
-        createdBy: user.id,
-        featured: false,
-      });
+      await createEvent(nuevoEvento);
     } catch (error) {
+      setSaving(false);
       showToast(
         getValidationMessage(error, "No se pudo publicar el evento."),
         "error",
       );
       return;
-    } finally {
-      setSaving(false);
     }
 
+    setSaving(false);
     showToast(`"${name.trim()}" ya está visible en la app.`, "success");
     router.replace(variant === "client" ? "/(tabs)" : "/organizer/dashboard");
   };

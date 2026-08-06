@@ -1,7 +1,7 @@
 import DateTimePicker, {
   type DateTimePickerEvent,
 } from "@react-native-community/datetimepicker";
-import React, { useState } from "react";
+import React, { useMemo, useState } from "react";
 import {
   Modal,
   Platform,
@@ -41,7 +41,7 @@ export function EventDateTimeField({
 }: EventDateTimeFieldProps) {
   const colors = useAppColors();
   const { effectiveMode } = useAppTheme();
-  const styles = getStyles(colors, !!error);
+  const styles = useMemo(() => getStyles(colors, !!error), [colors, error]);
   const [visible, setVisible] = useState(false);
   const [draft, setDraft] = useState(value);
 

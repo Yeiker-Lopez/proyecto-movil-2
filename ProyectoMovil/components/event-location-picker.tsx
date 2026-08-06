@@ -1,5 +1,5 @@
 import * as Location from "expo-location";
-import React, { useState } from "react";
+import React, { useMemo, useState } from "react";
 import { Alert, Platform, Pressable, StyleSheet, Text, View } from "react-native";
 
 import { useAppColors } from "@/src/context/theme-context";
@@ -21,7 +21,7 @@ interface EventLocationPickerProps {
 
 export function EventLocationPicker({ value, onChange }: EventLocationPickerProps) {
   const colors = useAppColors();
-  const styles = getStyles(colors);
+  const styles = useMemo(() => getStyles(colors), [colors]);
   const [loading, setLoading] = useState(false);
   const [MapViewComponent, setMapViewComponent] = React.useState<NativeMapComponent | null>(null);
   const [MarkerComponent, setMarkerComponent] = React.useState<NativeMapComponent | null>(null);

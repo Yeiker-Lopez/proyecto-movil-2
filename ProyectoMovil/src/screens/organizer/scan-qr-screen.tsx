@@ -1,7 +1,7 @@
 import { CameraView, useCameraPermissions } from "expo-camera";
 import * as Haptics from "expo-haptics";
 import { router, useFocusEffect, useLocalSearchParams } from "expo-router";
-import React, { useCallback, useRef, useState } from "react";
+import React, { useCallback, useMemo, useRef, useState } from "react";
 import {
   Animated,
   Pressable,
@@ -58,7 +58,7 @@ export function ScanQrScreen() {
   const params = useLocalSearchParams();
   const eventTitle = (params.title as string) || "Evento";
   const colors = useAppColors();
-  const styles = getStyles(colors);
+  const styles = useMemo(() => getStyles(colors), [colors]);
   const [permission, requestPermission] = useCameraPermissions();
   const [result, setResult] = useState<ResultState>(null);
   const [history, setHistory] = useState<ScanHistoryItem[]>([]);

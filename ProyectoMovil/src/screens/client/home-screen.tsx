@@ -45,19 +45,35 @@ export function HomeScreen() {
   const [loadError, setLoadError] = useState<string | null>(null);
   const debouncedQuery = useDebouncedValue(query, 300);
 
+  /** Sin sesión no hay favoritos que pedir. */
+  const loadFavoriteIds = useCallback(async () => {
+    if (!user) {
+      return [];
+    }
+
+    return getFavoriteIds();
+  }, [user]);
+
   const load = useCallback(async () => {
     try {
       setLoadError(null);
-      setEvents(await getEvents());
-      if (user) {
-        setFavoriteIds(await getFavoriteIds());
-      }
+
+      const [nextEvents, nextFavoriteIds] = await Promise.all([
+        getEvents(),
+        loadFavoriteIds(),
+      ]);
+
+      setEvents(nextEvents);
+      setFavoriteIds(nextFavoriteIds);
     } catch {
       setLoadError("No pudimos cargar los eventos. Revisa tu conexión e intenta de nuevo.");
-    } finally {
-      setLoading(false);
     }
-  }, [user]);
+
+    // Sin `finally`: el `catch` no relanza, así que esta línea se alcanza
+    // siempre. Además el compilador de React no soporta `try/finally` y
+    // dejaría la pantalla entera sin memoizar.
+    setLoading(false);
+  }, [loadFavoriteIds]);
 
   useFocusEffect(
     useCallback(() => {
@@ -81,23 +97,28 @@ export function HomeScreen() {
       router.push("/login");
       return;
     }
+    // El `try` envuelve solo la llamada que puede fallar.
+    let isNowFavorite: boolean;
+
     try {
-      const isNowFavorite = await toggleFavorite(eventId);
-      setFavoriteIds((current) =>
-        isNowFavorite
-          ? [...current, eventId]
-          : current.filter((id) => id !== eventId),
-      );
-      showToast(
-        isNowFavorite ? "Agregado a favoritos." : "Eliminado de favoritos.",
-        "success",
-      );
+      isNowFavorite = await toggleFavorite(eventId);
     } catch (error) {
       showToast(
         getValidationMessage(error, "No se pudo actualizar tus favoritos."),
         "error",
       );
+      return;
     }
+
+    setFavoriteIds((current) =>
+      isNowFavorite
+        ? [...current, eventId]
+        : current.filter((id) => id !== eventId),
+    );
+    showToast(
+      isNowFavorite ? "Agregado a favoritos." : "Eliminado de favoritos.",
+      "success",
+    );
   };
 
   const filteredEvents = useMemo(() => {

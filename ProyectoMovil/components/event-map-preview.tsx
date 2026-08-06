@@ -1,4 +1,4 @@
-import React from "react";
+import React, { useMemo } from "react";
 import { Platform, Pressable, StyleSheet, Text, View } from "react-native";
 
 import { useAppColors } from "@/src/context/theme-context";
@@ -13,7 +13,7 @@ type NativeMapComponent = React.ComponentType<any>;
 
 export function EventMapPreview({ event }: EventMapPreviewProps) {
   const colors = useAppColors();
-  const styles = getStyles(colors);
+  const styles = useMemo(() => getStyles(colors), [colors]);
   const [MapViewComponent, setMapViewComponent] = React.useState<NativeMapComponent | null>(null);
   const [MarkerComponent, setMarkerComponent] = React.useState<NativeMapComponent | null>(null);
 
