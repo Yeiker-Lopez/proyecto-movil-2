@@ -133,6 +133,27 @@ la Fase 10 pendiente). `tsc` y `eslint` no detectan nada de esto.
 por lo que hay retornos de carro sueltos versionados en el repositorio
 (ver Fase 4). Si tu editor guarda con CR, se cuelan sin que Git proteste.
 
+Aparecieron además archivos con terminadores **`CR CR LF`** y otros con una línea en
+blanco entre cada sentencia. Si un editor se niega a aplicar un cambio sin motivo
+aparente, comprueba primero los finales de línea:
+
+```bash
+perl -0777 -ne 'print scalar(()=/\r(?!\n)/g)' archivo   # debe dar 0
+```
+
+### 3. El layout raíz de Expo Router debe montar siempre el navegador
+
+Renderizar el splash **en lugar** del `<Stack>` deja la aplicación en blanco: sin
+navegador montado no hay nada que enrutar. El splash va como capa encima, y con un
+relevo por tiempo, porque una capa a pantalla completa no puede depender solo del
+callback de una animación.
+
+### 4. La cabecera de una lista va como elemento, no como componente
+
+Varias pantallas tienen un `TextInput` en `ListHeaderComponent`. Pasar una función
+hace que `VirtualizedList` la remonte en cada render y **el buscador pierde el foco a
+cada tecla**.
+
 ---
 
 # ✅ Completado
