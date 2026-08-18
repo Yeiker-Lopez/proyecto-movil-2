@@ -27,7 +27,6 @@ class AuthController extends Controller
     {
         $rol = $request->rolSolicitado();
         $estado = $request->estadoInicial();
-
         $datos = [
             'nombre' => $request->string('nombre')->trim()->value(),
             'email' => $request->string('email')->trim()->lower()->value(),
@@ -38,17 +37,13 @@ class AuthController extends Controller
             'terminos_aceptados_at' => now(),
             'estado_organizador' => $estado,
         ];
-
         if ($rol === User::ROLE_ORGANIZADOR) {
             $datos['nombre_local'] = $request->string('nombre_local')->trim()->value();
             $datos['tipo_eventos'] = $request->string('tipo_eventos')->trim()->value();
             $datos['fotos_local'] = $this->guardarFotosLocal($request);
         }
-
         $user = User::query()->create($datos);
-
         $token = $user->createToken('eventosmanta-mobile')->plainTextToken;
-
         $mensaje = $estado === User::ESTADO_PENDIENTE
             ? 'Cuenta creada. Revisaremos los datos de tu local antes de habilitarte para publicar eventos.'
             : 'Cuenta creada correctamente.';
@@ -67,7 +62,6 @@ class AuthController extends Controller
     private function guardarFotosLocal(RegisterRequest $request): array
     {
         $rutas = [];
-
         foreach ($request->file('fotos_local', []) as $foto) {
             $rutas[] = $foto->store('locales', 'public');
         }
@@ -84,7 +78,6 @@ class AuthController extends Controller
             'email' => $request->string('email')->trim()->lower()->value(),
             'password' => $request->string('password')->value(),
         ];
-
         if (! Auth::attempt($credentials)) {
             return ApiResponse::error(
                 'Correo o contraseña incorrectos.',
@@ -98,7 +91,6 @@ class AuthController extends Controller
         // Un dispositivo, un token: cada inicio de sesion revoca el anterior.
         // Antes se acumulaban sin limite y ninguno caducaba.
         $user->tokens()->where('name', 'eventosmanta-mobile')->delete();
-
         $token = $user->createToken('eventosmanta-mobile')->plainTextToken;
 
         return ApiResponse::success([
@@ -137,7 +129,6 @@ class AuthController extends Controller
     {
         /** @var User $user */
         $user = $request->user();
-
         $user->update([
             'nombre' => $request->string('nombre')->trim()->value(),
             'email' => $request->string('email')->trim()->lower()->value(),

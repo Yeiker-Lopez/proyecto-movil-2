@@ -6,7 +6,6 @@ use App\Http\Controllers\Controller;
 use App\Http\Requests\EventRequest;
 use App\Http\Resources\EventResource;
 use App\Models\Event;
-use App\Models\User;
 use App\Support\ApiResponse;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
@@ -24,7 +23,6 @@ class EventController extends Controller
             ->withSum('tickets as entradas_vendidas_sum', 'cantidad')
             ->withAvg('reviews as promedio_calificacion_avg', 'calificacion')
             ->withCount('reviews');
-
         if ($request->filled('q')) {
             $termino = '%'.$request->string('q')->trim()->value().'%';
             $query->where(function ($builder) use ($termino) {
@@ -34,11 +32,9 @@ class EventController extends Controller
                     ->orWhere('descripcion', 'ilike', $termino);
             });
         }
-
         if ($request->filled('categoria')) {
             $query->where('categoria', 'ilike', $request->string('categoria')->trim()->value());
         }
-
         if ($request->filled('precio')) {
             match ($request->string('precio')->lower()->value()) {
                 'gratis' => $query->where('precio', '<=', 0),
@@ -46,9 +42,7 @@ class EventController extends Controller
                 default => null,
             };
         }
-
         $hoy = Carbon::today();
-
         if ($request->filled('fecha')) {
             match ($request->string('fecha')->lower()->value()) {
                 'hoy' => $query->whereDate('fecha', $hoy),
@@ -70,11 +64,44 @@ class EventController extends Controller
         // los mas proximos, de modo que un evento publicado hace un mes que
         // ocurre manana no aparecia. created_at queda solo como desempate.
         $porPagina = min(max($request->integer('per_page', 15), 1), 50);
-
         $eventos = $query
             ->orderBy('fecha')
             ->orderBy('hora_inicio')
             ->orderByDesc('created_at')
+            ->paginate($porPagina);
+
+        return ApiResponse::success([
+            'events' => EventResource::collection($eventos->items()),
+            'pagination' => [
+                'current_page' => $eventos->currentPage(),
+                'last_page' => $eventos->lastPage(),
+                'per_page' => $eventos->perPage(),
+                'total' => $eventos->total(),
+            ],
+        ]);
+    }
+
+    /**
+     * Eventos del organizador autenticado, **incluidos los ya celebrados**.
+     *
+     * El panel reutilizaba GET /events y filtraba por autor en el cliente, pero
+     * ese listado oculta por defecto las fechas pasadas: un organizador no
+     * podia consultar el historico de sus eventos, sus asistentes ni sus
+     * ingresos ya cerrados.
+     */
+    public function mine(Request $request): JsonResponse
+    {
+        $porPagina = min(max($request->integer('per_page', 15), 1), 50);
+        $eventos = Event::query()
+            ->where('organizador_id', $request->user()->id)
+            ->with('organizador:id,nombre,email')
+            ->withSum('tickets as entradas_vendidas_sum', 'cantidad')
+            ->withAvg('reviews as promedio_calificacion_avg', 'calificacion')
+            ->withCount('reviews')
+            // El mas proximo primero, y los pasados al final por orden inverso.
+            ->orderByRaw('CASE WHEN fecha >= CURRENT_DATE THEN 0 ELSE 1 END')
+            ->orderByRaw('CASE WHEN fecha >= CURRENT_DATE THEN fecha END ASC')
+            ->orderByRaw('CASE WHEN fecha < CURRENT_DATE THEN fecha END DESC')
             ->paginate($porPagina);
 
         return ApiResponse::success([
@@ -109,12 +136,10 @@ class EventController extends Controller
     public function store(EventRequest $request): JsonResponse
     {
         $user = $request->user();
-
         $payload = $request->validatedPayload();
         $payload['organizador_id'] = $user->isAdmin() && $request->filled('organizador_id')
             ? (int) $request->input('organizador_id')
             : $user->id;
-
         $event = Event::query()->create($payload);
         $event->load('organizador:id,nombre,email');
 
@@ -128,12 +153,13 @@ class EventController extends Controller
      */
     public function update(EventRequest $request, Event $event): JsonResponse
     {
-        if ($response = $this->autorizarGestionEvento($request, $event)) {
-            return $response;
+        if ($request->user()->cannot('update', $event)) {
+            return ApiResponse::error(
+                'No tienes permiso para modificar este evento.',
+                status: 403,
+            );
         }
-
         $payload = $request->validatedPayload();
-
         if (isset($payload['capacidad'])) {
             $vendidas = $event->entradasVendidas();
             if ((int) $payload['capacidad'] < $vendidas) {
@@ -143,7 +169,6 @@ class EventController extends Controller
                 );
             }
         }
-
         $event->update($payload);
         $event->load('organizador:id,nombre,email')
             ->loadSum('tickets as entradas_vendidas_sum', 'cantidad')
@@ -160,31 +185,17 @@ class EventController extends Controller
      */
     public function destroy(Request $request, Event $event): JsonResponse
     {
-        if ($response = $this->autorizarGestionEvento($request, $event)) {
-            return $response;
-        }
-
-        $event->delete();
-
-        return ApiResponse::success(message: 'Evento eliminado correctamente.');
-    }
-
-    private function autorizarGestionEvento(Request $request, Event $event): ?JsonResponse
-    {
-        /** @var User $user */
-        $user = $request->user();
-
-        if ($user->isAdmin()) {
-            return null;
-        }
-
-        if ($event->organizador_id !== $user->id) {
+        if ($request->user()->cannot('delete', $event)) {
             return ApiResponse::error(
                 'No tienes permiso para modificar este evento.',
                 status: 403,
             );
         }
+        $event->delete();
 
-        return null;
+        return ApiResponse::success(message: 'Evento eliminado correctamente.');
     }
+
+    // `autorizarGestionEvento` se retiro: era identico palabra por palabra al
+    // de ImageController. Ahora lo resuelve EventPolicy.
 }

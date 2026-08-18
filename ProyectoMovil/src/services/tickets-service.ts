@@ -1,5 +1,4 @@
 import type { Ticket } from "@/src/types";
-import { getEventsByOrganizer } from "@/src/services/events-service";
 import {
   apiGet,
   apiPost,
@@ -43,13 +42,9 @@ export async function getMyTickets(): Promise<Ticket[]> {
   }
 }
 
-export async function getOrganizerTickets(userId: string): Promise<Ticket[]> {
-  const events = await getEventsByOrganizer(userId);
-  const batches = await Promise.all(
-    events.map((event) => getTicketsForEvent(event.id)),
-  );
-  return batches.flat();
-}
+// `getOrganizerTickets` se retiro: pedia los asistentes de cada evento uno a
+// uno para sumarlos en el cliente. Ahora `getSalesByEvent` devuelve las ventas
+// de todos los eventos en una consulta.
 
 export async function getTicketsForEvent(eventId: string): Promise<Ticket[]> {
   try {

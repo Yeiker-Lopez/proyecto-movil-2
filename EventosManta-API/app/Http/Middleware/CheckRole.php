@@ -17,11 +17,9 @@ class CheckRole
     public function handle(Request $request, Closure $next, string ...$roles): Response
     {
         $user = $request->user();
-
         if ($user === null) {
             return ApiResponse::error('No autenticado. Inicia sesión para continuar.', status: 401);
         }
-
         if (! in_array($user->role, $roles, true)) {
             return ApiResponse::error('No tienes permisos para realizar esta acción.', status: 403);
         }

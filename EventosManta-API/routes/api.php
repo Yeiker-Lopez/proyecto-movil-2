@@ -5,6 +5,7 @@ use App\Http\Controllers\Api\AuthController;
 use App\Http\Controllers\Api\EventController;
 use App\Http\Controllers\Api\FavoriteController;
 use App\Http\Controllers\Api\ImageController;
+use App\Http\Controllers\Api\OrganizerController;
 use App\Http\Controllers\Api\ReviewController;
 use App\Http\Controllers\Api\ScanLogController;
 use App\Http\Controllers\Api\TicketController;
@@ -16,6 +17,18 @@ Route::post('/register', [AuthController::class, 'register'])->middleware('throt
 Route::post('/login', [AuthController::class, 'login'])->middleware('throttle:5,1');
 
 Route::get('/events', [EventController::class, 'index']);
+
+/*
+ * `/events/mine` va declarada ANTES que `/events/{event}`.
+ *
+ * Laravel resuelve en orden: si la comodin fuera primero, capturaria la
+ * palabra «mine» como identificador de evento y el binding devolveria 404.
+ * Lleva su propia autenticacion porque no puede vivir dentro del grupo, que
+ * se declara mas abajo.
+ */
+Route::get('/events/mine', [EventController::class, 'mine'])
+    ->middleware(['auth:sanctum', 'role:organizador,admin']);
+
 Route::get('/events/{event}', [EventController::class, 'show']);
 Route::get('/events/{event}/reviews', [ReviewController::class, 'index']);
 
@@ -40,6 +53,8 @@ Route::middleware('auth:sanctum')->group(function () {
     Route::middleware('role:organizador,admin')->group(function () {
         // Consultar lo propio no exige aprobacion: un organizador pendiente
         // puede ver su panel vacio, pero no publicar.
+        Route::get('/organizer/stats', [OrganizerController::class, 'stats']);
+        Route::get('/organizer/sales', [OrganizerController::class, 'ventasPorEvento']);
         Route::get('/events/{event}/attendees', [TicketController::class, 'attendees']);
         Route::post('/tickets/validate', [TicketController::class, 'validateQr']);
         Route::get('/scans/recent', [ScanLogController::class, 'index']);

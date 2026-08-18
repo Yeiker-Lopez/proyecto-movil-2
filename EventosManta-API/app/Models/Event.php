@@ -100,7 +100,6 @@ class Event extends Model
         $horaFin = is_string($this->hora_fin)
             ? $this->hora_fin
             : $this->hora_fin->format('H:i:s');
-
         $finEvento = Carbon::parse($this->fecha->toDateString().' '.$horaFin);
 
         return now()->greaterThan($finEvento);

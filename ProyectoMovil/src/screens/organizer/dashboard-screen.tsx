@@ -17,12 +17,11 @@ import { OrganizerStatusBanner } from "@/components/organizer-status-banner";
 import { useAppColors } from "@/src/context/theme-context";
 import { useAuth } from "@/src/context/auth-context";
 import { useToast } from "@/src/context/toast-context";
-import { deleteEvent, getEventsByOrganizer } from "@/src/services/events-service";
+import { deleteEvent, getAllMyEvents } from "@/src/services/events-service";
 import {
   getOrganizerStats,
-  getSoldCountForEvent,
+  getSalesByEvent,
 } from "@/src/services/organizer-service";
-import { getOrganizerTickets } from "@/src/services/tickets-service";
 import type { EventItem } from "@/src/types";
 
 export function DashboardScreen() {
@@ -34,6 +33,7 @@ export function DashboardScreen() {
   const [events, setEvents] = useState<EventItem[]>([]);
   const [stats, setStats] = useState({
     activeEvents: 0,
+    totalEvents: 0,
     ticketsSold: 0,
     revenue: 0,
   });
@@ -43,19 +43,22 @@ export function DashboardScreen() {
     if (!user) {
       return;
     }
-    const [organizerEvents, organizerStats, tickets] = await Promise.all([
-      getEventsByOrganizer(user.id),
-      getOrganizerStats(user.id),
-      getOrganizerTickets(user.id),
-    ]);
-    setEvents(organizerEvents);
-    setStats(organizerStats);
-    const map: Record<string, number> = {};
-    organizerEvents.forEach((event) => {
-      map[event.id] = getSoldCountForEvent(event.id, tickets);
-    });
-    setSoldMap(map);
-  }, [user]);
+
+    // Tres peticiones fijas, independientemente de cuantos eventos haya.
+    // Antes eran una por evento mas dos.
+    try {
+      const [organizerEvents, organizerStats, ventas] = await Promise.all([
+        getAllMyEvents(),
+        getOrganizerStats(),
+        getSalesByEvent(),
+      ]);
+      setEvents(organizerEvents);
+      setStats(organizerStats);
+      setSoldMap(ventas);
+    } catch {
+      showToast("No pudimos cargar tu panel. Revisa tu conexión.", "error");
+    }
+  }, [showToast, user]);
 
   useFocusEffect(
     useCallback(() => {

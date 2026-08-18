@@ -1,10 +1,13 @@
-import { useRequireAuth } from "@/src/hooks/useRequireRole";
+import { useRequireRole } from "@/src/hooks/useRequireRole";
 import { Stack } from "expo-router";
 import React from "react";
 
 export default function OrganizerLayout() {
-  // El servidor comprueba que el usuario sea dueño de cada evento.
-  useRequireAuth();
+  // Antes bastaba con tener sesion, asi que cualquier cliente podia navegar a
+  // /organizer/dashboard. La API ya devuelve 403, pero la pantalla no deberia
+  // llegar a mostrarse. La propiedad de cada evento la sigue comprobando el
+  // servidor: el rol dice quien entra, no que puede tocar.
+  useRequireRole("organizador", "admin");
 
   return (
     <Stack

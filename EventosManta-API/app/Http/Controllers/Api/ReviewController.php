@@ -21,31 +21,19 @@ class ReviewController extends Controller
     {
 
         $reviews = $event->reviews()
-
             ->with('usuario:id,nombre')
-
             ->latest()
-
             ->get();
-
         $promedio = $reviews->avg('calificacion');
 
         return ApiResponse::success([
-
             'evento' => [
-
                 'id' => $event->id,
-
                 'titulo' => $event->titulo,
-
             ],
-
             'promedio_calificacion' => $promedio !== null ? round((float) $promedio, 1) : null,
-
             'total_resenas' => $reviews->count(),
-
             'reviews' => ReviewResource::collection($reviews),
-
         ]);
 
     }
@@ -58,77 +46,42 @@ class ReviewController extends Controller
 
         /** @var User $user */
         $user = $request->user();
-
         $eventoId = (int) $request->integer('evento_id');
-
         $evento = Event::query()->findOrFail($eventoId);
-
         if (! $evento->haFinalizado()) {
-
             return ApiResponse::error(
-
                 'Solo puedes reseñar eventos que ya hayan finalizado.',
-
                 status: 422,
-
             );
-
         }
-
         $tieneEntrada = Ticket::query()
-
             ->where('usuario_id', $user->id)
-
             ->where('evento_id', $eventoId)
-
             ->exists();
-
         if (! $tieneEntrada) {
-
             return ApiResponse::error(
-
                 'Debes haber asistido al evento (tener una entrada comprada) para dejar una reseña.',
-
                 status: 422,
-
             );
-
         }
-
         $yaReseno = Review::query()
-
             ->where('usuario_id', $user->id)
-
             ->where('evento_id', $eventoId)
-
             ->exists();
-
         if ($yaReseno) {
-
             return ApiResponse::error('Ya dejaste una reseña para este evento.', status: 422);
-
         }
-
         $review = Review::query()->create([
-
             'usuario_id' => $user->id,
-
             'evento_id' => $eventoId,
-
             'calificacion' => (int) $request->integer('calificacion'),
-
             'comentario' => $request->string('comentario')->trim()->value() ?: null,
-
         ]);
-
         $review->load('usuario:id,nombre');
 
         return ApiResponse::success([
-
             'review' => new ReviewResource($review),
-
         ], 'Reseña publicada correctamente.', 201);
 
     }
-
 }

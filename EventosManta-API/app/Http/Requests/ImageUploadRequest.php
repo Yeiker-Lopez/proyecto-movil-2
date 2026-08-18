@@ -18,19 +18,12 @@ class ImageUploadRequest extends ApiFormRequest
     {
 
         return [
-
             'imagen' => [
-
                 'required',
-
                 'file',
-
                 'mimes:jpg,jpeg,png,webp',
-
                 'max:5120',
-
             ],
-
         ];
 
     }
@@ -42,17 +35,11 @@ class ImageUploadRequest extends ApiFormRequest
     {
 
         return [
-
             'imagen.required' => 'Selecciona una imagen para subir.',
-
             'imagen.file' => 'El archivo enviado no es válido.',
-
             'imagen.mimes' => 'La imagen debe ser JPG, PNG o WEBP.',
-
             'imagen.max' => 'La imagen no puede superar 5 MB.',
-
         ];
 
     }
-
 }

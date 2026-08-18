@@ -15,11 +15,9 @@ class ApiResponse
         int $status = 200,
     ): JsonResponse {
         $payload = ['success' => true];
-
         if ($data !== null) {
             $payload['data'] = $data;
         }
-
         if ($message !== null) {
             $payload['message'] = $message;
         }
@@ -41,7 +39,6 @@ class ApiResponse
             'success' => false,
             'message' => $message,
         ];
-
         if ($errors !== null) {
             $payload['errors'] = $errors;
         }

@@ -22,7 +22,6 @@ class AdminController extends Controller
     public function solicitudes(Request $request): JsonResponse
     {
         $estado = $request->string('estado')->value() ?: User::ESTADO_PENDIENTE;
-
         $solicitudes = User::query()
             ->where('role', User::ROLE_ORGANIZADOR)
             ->where('estado_organizador', $estado)
@@ -46,7 +45,6 @@ class AdminController extends Controller
         if (! $usuario->isOrganizador()) {
             return ApiResponse::error('Ese usuario no es un organizador.', status: 404);
         }
-
         $fotos = array_map(
             fn (string $ruta) => Storage::disk('public')->url($ruta),
             $usuario->fotos_local ?? [],
@@ -64,7 +62,6 @@ class AdminController extends Controller
         if (! $usuario->isOrganizador()) {
             return ApiResponse::error('Ese usuario no es un organizador.', status: 422);
         }
-
         $usuario->update([
             'estado_organizador' => User::ESTADO_APROBADO,
             'motivo_rechazo' => null,
@@ -87,11 +84,9 @@ class AdminController extends Controller
             'motivo.required' => 'Explica por qué se rechaza la solicitud.',
             'motivo.min' => 'El motivo debe tener al menos 10 caracteres.',
         ]);
-
         if (! $usuario->isOrganizador()) {
             return ApiResponse::error('Ese usuario no es un organizador.', status: 422);
         }
-
         $usuario->update([
             'estado_organizador' => User::ESTADO_RECHAZADO,
             'motivo_rechazo' => $validado['motivo'],

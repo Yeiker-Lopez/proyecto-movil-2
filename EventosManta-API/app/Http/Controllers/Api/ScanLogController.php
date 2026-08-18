@@ -18,7 +18,6 @@ class ScanLogController extends Controller
     {
         /** @var User $user */
         $user = $request->user();
-
         $logs = ScanLog::query()
             ->where('organizador_id', $user->id)
             ->with('evento:id,titulo')

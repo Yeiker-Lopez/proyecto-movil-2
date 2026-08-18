@@ -16,29 +16,17 @@ class ReviewResource extends JsonResource
     {
 
         return [
-
             'id' => $this->id,
-
             'usuario_id' => $this->usuario_id,
-
             'evento_id' => $this->evento_id,
-
             'calificacion' => (int) $this->calificacion,
-
             'comentario' => $this->comentario,
-
             'created_at' => $this->created_at?->toIso8601String(),
-
             'usuario' => $this->whenLoaded('usuario', fn () => [
-
                 'id' => $this->usuario?->id,
-
                 'nombre' => $this->usuario?->nombre,
-
             ]),
-
         ];
 
     }
-
 }

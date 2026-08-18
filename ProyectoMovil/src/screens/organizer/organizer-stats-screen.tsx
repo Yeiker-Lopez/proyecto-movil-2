@@ -1,12 +1,11 @@
 import { StackBackHeader } from "@/components/stack-back-header";
 import { useAppColors } from "@/src/context/theme-context";
 import { useAuth } from "@/src/context/auth-context";
-import { getEventsByOrganizer } from "@/src/services/events-service";
+import { getAllMyEvents } from "@/src/services/events-service";
 import {
   getOrganizerStats,
-  getSoldCountForEvent,
+  getSalesByEvent,
 } from "@/src/services/organizer-service";
-import { getOrganizerTickets } from "@/src/services/tickets-service";
 import { useFocusEffect } from "expo-router";
 import React, { useCallback, useState } from "react";
 import {
@@ -24,6 +23,7 @@ export function OrganizerStatsScreen() {
   const { user } = useAuth();
   const [stats, setStats] = useState({
     activeEvents: 0,
+    totalEvents: 0,
     ticketsSold: 0,
     revenue: 0,
   });
@@ -36,18 +36,15 @@ export function OrganizerStatsScreen() {
         return;
       }
       (async () => {
-        const [organizerStats, organizerEvents, tickets] = await Promise.all([
-          getOrganizerStats(user.id),
-          getEventsByOrganizer(user.id),
-          getOrganizerTickets(user.id),
+        // Tres peticiones fijas, no una por evento.
+        const [organizerStats, organizerEvents, ventas] = await Promise.all([
+          getOrganizerStats(),
+          getAllMyEvents(),
+          getSalesByEvent(),
         ]);
         setStats(organizerStats);
         setEvents(organizerEvents);
-        const map: Record<string, number> = {};
-        organizerEvents.forEach((event) => {
-          map[event.id] = getSoldCountForEvent(event.id, tickets);
-        });
-        setSoldMap(map);
+        setSoldMap(ventas);
       })();
     }, [user]),
   );

@@ -16,7 +16,7 @@ import { useAuth } from "@/src/context/auth-context";
 import { useToast } from "@/src/context/toast-context";
 import { getFavoriteIds } from "@/src/services/favorites-service";
 import { getMyTickets } from "@/src/services/tickets-service";
-import { getEventsByOrganizer } from "@/src/services/events-service";
+import { getOrganizerStats } from "@/src/services/organizer-service";
 import { Glyph } from "@/constants/theme";
 
 // Sin iconos: la navegacion de menus se indica solo con el caracter «›».
@@ -61,9 +61,9 @@ export function ProfileScreen() {
       }
       getMyTickets().then((tickets) => setTicketCount(tickets.length));
       getFavoriteIds().then((ids) => setFavoriteCount(ids.length));
-      getEventsByOrganizer(user.id).then((events) =>
-        setHasPublishedEvents(events.length > 0),
-      );
+      // Basta con las cifras: pedir todos los eventos solo para saber si hay
+      // alguno era desproporcionado.
+      getOrganizerStats().then((s) => setHasPublishedEvents(s.totalEvents > 0));
     }, [user]),
   );
 

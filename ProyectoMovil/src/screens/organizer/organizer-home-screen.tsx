@@ -16,9 +16,8 @@ import { OrganizerHeroHeader } from "@/components/organizer-hero-header";
 import { OrganizerStatusBanner } from "@/components/organizer-status-banner";
 import { useAppColors } from "@/src/context/theme-context";
 import { useAuth } from "@/src/context/auth-context";
-import { getEventsByOrganizer } from "@/src/services/events-service";
-import { getSoldCountForEvent } from "@/src/services/organizer-service";
-import { getOrganizerTickets } from "@/src/services/tickets-service";
+import { getAllMyEvents } from "@/src/services/events-service";
+import { getSalesByEvent } from "@/src/services/organizer-service";
 import type { EventItem } from "@/src/types";
 
 const categories = ["Música", "Arte", "Deporte", "Gastronomía", "Educación"];
@@ -39,16 +38,13 @@ export function OrganizerHomeScreen() {
         return;
       }
       (async () => {
-        const [organizerEvents, tickets] = await Promise.all([
-          getEventsByOrganizer(user.id),
-          getOrganizerTickets(user.id),
+        // Dos peticiones fijas: antes era una por cada evento del organizador.
+        const [organizerEvents, ventas] = await Promise.all([
+          getAllMyEvents(),
+          getSalesByEvent(),
         ]);
         setEvents(organizerEvents);
-        const map: Record<string, number> = {};
-        organizerEvents.forEach((event) => {
-          map[event.id] = getSoldCountForEvent(event.id, tickets);
-        });
-        setSoldMap(map);
+        setSoldMap(ventas);
       })();
     }, [user]),
   );

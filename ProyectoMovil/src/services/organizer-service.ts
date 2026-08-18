@@ -1,10 +1,11 @@
-import { getEventsByOrganizer } from "@/src/services/events-service";
-import { getOrganizerTickets } from "@/src/services/tickets-service";
 import type { Ticket } from "@/src/types";
 import { apiGet, apiPost } from "@/src/services/api-client";
 
 export interface OrganizerStats {
+  /** Eventos con fecha de hoy en adelante. */
   activeEvents: number;
+  /** Incluye los ya celebrados. */
+  totalEvents: number;
   ticketsSold: number;
   revenue: number;
 }
@@ -70,15 +71,58 @@ export interface TicketValidationResult {
   ticket: Ticket | null;
 }
 
-export async function getOrganizerStats(userId: string): Promise<OrganizerStats> {
-  const events = await getEventsByOrganizer(userId);
-  const tickets = await getOrganizerTickets(userId);
-
-  return {
-    activeEvents: events.length,
-    ticketsSold: tickets.reduce((sum, ticket) => sum + ticket.quantity, 0),
-    revenue: tickets.reduce((sum, ticket) => sum + ticket.total, 0),
+interface StatsResponse {
+  data: {
+    stats: {
+      total_eventos: number;
+      eventos_activos: number;
+      entradas_vendidas: number;
+      ingresos: number;
+    };
   };
+}
+
+interface SalesResponse {
+  data: {
+    ventas: Record<string, { vendidas: number; ingresos: number }>;
+  };
+}
+
+/**
+ * Cifras del organizador, en **una** peticion.
+ *
+ * Antes se pedian sus eventos y despues los asistentes de cada uno: con diez
+ * eventos eran once peticiones para pintar tres numeros. Ahora las resuelve la
+ * API con agregados sobre una sola consulta.
+ */
+export async function getOrganizerStats(): Promise<OrganizerStats> {
+  try {
+    const response = await apiGet<StatsResponse>("/organizer/stats");
+    const stats = response.data.stats;
+
+    return {
+      activeEvents: stats.eventos_activos,
+      totalEvents: stats.total_eventos,
+      ticketsSold: stats.entradas_vendidas,
+      revenue: stats.ingresos,
+    };
+  } catch {
+    return { activeEvents: 0, totalEvents: 0, ticketsSold: 0, revenue: 0 };
+  }
+}
+
+/** Entradas vendidas por evento, tambien en una sola peticion. */
+export async function getSalesByEvent(): Promise<Record<string, number>> {
+  try {
+    const response = await apiGet<SalesResponse>("/organizer/sales");
+    const ventas = response.data.ventas;
+
+    return Object.fromEntries(
+      Object.entries(ventas).map(([id, v]) => [id, v.vendidas]),
+    );
+  } catch {
+    return {};
+  }
 }
 
 function mapScanStatus(status: string): ScanHistoryItem["status"] {
@@ -182,11 +226,6 @@ export async function validateAndScanTicket(code: string): Promise<TicketValidat
   }
 }
 
-export function getSoldCountForEvent(
-  eventId: string,
-  tickets: Ticket[],
-): number {
-  return tickets
-    .filter((ticket) => ticket.eventId === eventId)
-    .reduce((sum, ticket) => sum + ticket.quantity, 0);
-}
+// `getSoldCountForEvent` se retiro: contaba las entradas en el cliente a
+// partir de una peticion de asistentes por evento. Ahora las devuelve
+// `getSalesByEvent` en una sola consulta.

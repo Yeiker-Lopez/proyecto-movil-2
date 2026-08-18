@@ -5,10 +5,8 @@ namespace App\Http\Controllers\Api;
 use App\Http\Controllers\Controller;
 use App\Http\Requests\ImageUploadRequest;
 use App\Models\Event;
-use App\Models\User;
 use App\Support\ApiResponse;
 use Illuminate\Http\JsonResponse;
-use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Storage;
 
 class ImageController extends Controller
@@ -18,14 +16,15 @@ class ImageController extends Controller
      */
     public function store(ImageUploadRequest $request, Event $event): JsonResponse
     {
-        if ($response = $this->autorizarGestionEvento($request, $event)) {
-            return $response;
+        if ($request->user()->cannot('uploadImage', $event)) {
+            return ApiResponse::error(
+                'No tienes permiso para modificar este evento.',
+                status: 403,
+            );
         }
-
         $archivo = $request->file('imagen');
         $ruta = $archivo->store('events', 'public');
         $urlPublica = Storage::disk('public')->url($ruta);
-
         if (blank($event->imagen_url)) {
             $event->update(['imagen_url' => $urlPublica]);
 
@@ -35,9 +34,7 @@ class ImageController extends Controller
                 'imagenes_extra' => $event->imagenes_extra ?? [],
             ], 'Imagen principal subida correctamente.', 201);
         }
-
         $extras = $event->imagenes_extra ?? [];
-
         if (count($extras) >= 3) {
             Storage::disk('public')->delete($ruta);
 
@@ -46,7 +43,6 @@ class ImageController extends Controller
                 status: 422,
             );
         }
-
         $extras[] = $urlPublica;
         $event->update(['imagenes_extra' => $extras]);
 
@@ -57,22 +53,6 @@ class ImageController extends Controller
         ], 'Imagen adicional subida correctamente.', 201);
     }
 
-    private function autorizarGestionEvento(Request $request, Event $event): ?JsonResponse
-    {
-        /** @var User $user */
-        $user = $request->user();
-
-        if ($user->isAdmin()) {
-            return null;
-        }
-
-        if ($event->organizador_id !== $user->id) {
-            return ApiResponse::error(
-                'No tienes permiso para modificar este evento.',
-                status: 403,
-            );
-        }
-
-        return null;
-    }
+    // `autorizarGestionEvento` se retiro: era identico palabra por palabra al
+    // de EventController. Ahora lo resuelve EventPolicy.
 }

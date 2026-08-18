@@ -18,13 +18,9 @@ class ReviewRequest extends ApiFormRequest
     {
 
         return [
-
             'evento_id' => ['required', 'integer', 'exists:events,id'],
-
             'calificacion' => ['required', 'integer', 'min:1', 'max:5'],
-
             'comentario' => ['nullable', 'string', 'max:1000'],
-
         ];
 
     }
@@ -36,21 +32,13 @@ class ReviewRequest extends ApiFormRequest
     {
 
         return [
-
             'evento_id.required' => 'Selecciona un evento.',
-
             'evento_id.exists' => 'El evento seleccionado no existe.',
-
             'calificacion.required' => 'Indica una calificación de 1 a 5 estrellas.',
-
             'calificacion.min' => 'La calificación mínima es 1 estrella.',
-
             'calificacion.max' => 'La calificación máxima es 5 estrellas.',
-
             'comentario.max' => 'El comentario es demasiado largo.',
-
         ];
 
     }
-
 }

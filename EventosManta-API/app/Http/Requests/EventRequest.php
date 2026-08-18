@@ -17,7 +17,6 @@ class EventRequest extends ApiFormRequest
     public function rules(): array
     {
         $isUpdate = $this->isMethod('PUT') || $this->isMethod('PATCH');
-
         $required = $isUpdate ? 'sometimes' : 'required';
 
         return [
@@ -68,11 +67,9 @@ class EventRequest extends ApiFormRequest
     public function validatedPayload(): array
     {
         $data = $this->validated();
-
         if (isset($data['hora_inicio']) && strlen($data['hora_inicio']) === 5) {
             $data['hora_inicio'] .= ':00';
         }
-
         if (isset($data['hora_fin']) && strlen($data['hora_fin']) === 5) {
             $data['hora_fin'] .= ':00';
         }

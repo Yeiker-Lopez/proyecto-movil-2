@@ -40,7 +40,6 @@ class RegisterRequest extends ApiFormRequest
             'celular' => ['required', 'string', 'regex:/^0?9\d{8}$/'],
             'acepta_terminos' => ['required', 'accepted'],
         ];
-
         if ($this->esOrganizador()) {
             $reglas['nombre_local'] = ['required', 'string', 'min:2', 'max:150'];
             $reglas['tipo_eventos'] = ['required', 'string', 'min:2', 'max:150'];

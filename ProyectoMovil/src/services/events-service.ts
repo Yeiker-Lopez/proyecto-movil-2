@@ -154,7 +154,37 @@ export async function deleteEvent(id: string): Promise<boolean> {
   return true;
 }
 
-export async function getEventsByOrganizer(userId: string): Promise<EventItem[]> {
-  const events = await getEvents();
-  return events.filter((event) => event.createdBy === userId);
+/**
+ * Eventos del organizador autenticado, **incluidos los ya celebrados**.
+ *
+ * Antes se reutilizaba `getEvents()` y se filtraba por autor en el cliente,
+ * pero ese listado oculta las fechas pasadas: el panel no mostraba el
+ * historico, ni sus asistentes, ni los ingresos ya cerrados. Y solo veia la
+ * primera pagina.
+ */
+export async function getMyEvents(page = 1): Promise<EventsPage> {
+  const response = await apiGet<EventsListResponse>(
+    `/events/mine${page > 1 ? `?page=${page}` : ""}`,
+  );
+  const pagination = response.data.pagination;
+
+  return {
+    events: response.data.events.map(mapApiEventToEventItem),
+    page: pagination.current_page,
+    lastPage: pagination.last_page,
+    total: pagination.total,
+  };
+}
+
+/** Todas las paginas, para las pantallas que aun no paginan. */
+export async function getAllMyEvents(): Promise<EventItem[]> {
+  const primera = await getMyEvents(1);
+  const eventos = [...primera.events];
+
+  for (let page = 2; page <= primera.lastPage; page++) {
+    const siguiente = await getMyEvents(page);
+    eventos.push(...siguiente.events);
+  }
+
+  return eventos;
 }

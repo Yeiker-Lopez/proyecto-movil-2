@@ -18,9 +18,7 @@ class FavoriteRequest extends ApiFormRequest
     {
 
         return [
-
             'evento_id' => ['required', 'integer', 'exists:events,id'],
-
         ];
 
     }
@@ -32,13 +30,9 @@ class FavoriteRequest extends ApiFormRequest
     {
 
         return [
-
             'evento_id.required' => 'Selecciona un evento.',
-
             'evento_id.exists' => 'El evento seleccionado no existe.',
-
         ];
 
     }
-
 }

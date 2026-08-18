@@ -18,9 +18,7 @@ class ValidateQRRequest extends ApiFormRequest
     {
 
         return [
-
             'codigo_unico' => ['required', 'string', 'max:50'],
-
         ];
 
     }
@@ -32,11 +30,8 @@ class ValidateQRRequest extends ApiFormRequest
     {
 
         return [
-
             'codigo_unico.required' => 'Ingresa o escanea el código QR de la entrada.',
-
         ];
 
     }
-
 }

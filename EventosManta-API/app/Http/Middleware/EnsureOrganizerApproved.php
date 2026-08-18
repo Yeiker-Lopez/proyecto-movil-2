@@ -22,15 +22,12 @@ class EnsureOrganizerApproved
     {
         /** @var User|null $user */
         $user = $request->user();
-
         if ($user === null) {
             return ApiResponse::error('No autenticado. Inicia sesión para continuar.', status: 401);
         }
-
         if ($user->puedePublicar()) {
             return $next($request);
         }
-
         $mensaje = match ($user->estado_organizador) {
             User::ESTADO_PENDIENTE => 'Tu cuenta de organizador está pendiente de revisión. '
                 .'Te avisaremos en cuanto validemos los datos de tu local.',
