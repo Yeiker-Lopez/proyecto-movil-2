@@ -46,10 +46,6 @@ class ReviewController extends Controller
         /** @var User $user */
         $user = $request->user();
 
-        if (! $user->isCliente()) {
-            return ApiResponse::error('Solo los clientes pueden dejar reseñas.', status: 403);
-        }
-
         $eventoId = (int) $request->integer('evento_id');
         $evento = Event::query()->findOrFail($eventoId);
 

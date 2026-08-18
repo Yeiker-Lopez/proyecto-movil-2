@@ -22,10 +22,6 @@ class FavoriteController extends Controller
         /** @var User $user */
         $user = $request->user();
 
-        if (! $user->isCliente()) {
-            return ApiResponse::error('Solo los clientes pueden consultar favoritos.', status: 403);
-        }
-
         $eventos = Event::query()
             ->whereHas('favorites', fn ($query) => $query->where('usuario_id', $user->id))
             ->with('organizador:id,nombre,email')
@@ -55,10 +51,6 @@ class FavoriteController extends Controller
         /** @var User $user */
         $user = $request->user();
 
-        if (! $user->isCliente()) {
-            return ApiResponse::error('Solo los clientes pueden agregar favoritos.', status: 403);
-        }
-
         $eventoId = (int) $request->integer('evento_id');
 
         $existente = Favorite::query()
@@ -85,10 +77,6 @@ class FavoriteController extends Controller
     {
         /** @var User $user */
         $user = $request->user();
-
-        if (! $user->isCliente()) {
-            return ApiResponse::error('Solo los clientes pueden eliminar favoritos.', status: 403);
-        }
 
         $favorito = Favorite::query()
             ->where('usuario_id', $user->id)

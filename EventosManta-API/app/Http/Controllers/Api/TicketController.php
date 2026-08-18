@@ -52,14 +52,6 @@ class TicketController extends Controller
 
 
 
-        if (! $user->isCliente()) {
-
-            return ApiResponse::error('Solo los clientes pueden comprar entradas.', status: 403);
-
-        }
-
-
-
         $eventoId = (int) $request->integer('evento_id');
 
         $cantidad = (int) $request->integer('cantidad');
@@ -179,14 +171,6 @@ class TicketController extends Controller
         /** @var User $user */
 
         $user = $request->user();
-
-
-
-        if (! $user->isCliente()) {
-
-            return ApiResponse::error('Solo los clientes pueden consultar sus entradas.', status: 403);
-
-        }
 
 
 

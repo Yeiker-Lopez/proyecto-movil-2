@@ -17,16 +17,19 @@ return Application::configure(basePath: dirname(__DIR__))
     ->withMiddleware(function (Middleware $middleware): void {
         $middleware->alias([
             'role' => \App\Http\Middleware\CheckRole::class,
+            'organizador.aprobado' => \App\Http\Middleware\EnsureOrganizerApproved::class,
         ]);
 
-        // API móvil: no redirigir a login web; devolver 401 JSON.
-        $middleware->redirectGuestsTo(function (Request $request) {
-            if ($request->is('api/*') || $request->expectsJson()) {
-                return null;
-            }
-
-            return null;
-        });
+        /*
+         * Esto no es codigo muerto aunque lo parezca.
+         *
+         * Devolver null significa «no redirijas nunca», y es justo lo que
+         * necesita una API sin vistas: sin este callback, Laravel intenta
+         * redirigir al invitado a la ruta `login`, que aqui no existe, y una
+         * peticion sin sesion responde 500 en vez de 401. Solo se salvan las
+         * que llegan con `Accept: application/json`.
+         */
+        $middleware->redirectGuestsTo(fn () => null);
     })
     ->withExceptions(function (Exceptions $exceptions): void {
         $exceptions->shouldRenderJsonWhen(

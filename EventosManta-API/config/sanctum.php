@@ -50,7 +50,9 @@ return [
     |
     */
 
-    'expiration' => null,
+    // 30 dias. Estaba en null: los tokens no caducaban nunca, asi que uno
+    // filtrado servia indefinidamente.
+    'expiration' => 60 * 24 * 30,
 
     /*
     |--------------------------------------------------------------------------

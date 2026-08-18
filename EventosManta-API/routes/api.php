@@ -1,5 +1,6 @@
 <?php
 
+use App\Http\Controllers\Api\AdminController;
 use App\Http\Controllers\Api\AuthController;
 use App\Http\Controllers\Api\EventController;
 use App\Http\Controllers\Api\FavoriteController;
@@ -9,8 +10,10 @@ use App\Http\Controllers\Api\ScanLogController;
 use App\Http\Controllers\Api\TicketController;
 use Illuminate\Support\Facades\Route;
 
-Route::post('/register', [AuthController::class, 'register']);
-Route::post('/login', [AuthController::class, 'login']);
+// Limite de 5 intentos por minuto. En Laravel 11+ el grupo `api` no trae
+// throttle por defecto, asi que estas dos rutas aceptaban intentos ilimitados.
+Route::post('/register', [AuthController::class, 'register'])->middleware('throttle:5,1');
+Route::post('/login', [AuthController::class, 'login'])->middleware('throttle:5,1');
 
 Route::get('/events', [EventController::class, 'index']);
 Route::get('/events/{event}', [EventController::class, 'show']);
@@ -21,17 +24,48 @@ Route::middleware('auth:sanctum')->group(function () {
     Route::get('/me', [AuthController::class, 'me']);
     Route::put('/me', [AuthController::class, 'updateProfile']);
 
-    Route::get('/scans/recent', [ScanLogController::class, 'index']);
-
-    Route::post('/events', [EventController::class, 'store']);
-    Route::put('/events/{event}', [EventController::class, 'update']);
-    Route::delete('/events/{event}', [EventController::class, 'destroy']);
-    Route::post('/events/{event}/images', [ImageController::class, 'store']);
-    Route::get('/events/{event}/attendees', [TicketController::class, 'attendees']);
-
-    Route::post('/tickets/validate', [TicketController::class, 'validateQr']);
     Route::post('/tickets', [TicketController::class, 'store']);
     Route::get('/tickets/my', [TicketController::class, 'myTickets']);
+
+    /*
+     * Zona del organizador.
+     *
+     * Hasta ahora estas rutas solo exigian sesion, de modo que un usuario con
+     * rol `cliente` podia publicar eventos, validar entradas ajenas y consultar
+     * asistentes. El middleware CheckRole existia y no lo usaba ninguna ruta.
+     *
+     * La propiedad de cada evento la sigue comprobando el controlador: el rol
+     * dice quien puede gestionar eventos, no cuales.
+     */
+    Route::middleware('role:organizador,admin')->group(function () {
+        // Consultar lo propio no exige aprobacion: un organizador pendiente
+        // puede ver su panel vacio, pero no publicar.
+        Route::get('/events/{event}/attendees', [TicketController::class, 'attendees']);
+        Route::post('/tickets/validate', [TicketController::class, 'validateQr']);
+        Route::get('/scans/recent', [ScanLogController::class, 'index']);
+
+        // Publicar y cobrar exige ademas que un administrador haya validado
+        // los datos del local.
+        Route::middleware('organizador.aprobado')->group(function () {
+            Route::post('/events', [EventController::class, 'store']);
+            Route::put('/events/{event}', [EventController::class, 'update']);
+            Route::delete('/events/{event}', [EventController::class, 'destroy']);
+            Route::post('/events/{event}/images', [ImageController::class, 'store']);
+        });
+    });
+
+    /*
+     * Panel del administrador: moderacion de solicitudes de organizador y
+     * retirada de eventos que incumplan las normas.
+     */
+    Route::middleware('role:admin')->prefix('admin')->group(function () {
+        Route::get('/resumen', [AdminController::class, 'resumen']);
+        Route::get('/solicitudes', [AdminController::class, 'solicitudes']);
+        Route::get('/solicitudes/{usuario}', [AdminController::class, 'verSolicitud']);
+        Route::post('/solicitudes/{usuario}/aprobar', [AdminController::class, 'aprobar']);
+        Route::post('/solicitudes/{usuario}/rechazar', [AdminController::class, 'rechazar']);
+        Route::delete('/events/{event}', [AdminController::class, 'eliminarEvento']);
+    });
 
     Route::get('/favorites', [FavoriteController::class, 'index']);
     Route::post('/favorites', [FavoriteController::class, 'store']);

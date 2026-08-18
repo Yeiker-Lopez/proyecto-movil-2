@@ -16,23 +16,63 @@ use Illuminate\Support\Facades\Auth;
 class AuthController extends Controller
 {
     /**
-     * Registro de clientes (role siempre forzado a cliente).
+     * Registro bifurcado: cliente u organizador.
+     *
+     * El organizador se crea con rol `organizador` pero en estado `pendiente`:
+     * puede comprar entradas como cualquier cliente desde el primer momento,
+     * y solo publicar queda bloqueado hasta que un administrador revise las
+     * fotos de su local.
      */
     public function register(RegisterRequest $request): JsonResponse
     {
-        $user = User::query()->create([
+        $rol = $request->rolSolicitado();
+        $estado = $request->estadoInicial();
+
+        $datos = [
             'nombre' => $request->string('nombre')->trim()->value(),
             'email' => $request->string('email')->trim()->lower()->value(),
             'password' => $request->string('password')->value(),
-            'role' => User::ROLE_CLIENTE,
-        ]);
+            'role' => $rol,
+            'cedula' => $request->string('cedula')->trim()->value(),
+            'celular' => $request->string('celular')->trim()->value(),
+            'terminos_aceptados_at' => now(),
+            'estado_organizador' => $estado,
+        ];
+
+        if ($rol === User::ROLE_ORGANIZADOR) {
+            $datos['nombre_local'] = $request->string('nombre_local')->trim()->value();
+            $datos['tipo_eventos'] = $request->string('tipo_eventos')->trim()->value();
+            $datos['fotos_local'] = $this->guardarFotosLocal($request);
+        }
+
+        $user = User::query()->create($datos);
 
         $token = $user->createToken('eventosmanta-mobile')->plainTextToken;
+
+        $mensaje = $estado === User::ESTADO_PENDIENTE
+            ? 'Cuenta creada. Revisaremos los datos de tu local antes de habilitarte para publicar eventos.'
+            : 'Cuenta creada correctamente.';
 
         return ApiResponse::success([
             'user' => new UserResource($user),
             'token' => $token,
-        ], 'Cuenta creada correctamente.', 201);
+        ], $mensaje, 201);
+    }
+
+    /**
+     * Guarda las fotografias del local y devuelve sus rutas.
+     *
+     * @return list<string>
+     */
+    private function guardarFotosLocal(RegisterRequest $request): array
+    {
+        $rutas = [];
+
+        foreach ($request->file('fotos_local', []) as $foto) {
+            $rutas[] = $foto->store('locales', 'public');
+        }
+
+        return $rutas;
     }
 
     /**
@@ -54,6 +94,11 @@ class AuthController extends Controller
 
         /** @var User $user */
         $user = Auth::user();
+
+        // Un dispositivo, un token: cada inicio de sesion revoca el anterior.
+        // Antes se acumulaban sin limite y ninguno caducaba.
+        $user->tokens()->where('name', 'eventosmanta-mobile')->delete();
+
         $token = $user->createToken('eventosmanta-mobile')->plainTextToken;
 
         return ApiResponse::success([

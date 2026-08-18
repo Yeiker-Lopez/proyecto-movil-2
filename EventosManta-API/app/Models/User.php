@@ -19,6 +19,13 @@ class User extends Authenticatable
 
     public const ROLE_ADMIN = 'admin';
 
+    /** Estados de verificacion del organizador. */
+    public const ESTADO_PENDIENTE = 'pendiente';
+
+    public const ESTADO_APROBADO = 'aprobado';
+
+    public const ESTADO_RECHAZADO = 'rechazado';
+
     /**
      * @var list<string>
      */
@@ -27,6 +34,16 @@ class User extends Authenticatable
         'email',
         'password',
         'role',
+        'cedula',
+        'celular',
+        'terminos_aceptados_at',
+        'nombre_local',
+        'tipo_eventos',
+        'fotos_local',
+        'estado_organizador',
+        'motivo_rechazo',
+        'revisado_at',
+        'revisado_por',
     ];
 
     /**
@@ -45,6 +62,9 @@ class User extends Authenticatable
         return [
             'email_verified_at' => 'datetime',
             'password' => 'hashed',
+            'terminos_aceptados_at' => 'datetime',
+            'revisado_at' => 'datetime',
+            'fotos_local' => 'array',
         ];
     }
 
@@ -61,6 +81,30 @@ class User extends Authenticatable
     public function isAdmin(): bool
     {
         return $this->role === self::ROLE_ADMIN;
+    }
+
+    /**
+     * Si puede publicar eventos y cobrar por ellos.
+     *
+     * Tener el rol no basta: un organizador recien registrado queda en
+     * `pendiente` hasta que un administrador revisa las fotos de su local. El
+     * administrador no necesita aprobacion.
+     */
+    public function puedePublicar(): bool
+    {
+        if ($this->isAdmin()) {
+            return true;
+        }
+
+        return $this->isOrganizador()
+            && $this->estado_organizador === self::ESTADO_APROBADO;
+    }
+
+    /** Organizadores a la espera de revision, para el panel del administrador. */
+    public function scopePendientesDeRevision($query)
+    {
+        return $query->where('role', self::ROLE_ORGANIZADOR)
+            ->where('estado_organizador', self::ESTADO_PENDIENTE);
     }
 
     public function eventosOrganizados(): HasMany

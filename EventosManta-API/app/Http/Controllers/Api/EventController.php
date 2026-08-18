@@ -64,11 +64,18 @@ class EventController extends Controller
             $query->whereDate('fecha', '>=', $hoy);
         }
 
+        // El orden lo manda la proximidad del evento. Antes iba primero
+        // orderByDesc(created_at), que casi nunca empata y dejaba inalcanzables
+        // los otros dos criterios: se devolvian los ultimos eventos creados y no
+        // los mas proximos, de modo que un evento publicado hace un mes que
+        // ocurre manana no aparecia. created_at queda solo como desempate.
+        $porPagina = min(max($request->integer('per_page', 15), 1), 50);
+
         $eventos = $query
-            ->orderByDesc('created_at')
             ->orderBy('fecha')
             ->orderBy('hora_inicio')
-            ->paginate(15);
+            ->orderByDesc('created_at')
+            ->paginate($porPagina);
 
         return ApiResponse::success([
             'events' => EventResource::collection($eventos->items()),
