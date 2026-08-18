@@ -4,7 +4,7 @@ Plataforma móvil para **descubrir, publicar y gestionar eventos locales en Mant
 (Ecuador)**. App en React Native + Expo, API REST en Laravel + PostgreSQL.
 
 > Documento único del proyecto. Todo lo que aparece aquí está **verificado contra el
-> código y la base de datos en ejecución** el 11 de agosto de 2026, no copiado de una
+> código y la base de datos en ejecución** el 13 de agosto de 2026, no copiado de una
 > plantilla.
 
 ---
@@ -36,7 +36,9 @@ guarda favoritos · deja reseñas · consulta su historial.
 Publica y edita eventos con ubicación e imágenes · consulta asistentes y ventas ·
 **valida entradas escaneando el QR** · revisa el historial de escaneos.
 
-Existe además el rol `admin` en la base de datos, sin interfaz propia todavía.
+**Administrador**
+Revisa las solicitudes de organizador con las fotos de su local, aprueba o rechaza
+con motivo, y retira eventos que incumplan las normas.
 
 ### Lo que hace especial al proyecto
 
@@ -54,18 +56,18 @@ Dos piezas que suelen hacerse mal y aquí están bien resueltas:
 ```
 proyecto-movil-2/
 ├── ProyectoMovil/          App móvil — React Native + Expo Router
-│   ├── app/                28 rutas (el enrutado es la estructura de carpetas)
-│   ├── src/screens/        20 pantallas con la lógica
+│   ├── app/                31 rutas (el enrutado es la estructura de carpetas)
+│   ├── src/screens/        21 pantallas con la lógica
 │   ├── src/services/       Cliente HTTP y mapeo API ↔ app
 │   ├── src/context/        Sesión, tema y avisos
 │   ├── components/         Piezas reutilizables
 │   └── constants/theme.ts  Sistema de color (claro y oscuro)
 │
 └── EventosManta-API/       Backend — Laravel + Sanctum + PostgreSQL
-    ├── app/Http/           7 controladores, 10 FormRequests, 4 Resources
+    ├── app/Http/           9 controladores, 10 FormRequests, 4 Resources
     ├── app/Models/         6 modelos
-    ├── database/           7 migraciones, 7 seeders
-    └── routes/api.php      21 rutas
+    ├── database/           8 migraciones, 7 seeders, 4 suites de pruebas
+    └── routes/api.php      30 rutas
 ```
 
 **Flujo:** la app llama a la API con un *bearer token* de Sanctum. No hay estado
@@ -81,7 +83,7 @@ compartido: el móvil no guarda datos de negocio, solo la sesión en `AsyncStora
 |---|---|
 | **Núcleo** | `expo` 54 · `react-native` 0.81 · `react` 19 · `typescript` (modo `strict`) |
 | **Navegación** | `expo-router` 6 · `@react-navigation/*` · `react-native-screens` |
-| **Interfaz** | `expo-linear-gradient` · `@expo/vector-icons` · `expo-symbols` · `react-native-safe-area-context` |
+| **Interfaz** | `expo-linear-gradient` · `expo-blur` · `react-native-safe-area-context` — **sin librerias de iconos** |
 | **Gestos y animación** | `react-native-gesture-handler` · `react-native-reanimated` · `react-native-worklets` |
 | **Cámara y QR** | `expo-camera` (escáner) · `react-native-qrcode-svg` + `react-native-svg` (dibuja el QR) |
 | **Mapas y ubicación** | `react-native-maps` · `expo-location` |
@@ -218,7 +220,7 @@ PostgreSQL, **15 tablas**: 6 del dominio y 9 de infraestructura de Laravel
 
 ## 6. API
 
-**21 rutas.** Base: `/api`. Autenticación por *bearer token* de Sanctum.
+**30 rutas.** Base: `/api`. Autenticación por *bearer token* de Sanctum.
 
 ### Públicas
 
@@ -362,6 +364,23 @@ versionados. Antes de editar un archivo que se resista, comprueba:
 perl -0777 -ne 'print scalar(()=/\r(?!\n)/g)' archivo
 ```
 
+### 8.4 Las pruebas corren sobre PostgreSQL
+
+El `phpunit.xml` de fabrica usaba SQLite en memoria. La aplicacion usa `ilike`,
+`jsonb` y `lockForUpdate`, que SQLite no implementa o ignora en silencio: probar ahi
+daria verde sin ejercitar lo que corre de verdad.
+
+Hace falta una base `eventosmanta_testing`:
+
+```bash
+psql -U postgres -p 5433 -c "CREATE DATABASE eventosmanta_testing;"
+php artisan test
+```
+
+**31 pruebas, 92 aserciones.** Cubren sobreventa, los cuatro estados del escaneo,
+roles y aprobacion, limite de intentos, registro bifurcado, moderacion, orden por
+proximidad y cuadre de estadisticas.
+
 ---
 
 ## 9. Estado real
@@ -377,12 +396,14 @@ perl -0777 -ne 'print scalar(()=/\r(?!\n)/g)' archivo
 | Favoritos y reseñas | ✅ |
 | Editar perfil | ✅ |
 | Listas virtualizadas (9 de 9) | ✅ |
-| **Control de roles** | ⚠️ El middleware existe pero **ninguna ruta lo usa**: un cliente puede publicar eventos |
-| **Límite de intentos de login** | ⚠️ No hay |
-| **Caducidad de tokens** | ⚠️ No caducan |
-| **El organizador ve sus eventos pasados** | ⚠️ No |
-| **Pruebas automatizadas** | ⚠️ Solo las de fábrica |
-| Pagos reales | ⬜ No implementado |
+| Control de roles en tres capas | ✅ Sesión → rol → aprobación |
+| Registro bifurcado cliente / organizador | ✅ Con fotos del local y estado pendiente |
+| Panel de moderación del administrador | ✅ |
+| Límite de intentos y caducidad de tokens | ✅ 5/min · 30 días |
+| El organizador ve sus eventos pasados | ✅ `GET /events/mine` |
+| Interfaz sin iconos gráficos | ✅ Puramente tipográfica |
+| **Pruebas automatizadas** | ✅ **31 pruebas, 92 aserciones**, sobre PostgreSQL |
+| Pagos reales | ⬜ No implementado — **bloquea cualquier ingreso** |
 | Notificaciones push | ⬜ No implementado |
 | **Compilación para web** | ❌ Rota: `react-native-maps` importa módulos nativos |
 
@@ -420,16 +441,15 @@ Y dos dependencias declaradas que nadie importaba: `expo-image`, `expo-web-brows
 > huérfanos y no lo son: son variantes de plataforma que Metro resuelve por extensión.
 > No los borres.
 
+Y en el backend, los **187 retornos de carro sueltos** de `FavoriteController` y
+`ReviewController` más las líneas en blanco duplicadas de `TicketController`, que baja
+de 642 a 331 líneas. `./vendor/bin/pint --test` pasa limpio.
+
 ### Pendiente
 
-- `ProyectoMovil/package.json` → `"name": "mi-app"`
-- `app.json` → el icono es un **WebP de 600×580 llamado `.jpg`**. Los iconos deben ser
-  PNG cuadrados de 1024×1024: **falla el build de producción**.
-- `app.json` → `android.usesCleartextTraffic` **no es un campo válido de Expo** y se
-  está ignorando.
 - `config/cors.php` → `allowed_origins: ['*']`, sin variante para producción.
-- 203 retornos de carro sueltos en `FavoriteController` y `ReviewController`.
-- `expo` 54.0.35 frente a los 54.0.36 que pide el SDK.
+- **Pasarela de pagos**: la compra sigue sin cobrar dinero de verdad.
+- **Compilación web** rota por `react-native-maps`; se arregla con variantes `.web.tsx`.
 
 ---
 
