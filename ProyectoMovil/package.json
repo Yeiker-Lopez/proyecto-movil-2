@@ -3,7 +3,8 @@
   "main": "expo-router/entry",
   "version": "1.0.0",
   "scripts": {
-    "start": "expo start",
+    "start": "node ./scripts/liberar-puerto.js 8081 && expo start --port 8081",
+    "start:limpio": "node ./scripts/liberar-puerto.js 8081 && expo start --port 8081 --clear",
     "reset-project": "node ./scripts/reset-project.js",
     "android": "expo start --android",
     "ios": "expo start --ios",
