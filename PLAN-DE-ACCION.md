@@ -1,12 +1,41 @@
 # Plan de acción — EventosManta
 
-**Estado:** en curso · **Última actualización:** 6 de agosto de 2026 · commit `bd53189`
+**Estado:** ✅ **CERRADO** · **Última actualización:** 13 de agosto de 2026
 **Origen:** auditoría de código sobre el commit `14702aa`.
 
-Documento de traspaso. La sección **Completado** describe lo ya integrado en `main`;
-la sección **Pendiente** es el trabajo que queda, cada fase autocontenida y con su
-criterio de verificación. Lee antes **Reglas del proyecto**: contiene dos trampas que
-ya nos costaron una regresión.
+> ## Todas las fases de este plan están completadas
+>
+> El trabajo vive en la rama **`trabajo/rediseno-y-roles`**, 9 commits por delante de
+> `main` y **sin subir al remoto**.
+>
+> | Fase | | Fase | |
+> |---|---|---|---|
+> | 1 · Entorno | ✅ | 9 · N+1 y Policy | ✅ |
+> | 2 · Filtros de fecha | ✅ | 10.1 · Virtualizar (9/9) | ✅ |
+> | 3 · Código muerto | ✅ | 10.2 · Compilador | ✅ |
+> | 4 · Formato con Pint | ✅ | 10.3 · Favoritos | ✅ |
+> | 5 · Roles y acceso | ✅ | 11 · Validaciones | ✅ |
+> | 6 · Paginación | ✅ | 12 · Pruebas (31) | ✅ backend |
+> | 7 · Contrato del QR | ✅ | 13 · Empaquetado | ✅ |
+> | 8 · Endpoints organizador | ✅ | 14 · SafeAreaView | ✅ |
+>
+> **Lo que este plan no cubría y sigue pendiente:**
+>
+> 1. **Pasarela de pagos** — bloquea cualquier ingreso
+> 2. **El móvil no tiene ninguna prueba**: la Fase 12 solo cubrió el backend
+> 3. Notificaciones push · enlaces profundos · QR a pantalla completa · entradas sin conexión
+> 4. `config/cors.php` con `['*']` · compilación web rota por `react-native-maps`
+>
+> El trabajo restante está en [`PLAN-DE-PRODUCTO.md`](PLAN-DE-PRODUCTO.md) (negocio) y
+> [`PLAN-DE-MEJORAS-UX.md`](PLAN-DE-MEJORAS-UX.md) (~100 mejoras de uso, de las que se
+> hicieron unas 15). El estado real del proyecto está en el [`README.md`](README.md).
+>
+> **Lo que sigue vigente de este documento son las _Reglas del proyecto_**, más abajo:
+> las cuatro trampas que ya costaron un error. Léelas antes de tocar nada.
+
+Documento de traspaso. La sección **Completado** describe el punto de partida;
+la sección **Pendiente** queda como registro histórico de cómo se abordó cada fase,
+con su criterio de verificación.
 
 ---
 
