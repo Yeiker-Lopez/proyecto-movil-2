@@ -28,7 +28,9 @@ import type { EventItem } from "@/src/types";
 
 const DESCRIPTION_LIMIT = 140;
 
-export function EventDetailScreen({ id = "1" }: { id?: string }) {
+// Sin `id` no hay evento que mostrar. Antes caia en "1", asi que la pantalla
+// abria un evento arbitrario en lugar de avisar del fallo.
+export function EventDetailScreen({ id }: { id?: string }) {
   const router = useRouter();
   const params = useLocalSearchParams();
   const colors = useAppColors();
@@ -43,6 +45,11 @@ export function EventDetailScreen({ id = "1" }: { id?: string }) {
   const [authPrompt, setAuthPrompt] = useState<string | null>(null);
 
   const loadEvent = useCallback(async () => {
+    if (!eventId) {
+      setEvent(null);
+      return;
+    }
+
     const found = await getEventById(eventId);
     setEvent(found ?? null);
     if (user && found) {

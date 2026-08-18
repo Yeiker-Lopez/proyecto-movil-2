@@ -132,11 +132,14 @@ export function mapApiUserToAuthUser(user: ApiUser) {
 }
 
 export function mapApiEventToEventItem(event: ApiEvent): EventItem {
+  // Sin horario se deja vacio, no se inventa. Antes se devolvia
+  // "19:00 - 23:00", que mostraba una hora falsa en lugar de indicar que no
+  // hay: el usuario podia presentarse a una hora inexistente.
   const horario =
     event.horario ??
     (event.hora_inicio && event.hora_fin
       ? `${event.hora_inicio} - ${event.hora_fin}`
-      : "19:00 - 23:00");
+      : "");
 
   return {
     id: String(event.id),
@@ -168,7 +171,9 @@ export function mapEventItemToApiPayload(
     time?: string;
   },
 ): Record<string, unknown> {
-  const times = parseTimeRange(event.time ?? "19:00 - 23:00");
+  // Sin horario no se envia ninguno: las dos lineas de abajo solo anaden
+  // `hora_inicio` y `hora_fin` al payload si vienen de verdad.
+  const times = parseTimeRange(event.time ?? "");
 
   const payload: Record<string, unknown> = {};
 

@@ -55,16 +55,18 @@ export function validateEventForm(values: EventFormValues): EventFormErrors {
     errors.name = "Escribe el nombre del evento.";
   } else if (name.length < 3) {
     errors.name = "El nombre debe tener al menos 3 caracteres.";
-  } else if (name.length > 100) {
-    errors.name = "El nombre no puede superar 100 caracteres.";
+  } else if (name.length > 200) {
+    errors.name = "El nombre no puede superar 200 caracteres.";
   }
 
   if (!description) {
     errors.description = "Agrega una descripción para que los asistentes sepan de qué se trata.";
   } else if (description.length < 10) {
     errors.description = "La descripción debe tener al menos 10 caracteres.";
-  } else if (description.length > 500) {
-    errors.description = "La descripción no puede superar 500 caracteres.";
+    // La API no fija maximo para la descripcion (columna `text`); el limite
+    // aqui es holgado y solo evita pegar un documento entero por accidente.
+  } else if (description.length > 5000) {
+    errors.description = "La descripción no puede superar 5000 caracteres.";
   }
 
   if (!category || category === OTHER_CATEGORY) {
@@ -106,8 +108,9 @@ export function validateEventForm(values: EventFormValues): EventFormErrors {
     const price = Number(priceText);
     if (price < 0) {
       errors.price = "El precio no puede ser negativo.";
-    } else if (price > 9999) {
-      errors.price = "El precio máximo permitido es $9999.";
+      // El limite real lo fija la columna decimal(8,2) de la base.
+    } else if (price > 999999.99) {
+      errors.price = "El precio máximo permitido es $999.999,99.";
     }
   }
 

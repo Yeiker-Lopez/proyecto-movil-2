@@ -19,12 +19,15 @@ export function validateReviewForm(rating: number, comment: string): ReviewFormE
     errors.rating = "Selecciona una calificación entre 1 y 5 estrellas.";
   }
 
-  if (!trimmedComment) {
-    errors.comment = "Escribe tu opinión sobre el evento.";
-  } else if (trimmedComment.length < 5) {
-    errors.comment = "El comentario debe tener al menos 5 caracteres.";
-  } else if (trimmedComment.length > 400) {
-    errors.comment = "El comentario no puede superar 400 caracteres.";
+  /*
+   * El comentario es **opcional**, igual que en la API (`nullable`, max 1000).
+   *
+   * Antes era obligatorio con un minimo de cinco caracteres, de modo que no se
+   * podia valorar un evento solo con estrellas aunque el servidor si lo
+   * aceptara: el cliente rechazaba envios perfectamente validos.
+   */
+  if (trimmedComment && trimmedComment.length > 1000) {
+    errors.comment = "El comentario no puede superar 1000 caracteres.";
   }
 
   return errors;

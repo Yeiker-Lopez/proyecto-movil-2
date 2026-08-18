@@ -32,7 +32,9 @@ export function BuyTicketScreen({ route }: { route?: { params?: { id?: string } 
   const styles = getStyles(colors);
   const { user } = useAuth();
   const { showToast } = useToast();
-  const eventId = (params.id as string) ?? route?.params?.id ?? "1";
+  // Sin identificador no se compra nada. Antes caia en "1", asi que entrar sin
+  // parametro abria la compra de un evento arbitrario.
+  const eventId = (params.id as string) ?? route?.params?.id ?? null;
   const [event, setEvent] = useState<EventItem | null>(null);
   const [quantity, setQuantity] = useState(1);
   const [errors, setErrors] = useState<PurchaseFormErrors>({});
@@ -45,6 +47,12 @@ export function BuyTicketScreen({ route }: { route?: { params?: { id?: string } 
   } | null>(null);
 
   useEffect(() => {
+    if (!eventId) {
+      setEvent(null);
+      setLoadingEvent(false);
+      return;
+    }
+
     setLoadingEvent(true);
     getEventById(eventId)
       .then((found) => {
