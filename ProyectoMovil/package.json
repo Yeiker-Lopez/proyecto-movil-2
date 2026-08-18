@@ -1,5 +1,5 @@
 {
-  "name": "mi-app",
+  "name": "eventsmanta",
   "main": "expo-router/entry",
   "version": "1.0.0",
   "scripts": {
@@ -16,10 +16,10 @@
     "@react-navigation/bottom-tabs": "^7.4.0",
     "@react-navigation/elements": "^2.6.3",
     "@react-navigation/native": "^7.1.8",
-    "expo": "~54.0.33",
+    "expo": "~54.0.37",
     "expo-blur": "~15.0.8",
     "expo-camera": "~17.0.10",
-    "expo-constants": "~18.0.13",
+    "expo-constants": "~18.0.14",
     "expo-font": "~14.0.11",
     "expo-haptics": "~15.0.8",
     "expo-image-picker": "~17.0.11",

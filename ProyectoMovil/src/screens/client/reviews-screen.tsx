@@ -3,12 +3,12 @@ import React, { useCallback, useEffect, useState } from "react";
 import {
   Alert,
   Pressable,
-  SafeAreaView,
   ScrollView,
   StyleSheet,
   Text,
   TextInput,
 } from "react-native";
+import { SafeAreaView } from "react-native-safe-area-context";
 
 import { FormFieldError } from "@/components/form-field-error";
 import { FormSuccessMessage } from "@/components/form-success-message";

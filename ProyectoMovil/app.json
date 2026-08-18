@@ -4,7 +4,7 @@
     "slug": "eventsmanta",
     "version": "1.0.0",
     "orientation": "portrait",
-    "icon": "./assets/images/eventosss.jpg",
+    "icon": "./assets/images/icon.png",
     "scheme": "eventsmanta",
     "userInterfaceStyle": "automatic",
     "newArchEnabled": true,
@@ -12,9 +12,8 @@
       "supportsTablet": true
     },
     "android": {
-      "usesCleartextTraffic": true,
       "adaptiveIcon": {
-        "backgroundColor": "#f5efe6",
+        "backgroundColor": "#F7F7F2",
         "foregroundImage": "./assets/images/android-icon-foreground.png",
         "backgroundImage": "./assets/images/android-icon-background.png",
         "monochromeImage": "./assets/images/android-icon-monochrome.png"
@@ -43,12 +42,12 @@
       [
         "expo-splash-screen",
         {
-          "image": "./assets/images/eventosss.jpg",
+          "image": "./assets/images/splash-icon.png",
           "imageWidth": 200,
           "resizeMode": "contain",
-          "backgroundColor": "#f5efe6",
+          "backgroundColor": "#F7F7F2",
           "dark": {
-            "backgroundColor": "#241b13"
+            "backgroundColor": "#14161A"
           }
         }
       ],

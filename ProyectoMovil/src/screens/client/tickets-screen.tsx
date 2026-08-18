@@ -7,12 +7,12 @@ import {
   Linking,
   Pressable,
   RefreshControl,
-  SafeAreaView,
   Share,
   StyleSheet,
   Text,
   View,
 } from "react-native";
+import { SafeAreaView } from "react-native-safe-area-context";
 import QRCode from "react-native-qrcode-svg";
 
 import { EmptyState } from "@/components/empty-state";

@@ -6,11 +6,11 @@ import { useLocalSearchParams, useRouter } from "expo-router";
 import React, { useEffect, useState } from "react";
 import {
   Pressable,
-  SafeAreaView,
   StyleSheet,
   Text,
   View,
 } from "react-native";
+import { SafeAreaView } from "react-native-safe-area-context";
 
 import type { EventItem } from "@/src/types";
 import { PurchaseSuccessModal } from "@/components/purchase-success-modal";

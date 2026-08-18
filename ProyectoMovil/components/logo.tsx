@@ -1,43 +1,59 @@
-import { Image, StyleSheet, View } from "react-native";
+import React from "react";
+import { StyleSheet, Text, View } from "react-native";
 
-export function Logo() {
+import { Type } from "@/constants/theme";
+import { useAppColors } from "@/src/context/theme-context";
+import { BRAND_NAME } from "@/components/brand-splash";
+
+interface Props {
+  /**
+   * `sobreColor` para cabeceras con degradado, donde el fondo es oscuro y la
+   * marca va en blanco. Por defecto se adapta al tema.
+   */
+  variant?: "auto" | "sobreColor";
+}
+
+/**
+ * Marca denominativa, sin imagen.
+ *
+ * Antes era un JPG recortado en circulo. La interfaz es puramente tipografica,
+ * asi que la marca tambien: el nombre con el espaciado justo pesa mas que un
+ * logotipo improvisado, y ademas se lee igual en cualquier tamano de pantalla.
+ */
+export function Logo({ variant = "auto" }: Props) {
+  const colors = useAppColors();
+  const styles = getStyles(colors);
+  const sobreColor = variant === "sobreColor";
+
   return (
     <View style={styles.container}>
-      <View style={styles.outerCircle}>
-        <Image
-          source={require("../assets/images/eventosss.jpg")}
-          style={styles.logo}
-          resizeMode="cover"
-        />
-      </View>
+      <Text style={[styles.brand, sobreColor && styles.brandSobreColor]}>
+        {BRAND_NAME}
+      </Text>
+      <Text style={[styles.tagline, sobreColor && styles.taglineSobreColor]}>
+        MANTA
+      </Text>
     </View>
   );
 }
 
-const styles = StyleSheet.create({
-  container: {
-    alignItems: "center",
-    justifyContent: "center",
-    marginBottom: 24,
-  },
-  outerCircle: {
-    alignItems: "center",
-    justifyContent: "center",
-    width: 112,
-    height: 112,
-    borderRadius: 56,
-    backgroundColor: "rgba(255,255,255,0.16)",
-    borderWidth: 1,
-    borderColor: "rgba(255,255,255,0.22)",
-    shadowColor: "#000",
-    shadowOffset: { width: 0, height: 12 },
-    shadowOpacity: 0.12,
-    shadowRadius: 18,
-    elevation: 7,
-  },
-  logo: {
-    width: 92,
-    height: 92,
-    borderRadius: 46,
-  },
-});
+const getStyles = (
+  colors: typeof import("@/constants/theme").AppThemeColors.light,
+) =>
+  StyleSheet.create({
+    container: { alignItems: "flex-start" },
+    brand: {
+      ...Type.title,
+      color: colors.heading,
+      letterSpacing: -0.6,
+    },
+    brandSobreColor: { color: "#FFFFFF" },
+    tagline: {
+      fontSize: 10,
+      fontWeight: "700",
+      letterSpacing: 3,
+      color: colors.secondaryText,
+      marginTop: 1,
+    },
+    taglineSobreColor: { color: "rgba(255,255,255,0.82)" },
+  });

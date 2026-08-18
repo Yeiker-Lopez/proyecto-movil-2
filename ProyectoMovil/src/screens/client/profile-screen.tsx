@@ -4,12 +4,12 @@ import React, { useCallback, useState } from "react";
 import {
   Alert,
   Pressable,
-  SafeAreaView,
   ScrollView,
   StyleSheet,
   Text,
   View,
 } from "react-native";
+import { SafeAreaView } from "react-native-safe-area-context";
 
 import { useAppColors, useAppTheme } from "@/src/context/theme-context";
 import { useAuth } from "@/src/context/auth-context";

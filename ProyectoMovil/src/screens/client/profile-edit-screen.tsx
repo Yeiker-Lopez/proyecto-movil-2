@@ -3,13 +3,13 @@ import React, { useState } from "react";
 import {
   Alert,
   Pressable,
-  SafeAreaView,
   ScrollView,
   StyleSheet,
   Text,
   TextInput,
   View,
 } from "react-native";
+import { SafeAreaView } from "react-native-safe-area-context";
 
 import { FormFieldError } from "@/components/form-field-error";
 import { useAppColors } from "@/src/context/theme-context";

@@ -11,13 +11,13 @@ import {
   ImageBackground,
   Pressable,
   RefreshControl,
-  SafeAreaView,
   ScrollView,
   StyleSheet,
   Text,
   TextInput,
   View,
 } from "react-native";
+import { SafeAreaView } from "react-native-safe-area-context";
 
 import { AuthRequiredModal } from "@/components/auth-required-modal";
 import { EmptyState } from "@/components/empty-state";
@@ -286,7 +286,7 @@ export function HomeScreen() {
               style={styles.hero}
             >
               <View style={styles.headerRow}>
-                <Logo />
+                <Logo variant="sobreColor" />
                 {/*
                   Solo se ofrece publicar a quien la API deja publicar. Antes se
                   mostraba a cualquier usuario con sesion y un cliente acababa

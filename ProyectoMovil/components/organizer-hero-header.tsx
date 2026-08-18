@@ -27,7 +27,7 @@ export function OrganizerHeroHeader({
       style={styles.hero}
     >
       <View style={styles.topRow}>
-        <Logo />
+        <Logo variant="sobreColor" />
       </View>
       <Text style={styles.greeting}>{greeting}</Text>
       <Text style={styles.heroTitle}>{title}</Text>

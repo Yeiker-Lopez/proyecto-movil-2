@@ -3,13 +3,13 @@ import React, { useCallback, useEffect, useState } from "react";
 import {
   Image,
   Pressable,
-  SafeAreaView,
   ScrollView,
   Share,
   StyleSheet,
   Text,
   View,
 } from "react-native";
+import { SafeAreaView } from "react-native-safe-area-context";
 
 import { AuthRequiredModal } from "@/components/auth-required-modal";
 import { EventMapPreview } from "@/components/event-map-preview";
