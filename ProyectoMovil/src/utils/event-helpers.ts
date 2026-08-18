@@ -97,6 +97,35 @@ export const DATE_FILTERS = ["Hoy", "Esta semana", "Este mes"] as const;
 
 export type DateFilter = (typeof DATE_FILTERS)[number];
 
+export const PRICE_FILTERS = ["Gratis", "De pago"] as const;
+
+export type PriceFilter = (typeof PRICE_FILTERS)[number];
+
+/**
+ * Traduccion de las etiquetas visibles a los valores que espera la API.
+ *
+ * Se mantienen aparte de las etiquetas a proposito: reformular «Esta semana»
+ * en la interfaz no debe romper el filtrado del servidor.
+ */
+const DATE_FILTER_PARAMS: Record<DateFilter, string> = {
+  Hoy: "hoy",
+  "Esta semana": "semana",
+  "Este mes": "mes",
+};
+
+const PRICE_FILTER_PARAMS: Record<PriceFilter, string> = {
+  Gratis: "gratis",
+  "De pago": "pago",
+};
+
+export function dateFilterToParam(filter: DateFilter | null): string | undefined {
+  return filter ? DATE_FILTER_PARAMS[filter] : undefined;
+}
+
+export function priceFilterToParam(filter: PriceFilter | null): string | undefined {
+  return filter ? PRICE_FILTER_PARAMS[filter] : undefined;
+}
+
 /**
  * Lunes y domingo de la semana a la que pertenece `reference`, como fechas
  * `YYYY-MM-DD`. La semana empieza en lunes para coincidir con el

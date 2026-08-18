@@ -43,7 +43,7 @@ const getStyles = (
 ) =>
   StyleSheet.create({
     label: {
-      color: colors.primary,
+      color: colors.heading,
       fontWeight: "700",
       marginBottom: 8,
     },
@@ -54,7 +54,7 @@ const getStyles = (
       borderColor: hasError ? colors.danger : "transparent",
       borderRadius: 12,
       padding: hasError ? 8 : 0,
-      backgroundColor: hasError ? "#fdece8" : "transparent",
+      backgroundColor: hasError ? colors.dangerSoft : "transparent",
     },
     starButton: {
       width: 42,
@@ -67,8 +67,8 @@ const getStyles = (
       borderColor: colors.border,
     },
     starButtonSelected: {
-      backgroundColor: colors.accent,
-      borderColor: colors.accent,
+      backgroundColor: colors.primaryStrong,
+      borderColor: colors.primaryStrong,
     },
     starText: {
       color: colors.secondaryText,

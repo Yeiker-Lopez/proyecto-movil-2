@@ -1,7 +1,12 @@
 import { LinearGradient } from "expo-linear-gradient";
 import { useFocusEffect, useRouter } from "expo-router";
-import React, { useCallback, useMemo, useState } from "react";
+import React, { useCallback, useEffect, useState } from "react";
+import Animated, {
+  useAnimatedScrollHandler,
+  useSharedValue,
+} from "react-native-reanimated";
 import {
+  ActivityIndicator,
   Image,
   ImageBackground,
   Pressable,
@@ -14,8 +19,11 @@ import {
   View,
 } from "react-native";
 
+import { AuthRequiredModal } from "@/components/auth-required-modal";
 import { EmptyState } from "@/components/empty-state";
+import { EventGridHorizontal } from "@/components/event-grid-horizontal";
 import { LoadingState } from "@/components/loading-state";
+import { TypographicRefresh } from "@/components/typographic-refresh";
 import { Logo } from "@/components/logo";
 import { NetworkErrorState } from "@/components/network-error-state";
 import { useDebouncedValue } from "@/src/hooks/useDebouncedValue";
@@ -23,7 +31,7 @@ import { useAppColors } from "@/src/context/theme-context";
 import { useAuth } from "@/src/context/auth-context";
 import { useToast } from "@/src/context/toast-context";
 import { getValidationMessage } from "@/src/services/api-client";
-import { getEvents } from "@/src/services/events-service";
+import { getEventsPage } from "@/src/services/events-service";
 import {
   getFavoriteIds,
   toggleFavorite,
@@ -38,12 +46,26 @@ export function HomeScreen() {
   const { user } = useAuth();
   const { showToast } = useToast();
   const [events, setEvents] = useState<EventItem[]>([]);
+  // Los destacados se fijan con la primera pagina: si se recalcularan con cada
+  // pagina cargada, el carrusel creceria mientras el usuario se desplaza.
+  const [featuredEvents, setFeaturedEvents] = useState<EventItem[]>([]);
   const [favoriteIds, setFavoriteIds] = useState<string[]>([]);
+  const [page, setPage] = useState(1);
+  const [lastPage, setLastPage] = useState(1);
+  const [total, setTotal] = useState(0);
+  const [loadingMore, setLoadingMore] = useState(false);
   const [query, setQuery] = useState("");
   const [refreshing, setRefreshing] = useState(false);
   const [loading, setLoading] = useState(true);
   const [loadError, setLoadError] = useState<string | null>(null);
+  const [authPromptVisible, setAuthPromptVisible] = useState(false);
   const debouncedQuery = useDebouncedValue(query, 300);
+
+  // Desplazamiento compartido con el indicador de recarga tipografico.
+  const scrollY = useSharedValue(0);
+  const scrollHandler = useAnimatedScrollHandler((evento) => {
+    scrollY.value = evento.contentOffset.y;
+  });
 
   /** Sin sesión no hay favoritos que pedir. */
   const loadFavoriteIds = useCallback(async () => {
@@ -55,31 +77,74 @@ export function HomeScreen() {
   }, [user]);
 
   const load = useCallback(async () => {
-    try {
-      setLoadError(null);
+    // La búsqueda la resuelve el servidor: antes se filtraba en memoria sobre
+    // los 15 primeros eventos y el resto era inalcanzable.
+    const filters = { q: debouncedQuery };
+    let result;
+    let nextFavoriteIds;
 
-      const [nextEvents, nextFavoriteIds] = await Promise.all([
-        getEvents(),
+    try {
+      [result, nextFavoriteIds] = await Promise.all([
+        getEventsPage(filters, 1),
         loadFavoriteIds(),
       ]);
-
-      setEvents(nextEvents);
-      setFavoriteIds(nextFavoriteIds);
     } catch {
       setLoadError("No pudimos cargar los eventos. Revisa tu conexión e intenta de nuevo.");
+      setLoading(false);
+      return;
     }
+
+    setLoadError(null);
+    setEvents(result.events);
+    setFeaturedEvents(result.events.filter((event) => event.featured));
+    setFavoriteIds(nextFavoriteIds);
+    setPage(result.page);
+    setLastPage(result.lastPage);
+    setTotal(result.total);
 
     // Sin `finally`: el `catch` no relanza, así que esta línea se alcanza
     // siempre. Además el compilador de React no soporta `try/finally` y
     // dejaría la pantalla entera sin memoizar.
     setLoading(false);
-  }, [loadFavoriteIds]);
+  }, [debouncedQuery, loadFavoriteIds]);
+
+  // Recarga al cambiar la búsqueda; `useFocusEffect` la repite al volver.
+  useEffect(() => {
+    load();
+  }, [load]);
 
   useFocusEffect(
     useCallback(() => {
       load();
     }, [load]),
   );
+
+  const loadMore = async () => {
+    if (loadingMore || refreshing || page >= lastPage) {
+      return;
+    }
+
+    setLoadingMore(true);
+    let result;
+
+    try {
+      result = await getEventsPage({ q: debouncedQuery }, page + 1);
+    } catch {
+      setLoadingMore(false);
+      return;
+    }
+
+    // Se descartan los repetidos: entre dos peticiones puede publicarse un
+    // evento y desplazar la ventana de paginacion.
+    setEvents((current) => {
+      const vistos = new Set(current.map((event) => event.id));
+      return [...current, ...result.events.filter((e) => !vistos.has(e.id))];
+    });
+    setPage(result.page);
+    setLastPage(result.lastPage);
+    setTotal(result.total);
+    setLoadingMore(false);
+  };
 
   const onRefresh = async () => {
     setRefreshing(true);
@@ -93,8 +158,9 @@ export function HomeScreen() {
 
   const handleToggleFavorite = async (eventId: string) => {
     if (!user) {
-      showToast("Inicia sesión para guardar favoritos.", "info");
-      router.push("/login");
+      // Se explica el motivo en un modal en vez de expulsar al login: el
+      // invitado debe poder seguir explorando.
+      setAuthPromptVisible(true);
       return;
     }
     // El `try` envuelve solo la llamada que puede fallar.
@@ -121,15 +187,6 @@ export function HomeScreen() {
     );
   };
 
-  const filteredEvents = useMemo(() => {
-    return events.filter((event) => {
-      const matchesQuery = `${event.title} ${event.description} ${event.city} ${event.category}`
-        .toLowerCase()
-        .includes(debouncedQuery.toLowerCase());
-      return matchesQuery;
-    });
-  }, [debouncedQuery, events]);
-
   const openCategorySearch = (category: string) => {
     router.push({
       pathname: "/(tabs)/search",
@@ -137,198 +194,219 @@ export function HomeScreen() {
     });
   };
 
-  return (
-    <SafeAreaView style={styles.container}>
-      <ScrollView
-        contentContainerStyle={styles.content}
-        showsVerticalScrollIndicator={false}
-        refreshControl={
-          <RefreshControl refreshing={refreshing} onRefresh={onRefresh} />
+  const renderEvent = ({ item }: { item: EventItem }) => (
+    <View style={styles.listRow}>
+      <Pressable
+        onPress={() =>
+          router.push({
+            pathname: "/event-detail",
+            params: { id: item.id },
+          })
         }
       >
-        <LinearGradient
-          colors={[colors.headerStart, colors.headerEnd]}
-          style={styles.hero}
-        >
-          <View style={styles.headerRow}>
-            <Logo />
-            {user ? (
-              <Pressable
-                onPress={() => router.push("/create-event")}
-                style={styles.publishButton}
-              >
-                <Text style={styles.publishButtonText}>+ Publicar</Text>
-              </Pressable>
-            ) : (
-              <Pressable onPress={handleOpenLogin} style={styles.loginButton}>
-                <Text style={styles.loginButtonText}>Iniciar sesión</Text>
-              </Pressable>
-            )}
-          </View>
+        <EventListItem
+          event={item}
+          styles={styles}
+          isFavorite={favoriteIds.includes(item.id)}
+          onToggleFavorite={() => handleToggleFavorite(item.id)}
+        />
+      </Pressable>
+    </View>
+  );
 
-          <Text style={styles.greeting}>
-            Hola, {user?.name ?? "Cliente"} 👋
-          </Text>
-          <Text style={styles.heroTitle}>Descubre eventos en Manta</Text>
-          <Text style={styles.heroDescription}>
-            Vive experiencias únicas con una app clara, cálida y fácil de usar.
-          </Text>
-          <TextInput
-            autoCapitalize="none"
-            autoCorrect={false}
-            onChangeText={setQuery}
-            placeholder="Busca evento, ciudad o categoría"
-            placeholderTextColor={colors.secondaryText}
-            style={styles.searchInput}
-            value={query}
+  // Mientras se carga o si la peticion fallo, la lista va vacia: el aviso
+  // correspondiente vive en la cabecera.
+  const showContent = !loading && !loadError;
+  // Lo decide la API, no el rol: un organizador pendiente de revision todavia
+  // no puede publicar y no debe ver el boton.
+  const puedePublicar = user?.canPublish ?? false;
+
+  return (
+    <SafeAreaView style={styles.container}>
+      {/* Va detras de la lista: se descubre al separar el contenido del borde. */}
+      <TypographicRefresh scrollY={scrollY} refreshing={refreshing} />
+
+      <Animated.FlatList
+        contentContainerStyle={styles.content}
+        data={showContent ? events : []}
+        initialNumToRender={8}
+        keyExtractor={(item) => item.id}
+        onScroll={scrollHandler}
+        scrollEventThrottle={16}
+        refreshControl={
+          // El gesto lo sigue aportando RefreshControl, que es lo que permite
+          // arrastrar mas alla del borde en Android; su rueda se hace
+          // invisible para que el indicador visible sea el tipografico.
+          <RefreshControl
+            refreshing={refreshing}
+            onRefresh={onRefresh}
+            tintColor="transparent"
+            colors={["transparent"]}
+            progressBackgroundColor="transparent"
           />
-        </LinearGradient>
-
-        {loading ? (
-          <LoadingState message="Cargando eventos..." />
-        ) : loadError ? (
-          <View style={styles.section}>
-            <NetworkErrorState message={loadError} onRetry={load} />
-          </View>
-        ) : null}
-
-        {!loading && !loadError ? (
-        <>
-        <View style={styles.section}>
-          <View style={styles.sectionHeader}>
-            <Text style={styles.sectionTitle}>Eventos populares 🔥</Text>
-            <Text style={styles.sectionHint}>Destacados</Text>
-          </View>
-
-          <ScrollView
-            horizontal
-            showsHorizontalScrollIndicator={false}
-            style={styles.horizontalList}
-          >
-            {filteredEvents
-              .filter((event) => event.featured)
-              .map((event) => (
-                <Pressable
-                  key={event.id}
-                  onPress={() =>
-                    router.push({
-                      pathname: "/event-detail",
-                      params: { id: event.id },
-                    })
-                  }
-                >
-                  <EventCard
-                    event={event}
-                    styles={styles}
-                    isFavorite={favoriteIds.includes(event.id)}
-                    onToggleFavorite={() => handleToggleFavorite(event.id)}
-                  />
-                </Pressable>
-              ))}
-          </ScrollView>
-        </View>
-
-        <View style={styles.section}>
-          <View style={styles.sectionHeader}>
-            <Text style={styles.sectionTitle}>Explorar por género ✦</Text>
-            <Text style={styles.sectionHint}>Toca para ver eventos</Text>
-          </View>
-
-          <ScrollView horizontal showsHorizontalScrollIndicator={false}>
-            {GENRE_CARDS.map((genre) => (
-              <Pressable
-                key={genre.category}
-                style={styles.genreCard}
-                onPress={() => openCategorySearch(genre.category)}
-              >
-                <ImageBackground
-                  source={{ uri: genre.image }}
-                  style={styles.genreImage}
-                  imageStyle={styles.genreImageRadius}
-                >
-                  <View style={styles.genreOverlay}>
-                    <Text style={styles.genreLabel}>{genre.label}</Text>
-                  </View>
-                </ImageBackground>
-              </Pressable>
-            ))}
-          </ScrollView>
-        </View>
-
-        <View style={styles.section}>
-          <View style={styles.sectionHeader}>
-            <Text style={styles.sectionTitle}>Últimos eventos</Text>
-            <Text style={styles.sectionHint}>
-              {filteredEvents.length} próximos
-            </Text>
-          </View>
-
-          {filteredEvents.length === 0 ? (
-            <EmptyState
-              title="Sin resultados"
-              description="Prueba otra búsqueda o explora por género."
-              actionLabel="Ver todos"
-              onAction={() => setQuery("")}
+        }
+        renderItem={renderEvent}
+        showsVerticalScrollIndicator={false}
+        onEndReached={loadMore}
+        onEndReachedThreshold={0.5}
+        ListFooterComponent={
+          loadingMore ? (
+            <ActivityIndicator
+              color={colors.primaryStrong}
+              style={styles.footerLoader}
             />
-          ) : (
-            filteredEvents.map((event) => (
-              <Pressable
-                key={event.id}
-                onPress={() =>
-                  router.push({
-                    pathname: "/event-detail",
-                    params: { id: event.id },
-                  })
-                }
-              >
-                <EventListItem
-                  event={event}
-                  styles={styles}
-                  isFavorite={favoriteIds.includes(event.id)}
-                  onToggleFavorite={() => handleToggleFavorite(event.id)}
-                />
-              </Pressable>
-            ))
-          )}
-        </View>
-        </>
-        ) : null}
-      </ScrollView>
+          ) : null
+        }
+        ListEmptyComponent={
+          showContent ? (
+            <View style={styles.listRow}>
+              <EmptyState
+                title="Sin resultados"
+                description="Prueba otra búsqueda o explora por género."
+                actionLabel="Ver todos"
+                onAction={() => setQuery("")}
+              />
+            </View>
+          ) : null
+        }
+        ListHeaderComponent={
+          // Elemento, no componente: pasar una funcion aqui remontaria la
+          // cabecera en cada render y el buscador perderia el foco al teclear.
+          <View>
+            <LinearGradient
+              colors={[colors.headerStart, colors.headerEnd]}
+              style={styles.hero}
+            >
+              <View style={styles.headerRow}>
+                <Logo />
+                {/*
+                  Solo se ofrece publicar a quien la API deja publicar. Antes se
+                  mostraba a cualquier usuario con sesion y un cliente acababa
+                  en un 403 despues de rellenar el formulario entero.
+                */}
+                {user && puedePublicar ? (
+                  <Pressable
+                    onPress={() => router.push("/create-event")}
+                    style={styles.publishButton}
+                  >
+                    <Text style={styles.publishButtonText}>+ Publicar</Text>
+                  </Pressable>
+                ) : null}
+                {!user ? (
+                  <Pressable onPress={handleOpenLogin} style={styles.loginButton}>
+                    <Text style={styles.loginButtonText}>Iniciar sesión</Text>
+                  </Pressable>
+                ) : null}
+              </View>
+
+              <Text style={styles.greeting}>
+                Hola, {user?.name ?? "Cliente"} 👋
+              </Text>
+              <Text style={styles.heroTitle}>Descubre eventos en Manta</Text>
+              <Text style={styles.heroDescription}>
+                Vive experiencias únicas con una app clara, cálida y fácil de usar.
+              </Text>
+              <TextInput
+                autoCapitalize="none"
+                autoCorrect={false}
+                onChangeText={setQuery}
+                placeholder="Busca evento, ciudad o categoría"
+                placeholderTextColor={colors.secondaryText}
+                style={styles.searchInput}
+                value={query}
+              />
+            </LinearGradient>
+
+            {loading ? <LoadingState message="Cargando eventos..." /> : null}
+
+            {loadError ? (
+              <View style={styles.section}>
+                <NetworkErrorState message={loadError} onRetry={load} />
+              </View>
+            ) : null}
+
+            {showContent ? (
+              <>
+                <View style={styles.sectionBleed}>
+                  <View style={styles.section}>
+                    <View style={styles.sectionHeader}>
+                      <Text style={styles.sectionTitle}>Eventos destacados</Text>
+                      <Text style={styles.sectionHint}>
+                        {featuredEvents.length} seleccionados
+                      </Text>
+                    </View>
+                  </View>
+
+                  {/*
+                    Cuadricula horizontal: cada columna apila tres tarjetas y el
+                    desplazamiento se ajusta a la columna. Convive con la lista
+                    vertical de abajo, que es la que pagina el catalogo completo.
+                  */}
+                  <EventGridHorizontal
+                    events={featuredEvents}
+                    savedIds={favoriteIds}
+                    onPressEvent={(event) =>
+                      router.push({
+                        pathname: "/event-detail",
+                        params: { id: event.id },
+                      })
+                    }
+                    onToggleSave={(event) => handleToggleFavorite(event.id)}
+                  />
+                </View>
+
+                <View style={styles.section}>
+                  <View style={styles.sectionHeader}>
+                    <Text style={styles.sectionTitle}>Explorar por género</Text>
+                    <Text style={styles.sectionHint}>Toca para ver eventos</Text>
+                  </View>
+
+                  <ScrollView horizontal showsHorizontalScrollIndicator={false}>
+                    {GENRE_CARDS.map((genre) => (
+                      <Pressable
+                        key={genre.category}
+                        style={styles.genreCard}
+                        onPress={() => openCategorySearch(genre.category)}
+                      >
+                        <ImageBackground
+                          source={{ uri: genre.image }}
+                          style={styles.genreImage}
+                          imageStyle={styles.genreImageRadius}
+                        >
+                          <View style={styles.genreOverlay}>
+                            <Text style={styles.genreLabel}>{genre.label}</Text>
+                          </View>
+                        </ImageBackground>
+                      </Pressable>
+                    ))}
+                  </ScrollView>
+                </View>
+
+                <View style={styles.listHeaderSection}>
+                  <View style={styles.sectionHeader}>
+                    <Text style={styles.sectionTitle}>Últimos eventos</Text>
+                    <Text style={styles.sectionHint}>
+                      {total} próximos
+                    </Text>
+                  </View>
+                </View>
+              </>
+            ) : null}
+          </View>
+        }
+      />
+
+      <AuthRequiredModal
+        visible={authPromptVisible}
+        onClose={() => setAuthPromptVisible(false)}
+        action="Para guardar eventos en favoritos"
+      />
     </SafeAreaView>
   );
 }
 
-function EventCard({
-  event,
-  styles,
-  isFavorite,
-  onToggleFavorite,
-}: {
-  event: EventItem;
-  styles: ReturnType<typeof getStyles>;
-  isFavorite: boolean;
-  onToggleFavorite: () => void;
-}) {
-  return (
-    <View style={styles.card}>
-      <Image source={{ uri: event.image }} style={styles.cardImage} />
-      <View style={styles.cardContent}>
-        <Text style={styles.cardTitle}>{event.title}</Text>
-        <Text style={styles.cardMeta}>
-          {event.date} • {event.city}
-        </Text>
-        <View style={styles.priceRow}>
-          <Text style={styles.priceText}>
-            {event.price === 0 ? "Gratis" : `$${event.price}`}
-          </Text>
-          <Pressable onPress={onToggleFavorite} hitSlop={8}>
-            <Text style={styles.favoriteText}>{isFavorite ? "♥" : "♡"}</Text>
-          </Pressable>
-        </View>
-      </View>
-    </View>
-  );
-}
+// `EventCard` se retiro al sustituir el carrusel por `EventGridHorizontal`,
+// que trae su propia tarjeta en `components/event-card-horizontal.tsx`.
 
 function EventListItem({
   event,
@@ -443,6 +521,25 @@ const getStyles = (colors: typeof import("@/constants/theme").AppThemeColors.lig
       paddingTop: 20,
       paddingBottom: 4,
     },
+    // Cabecera de la lista virtualizada: sin `paddingBottom` porque las filas
+    // van justo despues y `sectionHeader` ya aporta su propio margen.
+    listHeaderSection: {
+      paddingHorizontal: 20,
+      paddingTop: 20,
+    },
+    // La cuadricula horizontal lleva su propio margen lateral para poder
+    // sangrar hasta el borde de la pantalla al desplazarse.
+    sectionBleed: {
+      paddingBottom: 4,
+    },
+    // El margen lateral que antes daba `section` a las filas, ahora que cada
+    // una es un elemento suelto del FlatList.
+    listRow: {
+      paddingHorizontal: 20,
+    },
+    footerLoader: {
+      marginVertical: 20,
+    },
     sectionHeader: {
       alignItems: "flex-start",
       flexDirection: "row",
@@ -452,7 +549,7 @@ const getStyles = (colors: typeof import("@/constants/theme").AppThemeColors.lig
       gap: 8,
     },
     sectionTitle: {
-      color: colors.primary,
+      color: colors.heading,
       fontSize: 18,
       fontWeight: "700",
       flexShrink: 1,
@@ -487,7 +584,7 @@ const getStyles = (colors: typeof import("@/constants/theme").AppThemeColors.lig
       padding: 12,
     },
     cardTitle: {
-      color: colors.primary,
+      color: colors.heading,
       fontSize: 15,
       fontWeight: "700",
       marginBottom: 4,
@@ -503,12 +600,12 @@ const getStyles = (colors: typeof import("@/constants/theme").AppThemeColors.lig
       justifyContent: "space-between",
     },
     priceText: {
-      color: colors.accent,
+      color: colors.accentText,
       fontSize: 13,
       fontWeight: "700",
     },
     favoriteText: {
-      color: colors.accent,
+      color: colors.accentText,
       fontSize: 18,
     },
     genreCard: {
@@ -555,7 +652,7 @@ const getStyles = (colors: typeof import("@/constants/theme").AppThemeColors.lig
       minWidth: 0,
     },
     listTitle: {
-      color: colors.primary,
+      color: colors.heading,
       fontSize: 15,
       fontWeight: "700",
       marginBottom: 2,
@@ -566,7 +663,7 @@ const getStyles = (colors: typeof import("@/constants/theme").AppThemeColors.lig
       marginBottom: 2,
     },
     listPrice: {
-      color: colors.accent,
+      color: colors.accentText,
       fontSize: 13,
       fontWeight: "700",
       marginTop: 4,

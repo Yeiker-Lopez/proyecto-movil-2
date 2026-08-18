@@ -260,7 +260,7 @@ const getStyles = (
   StyleSheet.create({
     container: { flex: 1, backgroundColor: colors.background },
     content: { paddingBottom: 32 },
-  loadingText: { padding: 20, color: colors.primary },
+  loadingText: { padding: 20, color: colors.heading },
   cameraWrap: {
     borderRadius: 24,
     overflow: "hidden",
@@ -278,7 +278,7 @@ const getStyles = (
     marginTop: 8,
     paddingVertical: 6,
   },
-  backToEventsText: { color: colors.accent, fontSize: 14, fontWeight: "700" },
+  backToEventsText: { color: colors.primaryStrong, fontSize: 14, fontWeight: "700" },
   cameraPaused: {
     alignItems: "center",
     justifyContent: "center",
@@ -306,7 +306,7 @@ const getStyles = (
   resultValid: { backgroundColor: "#e8f6ee" },
   resultUsed: { backgroundColor: "#fdecea" },
   resultMissing: { backgroundColor: "#fff8e6" },
-  resultTitle: { color: colors.primary, fontWeight: "800", fontSize: 15 },
+  resultTitle: { color: colors.heading, fontWeight: "800", fontSize: 15 },
   resultMeta: { color: colors.secondaryText, marginTop: 6, fontSize: 13 },
   historyBox: {
     backgroundColor: colors.surface,
@@ -316,7 +316,7 @@ const getStyles = (
     padding: 16,
   },
   historyTitle: {
-    color: colors.primary,
+    color: colors.heading,
     fontSize: 16,
     fontWeight: "700",
     marginBottom: 8,

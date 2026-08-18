@@ -151,8 +151,8 @@ const getStyles = (
     container: { flex: 1, backgroundColor: colors.background },
     content: { padding: 20, paddingBottom: 32 },
     backButton: { marginBottom: 12 },
-    backText: { color: colors.accent, fontSize: 15, fontWeight: "600" },
-    title: { color: colors.primary, fontSize: 24, fontWeight: "800" },
+    backText: { color: colors.primaryStrong, fontSize: 15, fontWeight: "600" },
+    title: { color: colors.heading, fontSize: 24, fontWeight: "800" },
     subtitle: {
       color: colors.secondaryText,
       fontSize: 14,
@@ -160,7 +160,7 @@ const getStyles = (
       marginBottom: 20,
     },
     label: {
-      color: colors.primary,
+      color: colors.heading,
       fontSize: 14,
       fontWeight: "700",
       marginBottom: 6,
@@ -189,7 +189,7 @@ const getStyles = (
     },
     infoLabel: { color: colors.secondaryText, fontSize: 12 },
     infoValue: {
-      color: colors.primary,
+      color: colors.heading,
       fontSize: 15,
       fontWeight: "700",
       marginTop: 4,

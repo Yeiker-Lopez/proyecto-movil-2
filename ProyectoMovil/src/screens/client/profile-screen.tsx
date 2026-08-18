@@ -21,6 +21,10 @@ import { getEventsByOrganizer } from "@/src/services/events-service";
 const accountItems = [
   { label: "Mi perfil", action: "profile", icon: "👤" },
   { label: "Mis favoritos", action: "favorites", icon: "♥" },
+];
+
+/** Solo para quien la API autoriza a publicar; a un cliente le daria 403. */
+const organizerItems = [
   { label: "Publicar evento", action: "create-event", icon: "📅" },
 ];
 
@@ -43,6 +47,9 @@ export function ProfileScreen() {
   const [ticketCount, setTicketCount] = useState(0);
   const [favoriteCount, setFavoriteCount] = useState(0);
   const [hasPublishedEvents, setHasPublishedEvents] = useState(false);
+  // Lo decide la API, no el rol: un organizador pendiente de revision todavia
+  // no puede publicar y no debe ver la opcion.
+  const puedePublicar = user?.canPublish ?? false;
 
   useFocusEffect(
     useCallback(() => {
@@ -191,7 +198,10 @@ export function ProfileScreen() {
           </View>
         </View>
 
-        {renderSection("Mi cuenta", accountItems)}
+        {renderSection(
+          "Mi cuenta",
+          puedePublicar ? [...accountItems, ...organizerItems] : accountItems,
+        )}
         {renderSection("Mis eventos", activityItems)}
         {renderSection("App", appItems)}
 
@@ -275,11 +285,11 @@ const getStyles = (
       shadowRadius: 10,
       elevation: 4,
     },
-    statValue: { color: colors.accent, fontSize: 22, fontWeight: "900" },
+    statValue: { color: colors.accentText, fontSize: 22, fontWeight: "900" },
     statLabel: { color: colors.secondaryText, fontSize: 12, marginTop: 4 },
     section: { paddingHorizontal: 20, marginTop: 16 },
     sectionTitle: {
-      color: colors.primary,
+      color: colors.heading,
       fontSize: 14,
       fontWeight: "800",
       marginBottom: 10,
@@ -307,7 +317,7 @@ const getStyles = (
     },
     optionIcon: { fontSize: 18 },
     optionText: {
-      color: colors.primary,
+      color: colors.heading,
       fontSize: 15,
       fontWeight: "600",
       flexShrink: 1,
@@ -341,7 +351,7 @@ const getStyles = (
     scanButtonText: { color: "#fff", fontSize: 14, fontWeight: "700" },
     logoutButton: {
       alignItems: "center",
-      backgroundColor: mode === "dark" ? "rgba(255,255,255,0.10)" : "#fdece8",
+      backgroundColor: colors.dangerSoft,
       borderRadius: 14,
       borderWidth: 1,
       borderColor: colors.border,

@@ -214,7 +214,7 @@ const getStyles = (
       alignItems: "center",
       marginBottom: 10,
     },
-    title: { color: colors.primary, fontSize: 16, fontWeight: "700" },
+    title: { color: colors.heading, fontSize: 16, fontWeight: "700" },
     average: { color: colors.accent, fontWeight: "700", fontSize: 13 },
     reviewCard: {
       backgroundColor: colors.background,
@@ -228,7 +228,7 @@ const getStyles = (
       fontWeight: "600",
       marginBottom: 4,
     },
-    stars: { color: colors.accent, fontWeight: "800" },
+    stars: { color: colors.accentText, fontWeight: "800" },
     reviewText: { color: colors.secondaryText, marginTop: 4, lineHeight: 20 },
     form: {
       marginTop: 12,
@@ -236,7 +236,7 @@ const getStyles = (
       borderRadius: 14,
       padding: 12,
     },
-    formTitle: { color: colors.primary, fontWeight: "700", marginBottom: 8 },
+    formTitle: { color: colors.heading, fontWeight: "700", marginBottom: 8 },
     input: {
       backgroundColor: colors.surface,
       borderRadius: 10,

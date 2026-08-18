@@ -47,7 +47,7 @@ const getStyles = (
     },
     emoji: { fontSize: 36, marginBottom: 8 },
     title: {
-      color: colors.primary,
+      color: colors.heading,
       fontSize: 17,
       fontWeight: "800",
       textAlign: "center",

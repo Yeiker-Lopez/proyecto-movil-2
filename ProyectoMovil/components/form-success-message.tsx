@@ -32,7 +32,7 @@ const getStyles = (
     container: {
       flexDirection: "row",
       alignItems: "flex-start",
-      backgroundColor: mode === "dark" ? "rgba(137,161,125,0.18)" : "#eef5ec",
+      backgroundColor: colors.successSoft,
       borderColor: colors.success,
       borderWidth: 1,
       borderRadius: 10,
@@ -49,7 +49,7 @@ const getStyles = (
     },
     text: {
       flex: 1,
-      color: colors.primary,
+      color: colors.heading,
       fontSize: 12,
       lineHeight: 18,
       fontWeight: "600",

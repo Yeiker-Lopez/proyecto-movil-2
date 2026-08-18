@@ -1,84 +1,40 @@
 import { Tabs } from "expo-router";
 import React from "react";
 
-import { HapticTab } from "@/components/haptic-tab";
-import { IconSymbol } from "@/components/ui/icon-symbol";
-import { useAppColors } from "@/src/context/theme-context";
+import { GlassTabBar } from "@/components/glass-tab-bar";
 import { useAuth } from "@/src/context/auth-context";
 
 export default function TabLayout() {
-  const colors = useAppColors();
   const { isAuthenticated } = useAuth();
 
   return (
     <Tabs
-      screenOptions={{
-        tabBarActiveTintColor: colors.accent,
-        tabBarInactiveTintColor: colors.secondaryText,
-        tabBarStyle: {
-          backgroundColor: colors.surface,
-          borderTopColor: colors.border,
-          height: 58,
-          paddingBottom: 6,
-          paddingTop: 6,
-          borderTopLeftRadius: 16,
-          borderTopRightRadius: 16,
-          position: "absolute",
-          left: 12,
-          right: 12,
-          bottom: 12,
-          marginHorizontal: 6,
-          shadowColor: "#000",
-          shadowOffset: { width: 0, height: 10 },
-          shadowOpacity: 0.14,
-          shadowRadius: 20,
-          elevation: 10,
-        },
-        headerShown: false,
-        tabBarButton: HapticTab,
-        tabBarLabelStyle: {
-          fontSize: 11,
-          marginBottom: 2,
-        },
-      }}
+      screenOptions={{ headerShown: false }}
+      // Barra propia: cristal esmerilado y sin iconos. La interfaz es
+      // puramente tipografica, asi que no se importa ninguna libreria de
+      // iconos y la pestana activa se distingue por peso y color.
+      tabBar={(props) => <GlassTabBar {...props} />}
     >
-      <Tabs.Screen
-        name="index"
-        options={{
-          title: "Inicio",
-          tabBarIcon: ({ color }) => (
-            <IconSymbol size={22} name="house.fill" color={color} />
-          ),
-        }}
-      />
-      <Tabs.Screen
-        name="search"
-        options={{
-          title: "Buscar",
-          tabBarIcon: ({ color }) => (
-            <IconSymbol size={22} name="magnifyingglass" color={color} />
-          ),
-        }}
-      />
+      <Tabs.Screen name="index" options={{ title: "Inicio" }} />
+      <Tabs.Screen name="search" options={{ title: "Explorar" }} />
+
+      {/*
+        Entradas y Perfil solo existen con sesion. El invitado explora, busca y
+        abre el detalle de cualquier evento; lo demas se le oculta en vez de
+        llevarle a una pantalla vacia o a un 401.
+      */}
       <Tabs.Screen
         name="tickets"
         options={{
           title: "Entradas",
-          tabBarIcon: ({ color }) => (
-            <IconSymbol size={22} name="ticket.fill" color={color} />
-          ),
-          tabBarItemStyle: {
-            display: isAuthenticated ? "flex" : "none",
-          },
+          tabBarItemStyle: { display: isAuthenticated ? "flex" : "none" },
         }}
       />
       <Tabs.Screen
         name="profile"
         options={{
           title: "Perfil",
-          tabBarIcon: ({ color }) => (
-            <IconSymbol size={22} name="person.fill" color={color} />
-          ),
+          tabBarItemStyle: { display: isAuthenticated ? "flex" : "none" },
         }}
       />
     </Tabs>

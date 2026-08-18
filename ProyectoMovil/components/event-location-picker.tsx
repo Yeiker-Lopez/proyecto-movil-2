@@ -200,7 +200,7 @@ const getStyles = (
       lineHeight: 18,
     },
     address: {
-      color: colors.primary,
+      color: colors.heading,
       fontSize: 13,
       fontWeight: "600",
       marginTop: 6,

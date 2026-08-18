@@ -129,7 +129,7 @@ const getStyles = (
       marginTop: 12,
       padding: 14,
     },
-    infoTitle: { color: colors.primary, fontSize: 14, fontWeight: "700" },
+    infoTitle: { color: colors.heading, fontSize: 14, fontWeight: "700" },
     infoValue: { color: colors.secondaryText, fontSize: 13, marginTop: 4 },
     map: {
       height: 160,

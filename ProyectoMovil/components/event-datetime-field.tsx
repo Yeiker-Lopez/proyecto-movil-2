@@ -106,7 +106,7 @@ export function EventDateTimeField({
                 onChange={handleChange}
                 locale="es-EC"
                 themeVariant={effectiveMode}
-                textColor={colors.primary}
+                textColor={colors.heading}
                 accentColor={colors.accent}
                 style={styles.picker}
               />
@@ -135,7 +135,7 @@ const getStyles = (
   StyleSheet.create({
     wrapper: { marginBottom: 4 },
     label: {
-      color: colors.primary,
+      color: colors.heading,
       fontSize: 13,
       fontWeight: "700",
       marginBottom: 6,
@@ -153,7 +153,7 @@ const getStyles = (
     },
     icon: { fontSize: 16 },
     inputText: {
-      color: colors.primary,
+      color: colors.heading,
       fontSize: 15,
       fontWeight: "700",
       flex: 1,
@@ -165,7 +165,7 @@ const getStyles = (
     },
     overlay: {
       flex: 1,
-      backgroundColor: "rgba(58,42,31,0.45)",
+      backgroundColor: colors.overlay,
     },
     sheet: {
       backgroundColor: colors.surface,
@@ -187,9 +187,9 @@ const getStyles = (
       borderTopLeftRadius: 20,
       borderTopRightRadius: 20,
     },
-    sheetTitle: { color: colors.primary, fontWeight: "800", fontSize: 15 },
+    sheetTitle: { color: colors.heading, fontWeight: "800", fontSize: 15 },
     cancelText: { color: colors.secondaryText, fontWeight: "700" },
-    doneText: { color: colors.accent, fontWeight: "800" },
+    doneText: { color: colors.primaryStrong, fontWeight: "800" },
     pickerBox: {
       backgroundColor: colors.background,
       paddingVertical: 8,

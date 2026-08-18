@@ -387,7 +387,7 @@ const getStyles = (
     },
     form: { paddingHorizontal: 20, paddingTop: 8 },
     summaryBox: {
-      backgroundColor: mode === "dark" ? "rgba(224,122,96,0.14)" : "#fdece8",
+      backgroundColor: colors.dangerSoft,
       borderColor: colors.danger,
       borderWidth: 1,
       borderRadius: 14,
@@ -395,7 +395,7 @@ const getStyles = (
       marginBottom: 14,
     },
     summaryTitle: { color: colors.danger, fontWeight: "800", fontSize: 14 },
-    summaryText: { color: colors.primary, fontSize: 12, marginTop: 4, lineHeight: 18 },
+    summaryText: { color: colors.heading, fontSize: 12, marginTop: 4, lineHeight: 18 },
     imageBox: {
       alignItems: "center",
       justifyContent: "center",
@@ -419,16 +419,16 @@ const getStyles = (
       paddingHorizontal: 12,
       paddingVertical: 8,
     },
-    smallButtonText: { color: colors.primary, fontWeight: "600" },
+    smallButtonText: { color: colors.heading, fontWeight: "600" },
     label: {
-      color: colors.primary,
+      color: colors.heading,
       fontSize: 14,
       fontWeight: "700",
       marginBottom: 6,
       marginTop: 4,
     },
     sectionLabel: {
-      color: colors.primary,
+      color: colors.heading,
       fontSize: 15,
       fontWeight: "800",
       marginBottom: 10,
@@ -445,7 +445,7 @@ const getStyles = (
     },
     inputError: {
       borderColor: colors.danger,
-      backgroundColor: mode === "dark" ? "rgba(224,122,96,0.08)" : "#fff8f6",
+      backgroundColor: colors.dangerSoft,
     },
     textArea: { minHeight: 100, textAlignVertical: "top" },
     dateSection: {

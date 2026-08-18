@@ -82,7 +82,7 @@ export function LoginScreen() {
   if (isLoading) {
     return (
       <SafeAreaView style={styles.loaderContainer}>
-        <ActivityIndicator size="large" color={colors.accent} />
+        <ActivityIndicator size="large" color={colors.primaryStrong} />
       </SafeAreaView>
     );
   }
@@ -194,7 +194,7 @@ const getStyles = (
     logo: {
       fontSize: 34,
       fontWeight: "800",
-      color: colors.primary,
+      color: colors.heading,
       marginBottom: 8,
     },
     subtitle: {
@@ -215,7 +215,7 @@ const getStyles = (
     label: {
       fontSize: 14,
       fontWeight: "600",
-      color: colors.primary,
+      color: colors.heading,
       marginBottom: 6,
     },
     input: {
@@ -223,7 +223,7 @@ const getStyles = (
       borderColor: colors.border,
       borderRadius: 12,
       borderWidth: 1,
-      color: colors.primary,
+      color: colors.heading,
       marginBottom: 4,
       paddingHorizontal: 14,
       paddingVertical: 12,
@@ -242,7 +242,7 @@ const getStyles = (
       paddingHorizontal: 12,
     },
     passwordInput: {
-      color: colors.primary,
+      color: colors.heading,
       flex: 1,
       paddingVertical: 12,
     },
@@ -254,7 +254,7 @@ const getStyles = (
     },
     primaryButton: {
       alignItems: "center",
-      backgroundColor: colors.primary,
+      backgroundColor: colors.heading,
       borderRadius: 999,
       marginTop: 12,
       paddingVertical: 14,
@@ -265,7 +265,7 @@ const getStyles = (
       fontWeight: "700",
     },
     linkText: {
-      color: colors.accent,
+      color: colors.primaryStrong,
       fontSize: 14,
       fontWeight: "600",
       marginTop: 16,

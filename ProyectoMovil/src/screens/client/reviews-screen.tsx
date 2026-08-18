@@ -206,7 +206,7 @@ const getStyles = (
     container: { flex: 1, backgroundColor: colors.background },
     content: { padding: 20, paddingBottom: 32 },
     title: {
-      color: colors.primary,
+      color: colors.heading,
       fontSize: 22,
       fontWeight: "800",
       marginBottom: 6,

@@ -2,12 +2,12 @@ import { LinearGradient } from "expo-linear-gradient";
 import { useFocusEffect, useRouter } from "expo-router";
 import React, { useCallback, useState } from "react";
 import {
+  FlatList,
   Image,
   Linking,
   Pressable,
   RefreshControl,
   SafeAreaView,
-  ScrollView,
   Share,
   StyleSheet,
   Text,
@@ -41,13 +41,25 @@ export function TicketsScreen() {
       setLoading(false);
       return;
     }
-    const userTickets = await getMyTickets();
-    const enriched = await Promise.all(
-      userTickets.map(async (ticket) => ({
-        ...ticket,
-        event: await getEventById(ticket.eventId),
-      })),
-    );
+
+    let enriched;
+
+    try {
+      const userTickets = await getMyTickets();
+      enriched = await Promise.all(
+        userTickets.map(async (ticket) => ({
+          ...ticket,
+          event: await getEventById(ticket.eventId),
+        })),
+      );
+    } catch {
+      // Sin captura, un fallo de red dejaba la pantalla en «Cargando...» para
+      // siempre, porque `setLoading(false)` nunca llegaba a ejecutarse.
+      setTickets([]);
+      setLoading(false);
+      return;
+    }
+
     setTickets(enriched);
     setLoading(false);
   }, [user]);
@@ -88,111 +100,120 @@ export function TicketsScreen() {
     );
   };
 
+  const renderTicket = ({ item }: { item: TicketWithEvent }) => (
+    <View style={styles.row}>
+      <View style={styles.ticketCard}>
+        {item.event?.image ? (
+          <Image source={{ uri: item.event.image }} style={styles.ticketBanner} />
+        ) : null}
+
+        <View style={styles.ticketContent}>
+          <View style={styles.ticketTop}>
+            <View style={styles.ticketHeading}>
+              <Text style={styles.ticketEvent}>{item.eventTitle}</Text>
+              <Text style={styles.ticketMeta}>
+                {item.event
+                  ? `${item.event.date} • ${item.event.city}`
+                  : item.createdAt}
+              </Text>
+            </View>
+            <View style={[styles.badge, item.scanned && styles.badgeUsed]}>
+              <Text
+                style={[styles.badgeText, item.scanned && styles.badgeTextUsed]}
+              >
+                {item.scanned ? "Utilizada" : "Confirmada"}
+              </Text>
+            </View>
+          </View>
+
+          <View style={styles.ticketBody}>
+            <View style={styles.infoColumn}>
+              <Text style={styles.infoLabel}>Titular</Text>
+              <Text style={styles.infoValue}>{item.holder}</Text>
+            </View>
+            <View style={styles.infoColumn}>
+              <Text style={styles.infoLabel}>Cantidad</Text>
+              <Text style={styles.infoValue}>{item.quantity}</Text>
+            </View>
+            <View style={styles.infoColumn}>
+              <Text style={styles.infoLabel}>Zona</Text>
+              <Text style={styles.infoValue}>{item.zone}</Text>
+            </View>
+            <View style={styles.infoColumn}>
+              <Text style={styles.infoLabel}>Total</Text>
+              <Text style={styles.infoPrice}>${item.total}</Text>
+            </View>
+          </View>
+
+          <View style={[styles.qrBox, item.scanned && styles.qrBoxUsed]}>
+            {item.scanned ? (
+              <Text style={styles.qrUsedText}>
+                Entrada ya utilizada en el acceso
+              </Text>
+            ) : (
+              <QRCode value={item.codigo_unico} size={150} />
+            )}
+          </View>
+          <Text style={styles.codeText}>{item.codigo_unico}</Text>
+
+          <View style={styles.actionsRow}>
+            <Pressable
+              style={styles.actionPrimary}
+              onPress={() => onShare(item.codigo_unico)}
+            >
+              <Text style={styles.actionPrimaryText}>Compartir</Text>
+            </Pressable>
+            <Pressable
+              style={styles.actionSecondary}
+              onPress={() => onAddReminder(item)}
+            >
+              <Text style={styles.actionSecondaryText}>Recordatorio</Text>
+            </Pressable>
+          </View>
+        </View>
+      </View>
+    </View>
+  );
+
   return (
     <SafeAreaView style={styles.container}>
-      <ScrollView
+      <FlatList
         contentContainerStyle={styles.content}
-        showsVerticalScrollIndicator={false}
+        data={loading ? [] : tickets}
+        initialNumToRender={4}
+        keyExtractor={(item) => item.id}
         refreshControl={
           <RefreshControl refreshing={refreshing} onRefresh={onRefresh} />
         }
-      >
-        <LinearGradient
-          colors={[colors.headerStart, colors.headerEnd]}
-          style={styles.hero}
-        >
-          <Text style={styles.title}>Mis entradas</Text>
-          <Text style={styles.subtitle}>
-            {tickets.length} ticket{tickets.length === 1 ? "" : "s"} activo
-            {tickets.length === 1 ? "" : "s"}
-          </Text>
-        </LinearGradient>
-
-        <View style={styles.body}>
-          {loading ? (
-            <LoadingState message="Cargando entradas..." />
-          ) : tickets.length === 0 ? (
-            <EmptyState
-              title="No tienes entradas aún"
-              description="Explora eventos en Manta y compra tu primera entrada."
-              actionLabel="Explorar eventos"
-              onAction={() => router.replace("/(tabs)")}
-            />
-          ) : (
-            tickets.map((ticket) => (
-              <View style={styles.ticketCard} key={ticket.id}>
-                {ticket.event?.image ? (
-                  <Image
-                    source={{ uri: ticket.event.image }}
-                    style={styles.ticketBanner}
-                  />
-                ) : null}
-
-                <View style={styles.ticketContent}>
-                  <View style={styles.ticketTop}>
-                    <View style={{ flex: 1 }}>
-                      <Text style={styles.ticketEvent}>{ticket.eventTitle}</Text>
-                      <Text style={styles.ticketMeta}>
-                        {ticket.event
-                          ? `${ticket.event.date} • ${ticket.event.city}`
-                          : ticket.createdAt}
-                      </Text>
-                    </View>
-                    <View style={[styles.badge, ticket.scanned && styles.badgeUsed]}>
-                      <Text style={[styles.badgeText, ticket.scanned && styles.badgeTextUsed]}>
-                        {ticket.scanned ? "Utilizada" : "Confirmada"}
-                      </Text>
-                    </View>
-                  </View>
-
-                  <View style={styles.ticketBody}>
-                    <View style={styles.infoColumn}>
-                      <Text style={styles.infoLabel}>Titular</Text>
-                      <Text style={styles.infoValue}>{ticket.holder}</Text>
-                    </View>
-                    <View style={styles.infoColumn}>
-                      <Text style={styles.infoLabel}>Cantidad</Text>
-                      <Text style={styles.infoValue}>{ticket.quantity}</Text>
-                    </View>
-                    <View style={styles.infoColumn}>
-                      <Text style={styles.infoLabel}>Zona</Text>
-                      <Text style={styles.infoValue}>{ticket.zone}</Text>
-                    </View>
-                    <View style={styles.infoColumn}>
-                      <Text style={styles.infoLabel}>Total</Text>
-                      <Text style={styles.infoPrice}>${ticket.total}</Text>
-                    </View>
-                  </View>
-
-                  <View style={[styles.qrBox, ticket.scanned && styles.qrBoxUsed]}>
-                    {ticket.scanned ? (
-                      <Text style={styles.qrUsedText}>Entrada ya utilizada en el acceso</Text>
-                    ) : (
-                      <QRCode value={ticket.codigo_unico} size={150} />
-                    )}
-                  </View>
-                  <Text style={styles.codeText}>{ticket.codigo_unico}</Text>
-
-                  <View style={styles.actionsRow}>
-                    <Pressable
-                      style={styles.actionPrimary}
-                      onPress={() => onShare(ticket.codigo_unico)}
-                    >
-                      <Text style={styles.actionPrimaryText}>Compartir</Text>
-                    </Pressable>
-                    <Pressable
-                      style={styles.actionSecondary}
-                      onPress={() => onAddReminder(ticket)}
-                    >
-                      <Text style={styles.actionSecondaryText}>Recordatorio</Text>
-                    </Pressable>
-                  </View>
-                </View>
-              </View>
-            ))
-          )}
-        </View>
-      </ScrollView>
+        renderItem={renderTicket}
+        showsVerticalScrollIndicator={false}
+        ListEmptyComponent={
+          <View style={styles.row}>
+            {loading ? (
+              <LoadingState message="Cargando entradas..." />
+            ) : (
+              <EmptyState
+                title="No tienes entradas aún"
+                description="Explora eventos en Manta y compra tu primera entrada."
+                actionLabel="Explorar eventos"
+                onAction={() => router.replace("/(tabs)")}
+              />
+            )}
+          </View>
+        }
+        ListHeaderComponent={
+          <LinearGradient
+            colors={[colors.headerStart, colors.headerEnd]}
+            style={styles.hero}
+          >
+            <Text style={styles.title}>Mis entradas</Text>
+            <Text style={styles.subtitle}>
+              {tickets.length} ticket{tickets.length === 1 ? "" : "s"} activo
+              {tickets.length === 1 ? "" : "s"}
+            </Text>
+          </LinearGradient>
+        }
+      />
     </SafeAreaView>
   );
 }
@@ -212,7 +233,10 @@ const getStyles = (
     },
     title: { color: "#fff", fontSize: 26, fontWeight: "900" },
     subtitle: { color: "#fff", fontSize: 14, marginTop: 6, opacity: 0.92 },
-    body: { paddingHorizontal: 20, paddingTop: 16 },
+    // El margen que antes daba `body`, ahora que cada entrada es un elemento
+    // suelto del FlatList.
+    row: { paddingHorizontal: 20, paddingTop: 16 },
+    ticketHeading: { flex: 1 },
     ticketCard: {
       backgroundColor: colors.surface,
       borderRadius: 22,
@@ -234,7 +258,7 @@ const getStyles = (
       alignItems: "center",
       marginBottom: 12,
     },
-    ticketEvent: { color: colors.primary, fontSize: 18, fontWeight: "800" },
+    ticketEvent: { color: colors.heading, fontSize: 18, fontWeight: "800" },
     ticketMeta: { color: colors.secondaryText, fontSize: 12, marginTop: 4 },
     badge: {
       backgroundColor: colors.accent,
@@ -243,7 +267,7 @@ const getStyles = (
       paddingVertical: 6,
     },
     badgeUsed: {
-      backgroundColor: "#d9d2cb",
+      backgroundColor: colors.border,
     },
     badgeText: { color: "#fff", fontSize: 11, fontWeight: "700" },
     badgeTextUsed: { color: colors.secondaryText },
@@ -254,8 +278,8 @@ const getStyles = (
     },
     infoColumn: { width: "48%", marginBottom: 10 },
     infoLabel: { color: colors.secondaryText, fontSize: 11, marginBottom: 2 },
-    infoValue: { color: colors.primary, fontSize: 14, fontWeight: "700" },
-    infoPrice: { color: colors.accent, fontSize: 14, fontWeight: "800" },
+    infoValue: { color: colors.heading, fontSize: 14, fontWeight: "700" },
+    infoPrice: { color: colors.accentText, fontSize: 14, fontWeight: "800" },
     qrBox: {
       alignItems: "center",
       backgroundColor: colors.background,
@@ -304,5 +328,5 @@ const getStyles = (
       paddingVertical: 12,
       alignItems: "center",
     },
-    actionSecondaryText: { color: colors.primary, fontWeight: "700" },
+    actionSecondaryText: { color: colors.heading, fontWeight: "700" },
   });

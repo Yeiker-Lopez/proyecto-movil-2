@@ -17,7 +17,7 @@ export function LoadingState({
 
   return (
     <View style={[styles.container, fullScreen && styles.fullScreen]}>
-      <ActivityIndicator size="large" color={colors.accent} />
+      <ActivityIndicator size="large" color={colors.primaryStrong} />
       <Text style={styles.message}>{message}</Text>
     </View>
   );

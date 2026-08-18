@@ -29,9 +29,9 @@ const getStyles = (
       paddingBottom: 12,
       backgroundColor: colors.background,
     },
-    backText: { color: colors.accent, fontSize: 15, fontWeight: "700" },
+    backText: { color: colors.primaryStrong, fontSize: 15, fontWeight: "700" },
     title: {
-      color: colors.primary,
+      color: colors.heading,
       fontSize: 22,
       fontWeight: "800",
       marginTop: 8,

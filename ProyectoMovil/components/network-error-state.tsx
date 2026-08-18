@@ -39,7 +39,7 @@ const getStyles = (
       alignItems: "center",
     },
     title: {
-      color: colors.primary,
+      color: colors.heading,
       fontSize: 17,
       fontWeight: "800",
       marginBottom: 8,

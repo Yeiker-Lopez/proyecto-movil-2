@@ -1,5 +1,11 @@
 import { API_BASE_URL } from "@/src/config/api";
-import type { EventItem, Review, Ticket } from "@/src/types";
+import type {
+  EventItem,
+  OrganizerStatus,
+  Review,
+  Ticket,
+  UserRole,
+} from "@/src/types";
 import { DEFAULT_EVENT_IMAGE } from "@/src/utils/event-helpers";
 
 function getApiOrigin(): string {
@@ -42,6 +48,15 @@ export interface ApiUser {
   nombre: string;
   email: string;
   role: string;
+  /** `pendiente` | `aprobado` | `rechazado`. Nulo para clientes y admin. */
+  estado_organizador?: string | null;
+  /** Lo calcula la API: rol de organizador **y** aprobado, o admin. */
+  puede_publicar?: boolean;
+  motivo_rechazo?: string | null;
+  nombre_local?: string | null;
+  tipo_eventos?: string | null;
+  celular?: string | null;
+  cedula?: string | null;
 }
 
 export interface ApiEvent {
@@ -63,6 +78,8 @@ export interface ApiEvent {
   imagen_url?: string | null;
   imagenes_extra?: string[];
   destacado?: boolean;
+  promedio_calificacion?: number | null;
+  total_resenas?: number;
   organizador_id: number;
   organizador?: { id: number; nombre: string; email?: string };
 }
@@ -99,7 +116,18 @@ export function mapApiUserToAuthUser(user: ApiUser) {
     id: String(user.id),
     name: user.nombre,
     email: user.email,
-    role: user.role === "organizador" ? ("organizador" as const) : ("cliente" as const),
+    // El rol `admin` existe en la API. Antes caia en el `else` y se degradaba
+    // a `cliente`, de modo que un administrador perdia sus permisos en la app.
+    role:
+      user.role === "organizador" || user.role === "admin"
+        ? (user.role as UserRole)
+        : "cliente",
+    // Se toma de la API en vez de deducirlo del rol: un organizador pendiente
+    // de revision tiene el rol pero todavia no puede publicar.
+    canPublish: user.puede_publicar ?? false,
+    organizerStatus: (user.estado_organizador ?? null) as OrganizerStatus,
+    rejectionReason: user.motivo_rechazo ?? null,
+    venueName: user.nombre_local ?? null,
   };
 }
 
@@ -128,6 +156,9 @@ export function mapApiEventToEventItem(event: ApiEvent): EventItem {
     description: event.descripcion,
     featured: Boolean(event.destacado),
     createdBy: String(event.organizador_id),
+    // La API ya calcula la media con `withAvg`; no se recalcula en el cliente.
+    rating: event.promedio_calificacion ?? null,
+    reviewCount: event.total_resenas ?? 0,
   };
 }
 

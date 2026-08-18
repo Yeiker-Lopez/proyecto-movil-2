@@ -1,4 +1,17 @@
-export type UserRole = "cliente" | "organizador";
+export type UserRole = "cliente" | "organizador" | "admin";
+
+/** Roles que la API autoriza a publicar y gestionar eventos. */
+export const ROLES_ORGANIZADORES: readonly UserRole[] = ["organizador", "admin"];
+
+/**
+ * Estado de verificacion del organizador.
+ *
+ * `null` para clientes y administradores: no les aplica.
+ */
+export type OrganizerStatus = "pendiente" | "aprobado" | "rechazado" | null;
+
+/** Perfil que elige el usuario al registrarse. */
+export type RegistrationProfile = "cliente" | "organizador";
 
 export type EventCategory =
   | "Música"
@@ -32,6 +45,9 @@ export interface EventItem {
   description: string;
   featured?: boolean;
   createdBy?: string;
+  /** Media de las resenas, 1 a 5. `null` si el evento aun no tiene ninguna. */
+  rating?: number | null;
+  reviewCount?: number;
 }
 
 export interface Ticket {

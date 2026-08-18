@@ -2,9 +2,9 @@ import { useFocusEffect, useRouter } from "expo-router";
 import React, { useCallback, useState } from "react";
 import {
   Alert,
+  FlatList,
   Image,
   Pressable,
-  ScrollView,
   StyleSheet,
   Text,
   View,
@@ -13,6 +13,7 @@ import { SafeAreaView } from "react-native-safe-area-context";
 import { Swipeable } from "react-native-gesture-handler";
 
 import { OrganizerHeroHeader } from "@/components/organizer-hero-header";
+import { OrganizerStatusBanner } from "@/components/organizer-status-banner";
 import { useAppColors } from "@/src/context/theme-context";
 import { useAuth } from "@/src/context/auth-context";
 import { useToast } from "@/src/context/toast-context";
@@ -103,91 +104,104 @@ export function DashboardScreen() {
     </View>
   );
 
+  const renderEvent = ({ item }: { item: EventItem }) => {
+    const sold = soldMap[item.id] ?? item.capacity - item.available;
+
+    return (
+      <View style={styles.row}>
+        <Swipeable renderRightActions={() => renderActions(item)}>
+          <Pressable
+            style={styles.eventCard}
+            onPress={() =>
+              router.push({
+                pathname: "/organizer/attendees",
+                params: { id: item.id, title: item.title },
+              })
+            }
+          >
+            <Image source={{ uri: item.image }} style={styles.thumb} />
+            <View style={styles.eventInfo}>
+              <Text style={styles.eventTitle}>{item.title}</Text>
+              <Text style={styles.eventMeta}>
+                {item.date} • {sold}/{item.capacity} vendidos
+              </Text>
+              <Text style={styles.eventPrice}>
+                {item.price === 0 ? "Gratis" : `$${item.price}`}
+              </Text>
+            </View>
+            <Pressable
+              style={styles.scanButton}
+              onPress={() =>
+                router.push({
+                  pathname: "/organizer/scan-qr",
+                  params: { id: item.id, title: item.title },
+                })
+              }
+            >
+              <Text style={styles.scanText}>QR</Text>
+            </Pressable>
+          </Pressable>
+        </Swipeable>
+      </View>
+    );
+  };
+
   return (
     <SafeAreaView style={styles.container} edges={["top"]}>
-      <ScrollView
+      <FlatList
         contentContainerStyle={styles.content}
+        data={events}
+        initialNumToRender={8}
+        keyExtractor={(item) => item.id}
+        renderItem={renderEvent}
         showsVerticalScrollIndicator={false}
-      >
-        <OrganizerHeroHeader
-          greeting={`Hola, ${user?.name ?? "Organizador"} 👋`}
-          title="Dashboard"
-          description="Resumen de ventas, ingresos y gestión de eventos."
-        />
+        ListHeaderComponent={
+          <View>
+            <OrganizerHeroHeader
+              greeting={`Hola, ${user?.name ?? "Organizador"} 👋`}
+              title="Dashboard"
+              description="Resumen de ventas, ingresos y gestión de eventos."
+            />
 
-        <View style={styles.body}>
-          <Pressable
-            onPress={() => router.replace("/(tabs)")}
-            style={styles.backToEventsButton}
-          >
-            <Text style={styles.backToEventsText}>← Volver a explorar eventos</Text>
-          </Pressable>
+            <OrganizerStatusBanner />
 
-          <View style={styles.statsRow}>
-            <View style={styles.statCard}>
-              <Text style={styles.statValue}>{stats.activeEvents}</Text>
-              <Text style={styles.statLabel}>Eventos activos</Text>
-            </View>
-            <View style={styles.statCard}>
-              <Text style={[styles.statValue, styles.statGreen]}>
-                {stats.ticketsSold}
-              </Text>
-              <Text style={styles.statLabel}>Entradas vendidas</Text>
-            </View>
-            <View style={styles.statCard}>
-              <Text style={styles.statValue}>${stats.revenue}</Text>
-              <Text style={styles.statLabel}>Ingresos</Text>
-            </View>
-          </View>
-
-          <View style={styles.sectionHeader}>
-            <Text style={styles.sectionTitle}>Mis eventos</Text>
-            <Text style={styles.sectionHint}>Desliza para editar o eliminar</Text>
-          </View>
-
-          {events.map((event) => {
-            const sold = soldMap[event.id] ?? event.capacity - event.available;
-            return (
-              <Swipeable
-                key={event.id}
-                renderRightActions={() => renderActions(event)}
+            <View style={styles.body}>
+              <Pressable
+                onPress={() => router.replace("/(tabs)")}
+                style={styles.backToEventsButton}
               >
-                <Pressable
-                  style={styles.eventCard}
-                  onPress={() =>
-                    router.push({
-                      pathname: "/organizer/attendees",
-                      params: { id: event.id, title: event.title },
-                    })
-                  }
-                >
-                  <Image source={{ uri: event.image }} style={styles.thumb} />
-                  <View style={styles.eventInfo}>
-                    <Text style={styles.eventTitle}>{event.title}</Text>
-                    <Text style={styles.eventMeta}>
-                      {event.date} • {sold}/{event.capacity} vendidos
-                    </Text>
-                    <Text style={styles.eventPrice}>
-                      {event.price === 0 ? "Gratis" : `$${event.price}`}
-                    </Text>
-                  </View>
-                  <Pressable
-                    style={styles.scanButton}
-                    onPress={() =>
-                      router.push({
-                        pathname: "/organizer/scan-qr",
-                        params: { id: event.id, title: event.title },
-                      })
-                    }
-                  >
-                    <Text style={styles.scanText}>QR</Text>
-                  </Pressable>
-                </Pressable>
-              </Swipeable>
-            );
-          })}
-        </View>
-      </ScrollView>
+                <Text style={styles.backToEventsText}>
+                  ← Volver a explorar eventos
+                </Text>
+              </Pressable>
+
+              <View style={styles.statsRow}>
+                <View style={styles.statCard}>
+                  <Text style={styles.statValue}>{stats.activeEvents}</Text>
+                  <Text style={styles.statLabel}>Eventos activos</Text>
+                </View>
+                <View style={styles.statCard}>
+                  <Text style={[styles.statValue, styles.statGreen]}>
+                    {stats.ticketsSold}
+                  </Text>
+                  <Text style={styles.statLabel}>Entradas vendidas</Text>
+                </View>
+                <View style={styles.statCard}>
+                  <Text style={styles.statValue}>${stats.revenue}</Text>
+                  <Text style={styles.statLabel}>Ingresos</Text>
+                </View>
+              </View>
+
+              <View style={styles.sectionHeader}>
+                <Text style={styles.sectionTitle}>Mis eventos</Text>
+                <Text style={styles.sectionHint}>
+                  Desliza para editar o eliminar
+                </Text>
+              </View>
+            </View>
+          </View>
+        }
+      />
     </SafeAreaView>
   );
 }
@@ -199,12 +213,15 @@ const getStyles = (
     container: { flex: 1, backgroundColor: colors.background },
     content: { paddingBottom: 100 },
     body: { paddingHorizontal: 20, paddingTop: 8 },
+    // El margen lateral que antes daba `body` a las tarjetas, ahora que cada
+    // una es un elemento suelto del FlatList.
+    row: { paddingHorizontal: 20 },
     backToEventsButton: {
       alignSelf: "flex-start",
       marginBottom: 16,
       paddingVertical: 6,
     },
-    backToEventsText: { color: colors.accent, fontSize: 14, fontWeight: "700" },
+    backToEventsText: { color: colors.primaryStrong, fontSize: 14, fontWeight: "700" },
     statsRow: {
       flexDirection: "row",
       gap: 10,
@@ -218,7 +235,7 @@ const getStyles = (
       borderWidth: 1,
       borderColor: colors.border,
     },
-    statValue: { color: colors.accent, fontSize: 18, fontWeight: "800" },
+    statValue: { color: colors.accentText, fontSize: 18, fontWeight: "800" },
     statGreen: { color: colors.success },
     statLabel: { color: colors.secondaryText, fontSize: 11, marginTop: 4 },
     sectionHeader: {
@@ -228,7 +245,7 @@ const getStyles = (
       marginBottom: 12,
     },
     sectionTitle: {
-      color: colors.primary,
+      color: colors.heading,
       fontSize: 18,
       fontWeight: "700",
     },
@@ -245,10 +262,10 @@ const getStyles = (
     },
     thumb: { width: 64, height: 64, borderRadius: 12 },
     eventInfo: { flex: 1, marginLeft: 12 },
-    eventTitle: { color: colors.primary, fontSize: 16, fontWeight: "700" },
+    eventTitle: { color: colors.heading, fontSize: 16, fontWeight: "700" },
     eventMeta: { color: colors.secondaryText, fontSize: 12, marginTop: 6 },
     eventPrice: {
-      color: colors.accent,
+      color: colors.accentText,
       fontSize: 14,
       fontWeight: "700",
       marginTop: 8,
@@ -263,7 +280,7 @@ const getStyles = (
     scanText: { color: "#fff", fontWeight: "800", fontSize: 12 },
     swipeActions: { flexDirection: "row", marginBottom: 12, marginLeft: 8 },
     editAction: {
-      backgroundColor: colors.primary,
+      backgroundColor: colors.heading,
       justifyContent: "center",
       paddingHorizontal: 16,
       borderTopLeftRadius: 16,

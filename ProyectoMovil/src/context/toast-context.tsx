@@ -130,11 +130,11 @@ const getStyles = (
       elevation: 8,
     },
     success: {
-      backgroundColor: "#eef5ec",
+      backgroundColor: colors.successSoft,
       borderColor: colors.success,
     },
     error: {
-      backgroundColor: "#fdece8",
+      backgroundColor: colors.dangerSoft,
       borderColor: colors.danger,
     },
     info: {
@@ -142,14 +142,14 @@ const getStyles = (
       borderColor: colors.border,
     },
     icon: {
-      color: colors.primary,
+      color: colors.heading,
       fontWeight: "900",
       fontSize: 14,
       marginTop: 1,
     },
     message: {
       flex: 1,
-      color: colors.primary,
+      color: colors.heading,
       fontSize: 13,
       lineHeight: 19,
       fontWeight: "600",

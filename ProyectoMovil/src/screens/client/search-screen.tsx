@@ -1,12 +1,13 @@
 import { LinearGradient } from "expo-linear-gradient";
 import { useFocusEffect, useLocalSearchParams, useRouter } from "expo-router";
-import React, { useCallback, useMemo, useState } from "react";
+import React, { useCallback, useEffect, useState } from "react";
 import {
+  ActivityIndicator,
+  FlatList,
   Image,
   Pressable,
   RefreshControl,
   SafeAreaView,
-  ScrollView,
   StyleSheet,
   Text,
   TextInput,
@@ -17,16 +18,17 @@ import { EmptyState } from "@/components/empty-state";
 import { NetworkErrorState } from "@/components/network-error-state";
 import { useDebouncedValue } from "@/src/hooks/useDebouncedValue";
 import { useAppColors } from "@/src/context/theme-context";
-import { getEvents } from "@/src/services/events-service";
+import { getEventsPage, type EventFilters } from "@/src/services/events-service";
 import type { EventItem } from "@/src/types";
 import {
   DATE_FILTERS,
   EVENT_CATEGORIES,
-  matchesDateFilter,
+  PRICE_FILTERS,
+  dateFilterToParam,
+  priceFilterToParam,
   type DateFilter,
+  type PriceFilter,
 } from "@/src/utils/event-helpers";
-
-const priceFilters = ["Gratis", "De pago"];
 
 export function SearchScreen() {
   const router = useRouter();
@@ -34,56 +36,101 @@ export function SearchScreen() {
   const colors = useAppColors();
   const styles = getStyles(colors);
   const [events, setEvents] = useState<EventItem[]>([]);
+  const [total, setTotal] = useState(0);
+  const [page, setPage] = useState(1);
+  const [lastPage, setLastPage] = useState(1);
+  const [loadingMore, setLoadingMore] = useState(false);
   const [query, setQuery] = useState("");
   const [activeCategory, setActiveCategory] = useState<string | null>(null);
-  const [activePrice, setActivePrice] = useState<string | null>(null);
+  const [activePrice, setActivePrice] = useState<PriceFilter | null>(null);
   const [activeDate, setActiveDate] = useState<DateFilter | null>(null);
   const [filtersOpen, setFiltersOpen] = useState(true);
   const [refreshing, setRefreshing] = useState(false);
   const [loadError, setLoadError] = useState<string | null>(null);
   const debouncedQuery = useDebouncedValue(query, 300);
 
-  const load = useCallback(async () => {
+  // El servidor resuelve los cuatro filtros; antes se descargaba una pagina y
+  // se filtraba en memoria, de modo que los resultados que caian fuera de esos
+  // 15 primeros eventos no existian para el usuario.
+  const filters: EventFilters = {
+    q: debouncedQuery,
+    categoria: activeCategory ?? undefined,
+    precio: priceFilterToParam(activePrice),
+    fecha: dateFilterToParam(activeDate),
+  };
+  // Se serializa para poder compararlo por valor en las dependencias del efecto.
+  const filtersKey = JSON.stringify(filters);
+
+  const loadFirstPage = useCallback(async () => {
+    let result;
+
     try {
-      setLoadError(null);
-      setEvents(await getEvents());
+      result = await getEventsPage(JSON.parse(filtersKey) as EventFilters, 1);
     } catch {
       setLoadError(
         "No pudimos cargar los eventos. Revisa tu conexión e intenta de nuevo.",
       );
+      return;
     }
-  }, []);
+
+    setLoadError(null);
+    setEvents(result.events);
+    setPage(result.page);
+    setLastPage(result.lastPage);
+    setTotal(result.total);
+  }, [filtersKey]);
+
+  // Cada cambio de filtro reinicia el listado desde la primera pagina.
+  useEffect(() => {
+    loadFirstPage();
+  }, [loadFirstPage]);
 
   useFocusEffect(
     useCallback(() => {
-      load();
       if (params.category) {
         setActiveCategory(String(params.category));
         setFiltersOpen(true);
       }
-    }, [load, params.category]),
+    }, [params.category]),
   );
+
+  const loadMore = async () => {
+    if (loadingMore || refreshing || page >= lastPage) {
+      return;
+    }
+
+    setLoadingMore(true);
+    let result;
+
+    try {
+      result = await getEventsPage(
+        JSON.parse(filtersKey) as EventFilters,
+        page + 1,
+      );
+    } catch {
+      setLoadingMore(false);
+      return;
+    }
+
+    // Se descartan los repetidos: entre dos peticiones puede publicarse un
+    // evento y desplazar la ventana de paginacion.
+    setEvents((current) => {
+      const vistos = new Set(current.map((event) => event.id));
+      return [...current, ...result.events.filter((e) => !vistos.has(e.id))];
+    });
+    setPage(result.page);
+    setLastPage(result.lastPage);
+    setTotal(result.total);
+    setLoadingMore(false);
+  };
 
   const onRefresh = async () => {
     setRefreshing(true);
-    await load();
+    await loadFirstPage();
     setRefreshing(false);
   };
 
-  const filteredEvents = useMemo(() => {
-    return events.filter((event) => {
-      const text =
-        `${event.title} ${event.description} ${event.city} ${event.category}`.toLowerCase();
-      const matchesQuery = text.includes(debouncedQuery.toLowerCase());
-      const matchesCategory =
-        !activeCategory || event.category === activeCategory;
-      const matchesPrice =
-        !activePrice ||
-        (activePrice === "Gratis" ? event.price === 0 : event.price !== 0);
-      const matchesDate = matchesDateFilter(event.date, activeDate);
-      return matchesQuery && matchesCategory && matchesPrice && matchesDate;
-    });
-  }, [activeCategory, activeDate, activePrice, debouncedQuery, events]);
+  const filteredEvents = events;
 
   const clearFilters = () => {
     setQuery("");
@@ -123,117 +170,144 @@ export function SearchScreen() {
     </View>
   );
 
+  const renderEvent = ({ item }: { item: EventItem }) => (
+    <Pressable
+      onPress={() =>
+        router.push({
+          pathname: "/event-detail",
+          params: { id: item.id },
+        })
+      }
+    >
+      <View style={styles.resultCard}>
+        <Image source={{ uri: item.image }} style={styles.resultImage} />
+        <View style={styles.resultInfo}>
+          <Text style={styles.resultTitle}>{item.title}</Text>
+          <Text style={styles.resultMeta}>
+            {item.category} • {item.city}
+          </Text>
+          <Text style={styles.resultMeta}>
+            {item.date} • {item.time}
+          </Text>
+          <Text style={styles.resultPrice}>
+            {item.price === 0 ? "Gratis" : `$${item.price}`}
+          </Text>
+        </View>
+      </View>
+    </Pressable>
+  );
+
+  // Si la peticion fallo, la lista va vacia y el aviso vive en la cabecera.
+  const hasResults = !loadError;
+
   return (
     <SafeAreaView style={styles.container}>
-      <ScrollView
+      <FlatList
         contentContainerStyle={styles.content}
-        showsVerticalScrollIndicator={false}
+        data={hasResults ? filteredEvents : []}
+        initialNumToRender={8}
+        keyExtractor={(item) => item.id}
         refreshControl={
           <RefreshControl refreshing={refreshing} onRefresh={onRefresh} />
         }
-      >
-        <LinearGradient
-          colors={[colors.headerStart, colors.headerEnd]}
-          style={styles.hero}
-        >
-          <Text style={styles.heroTitle}>Busca eventos</Text>
-          <Text style={styles.heroSubtitle}>
-            Filtra por categoría, precio y fecha en Manta.
-          </Text>
-          <TextInput
-            autoCapitalize="none"
-            autoCorrect={false}
-            onChangeText={setQuery}
-            placeholder="Nombre, ciudad o descripción"
-            placeholderTextColor={colors.secondaryText}
-            style={styles.input}
-            value={query}
-          />
-        </LinearGradient>
-
-        {activeCategory ? (
-          <View style={styles.activeFilterRow}>
-            <Text style={styles.activeFilterText}>Filtro: {activeCategory}</Text>
-            <Pressable onPress={() => setActiveCategory(null)}>
-              <Text style={styles.clearChip}>✕ Quitar</Text>
-            </Pressable>
-          </View>
-        ) : null}
-
-        <Pressable
-          style={styles.filtersToggle}
-          onPress={() => setFiltersOpen((open) => !open)}
-        >
-          <Text style={styles.filtersToggleText}>
-            {filtersOpen ? "Ocultar filtros ▲" : "Mostrar filtros ▼"}
-          </Text>
-        </Pressable>
-
-        {filtersOpen ? (
-          <View style={styles.filtersBox}>
-            <Text style={styles.sectionTitle}>Categorías</Text>
-            {renderChips(EVENT_CATEGORIES.filter((c) => c !== "Otro"), activeCategory, setActiveCategory)}
-
-            <Text style={styles.sectionTitle}>Precio</Text>
-            {renderChips(priceFilters, activePrice, setActivePrice)}
-
-            <Text style={styles.sectionTitle}>Fecha</Text>
-            {renderChips(DATE_FILTERS, activeDate, setActiveDate)}
-          </View>
-        ) : null}
-
-        {loadError ? (
-          <NetworkErrorState message={loadError} onRetry={load} />
-        ) : (
-          <>
-            <View style={styles.resultsBar}>
-              <Text style={styles.resultsText}>
-                {filteredEvents.length} resultados
+        renderItem={renderEvent}
+        showsVerticalScrollIndicator={false}
+        onEndReached={loadMore}
+        onEndReachedThreshold={0.5}
+        ListEmptyComponent={
+          hasResults ? (
+            <EmptyState
+              title="No encontramos eventos"
+              description="Ajusta los filtros o prueba con otras palabras clave."
+              actionLabel="Limpiar filtros"
+              onAction={clearFilters}
+            />
+          ) : null
+        }
+        ListFooterComponent={
+          loadingMore ? (
+            <ActivityIndicator
+              color={colors.primaryStrong}
+              style={styles.footerLoader}
+            />
+          ) : null
+        }
+        ListHeaderComponent={
+          // Elemento, no componente: pasar una funcion aqui remontaria la
+          // cabecera en cada render y el buscador perderia el foco al teclear.
+          <View>
+            <LinearGradient
+              colors={[colors.headerStart, colors.headerEnd]}
+              style={styles.hero}
+            >
+              <Text style={styles.heroTitle}>Busca eventos</Text>
+              <Text style={styles.heroSubtitle}>
+                Filtra por categoría, precio y fecha en Manta.
               </Text>
-            </View>
-
-            {filteredEvents.length === 0 ? (
-              <EmptyState
-                title="No encontramos eventos"
-                description="Ajusta los filtros o prueba con otras palabras clave."
-                actionLabel="Limpiar filtros"
-                onAction={clearFilters}
+              <TextInput
+                autoCapitalize="none"
+                autoCorrect={false}
+                onChangeText={setQuery}
+                placeholder="Nombre, ciudad o descripción"
+                placeholderTextColor={colors.secondaryText}
+                style={styles.input}
+                value={query}
               />
-            ) : (
-              filteredEvents.map((event) => (
-                <Pressable
-                  key={event.id}
-                  onPress={() =>
-                    router.push({
-                      pathname: "/event-detail",
-                      params: { id: event.id },
-                    })
-                  }
-                >
-                  <View style={styles.resultCard}>
-                    <Image
-                      source={{ uri: event.image }}
-                      style={styles.resultImage}
-                    />
-                    <View style={styles.resultInfo}>
-                      <Text style={styles.resultTitle}>{event.title}</Text>
-                      <Text style={styles.resultMeta}>
-                        {event.category} • {event.city}
-                      </Text>
-                      <Text style={styles.resultMeta}>
-                        {event.date} • {event.time}
-                      </Text>
-                      <Text style={styles.resultPrice}>
-                        {event.price === 0 ? "Gratis" : `$${event.price}`}
-                      </Text>
-                    </View>
-                  </View>
+            </LinearGradient>
+
+            {activeCategory ? (
+              <View style={styles.activeFilterRow}>
+                <Text style={styles.activeFilterText}>
+                  Filtro: {activeCategory}
+                </Text>
+                <Pressable onPress={() => setActiveCategory(null)}>
+                  <Text style={styles.clearChip}>✕ Quitar</Text>
                 </Pressable>
-              ))
+              </View>
+            ) : null}
+
+            <Pressable
+              style={styles.filtersToggle}
+              onPress={() => setFiltersOpen((open) => !open)}
+            >
+              <Text style={styles.filtersToggleText}>
+                {filtersOpen ? "Ocultar filtros ▲" : "Mostrar filtros ▼"}
+              </Text>
+            </Pressable>
+
+            {filtersOpen ? (
+              <View style={styles.filtersBox}>
+                <Text style={styles.sectionTitle}>Categorías</Text>
+                {renderChips(
+                  EVENT_CATEGORIES.filter((c) => c !== "Otro"),
+                  activeCategory,
+                  setActiveCategory,
+                )}
+
+                <Text style={styles.sectionTitle}>Precio</Text>
+                {renderChips(PRICE_FILTERS, activePrice, setActivePrice)}
+
+                <Text style={styles.sectionTitle}>Fecha</Text>
+                {renderChips(DATE_FILTERS, activeDate, setActiveDate)}
+              </View>
+            ) : null}
+
+            {loadError ? (
+              <NetworkErrorState message={loadError} onRetry={loadFirstPage} />
+            ) : (
+              <View style={styles.resultsBar}>
+                {/* El total lo da el servidor, no la longitud de lo cargado. */}
+                <Text style={styles.resultsText}>
+                  {total} {total === 1 ? "resultado" : "resultados"}
+                  {filteredEvents.length < total
+                    ? ` · mostrando ${filteredEvents.length}`
+                    : ""}
+                </Text>
+              </View>
             )}
-          </>
-        )}
-      </ScrollView>
+          </View>
+        }
+      />
     </SafeAreaView>
   );
 }
@@ -279,14 +353,14 @@ const getStyles = (colors: typeof import("@/constants/theme").AppThemeColors.lig
       borderWidth: 1,
       borderColor: colors.border,
     },
-    activeFilterText: { color: colors.primary, fontWeight: "700" },
-    clearChip: { color: colors.accent, fontWeight: "700" },
+    activeFilterText: { color: colors.heading, fontWeight: "700" },
+    clearChip: { color: colors.primaryStrong, fontWeight: "700" },
     filtersToggle: {
       marginHorizontal: 20,
       marginTop: 14,
       alignSelf: "flex-start",
     },
-    filtersToggleText: { color: colors.accent, fontWeight: "700", fontSize: 13 },
+    filtersToggleText: { color: colors.primaryStrong, fontWeight: "700", fontSize: 13 },
     filtersBox: {
       marginHorizontal: 20,
       marginTop: 8,
@@ -297,7 +371,7 @@ const getStyles = (colors: typeof import("@/constants/theme").AppThemeColors.lig
       borderColor: colors.border,
     },
     sectionTitle: {
-      color: colors.primary,
+      color: colors.heading,
       fontSize: 15,
       fontWeight: "700",
       marginBottom: 8,
@@ -319,11 +393,12 @@ const getStyles = (colors: typeof import("@/constants/theme").AppThemeColors.lig
       paddingVertical: 8,
     },
     chipSelected: {
-      backgroundColor: colors.accent,
-      borderColor: colors.accent,
+      backgroundColor: colors.primaryStrong,
+      borderColor: colors.primaryStrong,
     },
-    chipText: { color: colors.primary, fontSize: 13 },
+    chipText: { color: colors.heading, fontSize: 13 },
     chipTextSelected: { color: "#fff" },
+    footerLoader: { marginVertical: 20 },
     resultsBar: { marginHorizontal: 20, marginBottom: 12, marginTop: 16 },
     resultsText: { color: colors.secondaryText, fontSize: 13, fontWeight: "600" },
     resultCard: {
@@ -343,10 +418,10 @@ const getStyles = (colors: typeof import("@/constants/theme").AppThemeColors.lig
     },
     resultImage: { width: 82, height: 82, borderRadius: 14 },
     resultInfo: { flex: 1, marginLeft: 12, justifyContent: "center" },
-    resultTitle: { color: colors.primary, fontSize: 16, fontWeight: "800" },
+    resultTitle: { color: colors.heading, fontSize: 16, fontWeight: "800" },
     resultMeta: { color: colors.secondaryText, fontSize: 12, marginTop: 4 },
     resultPrice: {
-      color: colors.accent,
+      color: colors.accentText,
       fontSize: 14,
       fontWeight: "700",
       marginTop: 8,

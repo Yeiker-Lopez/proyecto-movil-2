@@ -10,7 +10,7 @@ import { getOrganizerTickets } from "@/src/services/tickets-service";
 import { useFocusEffect } from "expo-router";
 import React, { useCallback, useState } from "react";
 import {
-  ScrollView,
+  FlatList,
   StyleSheet,
   Text,
   View,
@@ -52,42 +52,50 @@ export function OrganizerStatsScreen() {
     }, [user]),
   );
 
+  const renderEvent = ({ item }: { item: EventItem }) => (
+    <View style={styles.eventRow}>
+      <Text style={styles.eventTitle}>{item.title}</Text>
+      <Text style={styles.eventMeta}>
+        Vendidas: {soldMap[item.id] ?? 0} • Disponibles: {item.available}
+      </Text>
+      <Text style={styles.eventMeta}>
+        Ingresos estimados: ${(soldMap[item.id] ?? 0) * (item.price ?? 0)}
+      </Text>
+    </View>
+  );
+
   return (
     <SafeAreaView style={styles.container} edges={["top"]}>
-      <ScrollView contentContainerStyle={styles.content}>
-        <StackBackHeader title="Estadísticas" />
-        <Text style={styles.subtitle}>Resumen de tus eventos y ventas.</Text>
+      <FlatList
+        contentContainerStyle={styles.content}
+        data={events}
+        initialNumToRender={10}
+        keyExtractor={(item) => item.id}
+        renderItem={renderEvent}
+        ListHeaderComponent={
+          <View>
+            <StackBackHeader title="Estadísticas" />
+            <Text style={styles.subtitle}>Resumen de tus eventos y ventas.</Text>
 
-        <View style={styles.statsRow}>
-          <View style={styles.statCard}>
-            <Text style={styles.statValue}>{stats.activeEvents}</Text>
-            <Text style={styles.statLabel}>Eventos activos</Text>
+            <View style={styles.statsRow}>
+              <View style={styles.statCard}>
+                <Text style={styles.statValue}>{stats.activeEvents}</Text>
+                <Text style={styles.statLabel}>Eventos activos</Text>
+              </View>
+              <View style={styles.statCard}>
+                <Text style={[styles.statValue, styles.statGreen]}>
+                  {stats.ticketsSold}
+                </Text>
+                <Text style={styles.statLabel}>Entradas vendidas</Text>
+              </View>
+              <View style={styles.statCard}>
+                <Text style={styles.statValue}>${stats.revenue}</Text>
+                <Text style={styles.statLabel}>Ingresos totales</Text>
+              </View>
+            </View>
           </View>
-          <View style={styles.statCard}>
-            <Text style={[styles.statValue, styles.statGreen]}>
-              {stats.ticketsSold}
-            </Text>
-            <Text style={styles.statLabel}>Entradas vendidas</Text>
-          </View>
-          <View style={styles.statCard}>
-            <Text style={styles.statValue}>${stats.revenue}</Text>
-            <Text style={styles.statLabel}>Ingresos totales</Text>
-          </View>
-        </View>
-
-        {events.map((event) => (
-          <View key={event.id} style={styles.eventRow}>
-            <Text style={styles.eventTitle}>{event.title}</Text>
-            <Text style={styles.eventMeta}>
-              Vendidas: {soldMap[event.id] ?? 0} • Disponibles: {event.available}
-            </Text>
-            <Text style={styles.eventMeta}>
-              Ingresos estimados: $
-              {(soldMap[event.id] ?? 0) * (event.price ?? 0)}
-            </Text>
-          </View>
-        ))}
-      </ScrollView>
+        }
+      />
     </SafeAreaView>
   );
 }
@@ -108,7 +116,7 @@ const getStyles = (
       borderWidth: 1,
       borderColor: colors.border,
     },
-    statValue: { color: colors.accent, fontSize: 20, fontWeight: "800" },
+    statValue: { color: colors.accentText, fontSize: 20, fontWeight: "800" },
     statGreen: { color: colors.success },
     statLabel: { color: colors.secondaryText, fontSize: 12, marginTop: 4 },
     eventRow: {
@@ -119,6 +127,6 @@ const getStyles = (
       borderWidth: 1,
       borderColor: colors.border,
     },
-    eventTitle: { color: colors.primary, fontWeight: "700" },
+    eventTitle: { color: colors.heading, fontWeight: "700" },
     eventMeta: { color: colors.secondaryText, fontSize: 12, marginTop: 6 },
   });

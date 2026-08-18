@@ -1,10 +1,10 @@
 import { useFocusEffect, useRouter } from "expo-router";
-import React, { useCallback, useMemo, useState } from "react";
+import React, { useCallback, useState } from "react";
 import {
+  FlatList,
   Image,
   Pressable,
   RefreshControl,
-  ScrollView,
   StyleSheet,
   Text,
   View,
@@ -15,8 +15,7 @@ import { EmptyState } from "@/components/empty-state";
 import { StackBackHeader } from "@/components/stack-back-header";
 import { useAppColors } from "@/src/context/theme-context";
 import { useAuth } from "@/src/context/auth-context";
-import { getEvents } from "@/src/services/events-service";
-import { getFavoriteIds } from "@/src/services/favorites-service";
+import { getFavoriteEvents } from "@/src/services/favorites-service";
 import type { EventItem } from "@/src/types";
 
 export function FavoritesScreen() {
@@ -24,22 +23,20 @@ export function FavoritesScreen() {
   const styles = getStyles(colors);
   const router = useRouter();
   const { user } = useAuth();
-  const [events, setEvents] = useState<EventItem[]>([]);
-  const [favoriteIds, setFavoriteIds] = useState<string[]>([]);
+  const [favorites, setFavorites] = useState<EventItem[]>([]);
   const [refreshing, setRefreshing] = useState(false);
 
   const load = useCallback(async () => {
     if (!user) {
-      setEvents([]);
-      setFavoriteIds([]);
+      setFavorites([]);
       return;
     }
-    const [allEvents, ids] = await Promise.all([
-      getEvents(),
-      getFavoriteIds(),
-    ]);
-    setEvents(allEvents);
-    setFavoriteIds(ids);
+
+    try {
+      setFavorites(await getFavoriteEvents());
+    } catch {
+      setFavorites([]);
+    }
   }, [user]);
 
   useFocusEffect(
@@ -48,57 +45,53 @@ export function FavoritesScreen() {
     }, [load]),
   );
 
-  const favorites = useMemo(
-    () => events.filter((event) => favoriteIds.includes(event.id)),
-    [events, favoriteIds],
-  );
-
   const onRefresh = async () => {
     setRefreshing(true);
     await load();
     setRefreshing(false);
   };
 
+  const renderFavorite = ({ item }: { item: EventItem }) => (
+    <Pressable
+      style={styles.card}
+      onPress={() =>
+        router.push({ pathname: "/event-detail", params: { id: item.id } })
+      }
+    >
+      <Image source={{ uri: item.image }} style={styles.image} />
+      <View style={styles.info}>
+        <Text style={styles.title}>{item.title}</Text>
+        <Text style={styles.meta}>
+          {item.date} • {item.city}
+        </Text>
+        <Text style={styles.price}>
+          {item.price === 0 ? "Gratis" : `$${item.price}`}
+        </Text>
+      </View>
+    </Pressable>
+  );
+
   return (
     <SafeAreaView style={styles.container} edges={["top"]}>
-      <ScrollView
+      <FlatList
         contentContainerStyle={styles.content}
+        data={favorites}
+        initialNumToRender={8}
+        keyExtractor={(item) => item.id}
         refreshControl={
           <RefreshControl refreshing={refreshing} onRefresh={onRefresh} />
         }
-      >
-        <StackBackHeader title="Mis favoritos" />
-
-        {favorites.length === 0 ? (
+        renderItem={renderFavorite}
+        ListHeaderComponent={<StackBackHeader title="Mis favoritos" />}
+        ListEmptyComponent={
           <EmptyState
             title="Sin favoritos aún"
             description="Marca eventos con el corazón para encontrarlos rápido aquí."
             actionLabel="Explorar eventos"
             onAction={() => router.replace("/(tabs)")}
           />
-        ) : (
-          favorites.map((event) => (
-            <Pressable
-              key={event.id}
-              style={styles.card}
-              onPress={() =>
-                router.push({ pathname: "/event-detail", params: { id: event.id } })
-              }
-            >
-              <Image source={{ uri: event.image }} style={styles.image} />
-              <View style={styles.info}>
-                <Text style={styles.title}>{event.title}</Text>
-                <Text style={styles.meta}>
-                  {event.date} • {event.city}
-                </Text>
-                <Text style={styles.price}>
-                  {event.price === 0 ? "Gratis" : `$${event.price}`}
-                </Text>
-              </View>
-            </Pressable>
-          ))
-        )}
-      </ScrollView>
+        }
+      />
     </SafeAreaView>
   );
 }
@@ -120,7 +113,7 @@ const getStyles = (
     },
     image: { width: 78, height: 78, borderRadius: 12 },
     info: { flex: 1, marginLeft: 12 },
-    title: { color: colors.primary, fontWeight: "800" },
+    title: { color: colors.heading, fontWeight: "800" },
     meta: { color: colors.secondaryText, fontSize: 12, marginTop: 4 },
-    price: { color: colors.accent, fontWeight: "800", marginTop: 8 },
+    price: { color: colors.accentText, fontWeight: "800", marginTop: 8 },
   });

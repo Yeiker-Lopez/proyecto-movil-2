@@ -1,6 +1,7 @@
 import { useFocusEffect, useRouter } from "expo-router";
 import React, { useCallback, useMemo, useState } from "react";
 import {
+  FlatList,
   Image,
   Pressable,
   ScrollView,
@@ -12,6 +13,7 @@ import {
 import { SafeAreaView } from "react-native-safe-area-context";
 
 import { OrganizerHeroHeader } from "@/components/organizer-hero-header";
+import { OrganizerStatusBanner } from "@/components/organizer-status-banner";
 import { useAppColors } from "@/src/context/theme-context";
 import { useAuth } from "@/src/context/auth-context";
 import { getEventsByOrganizer } from "@/src/services/events-service";
@@ -62,125 +64,148 @@ export function OrganizerHomeScreen() {
     });
   }, [activeCategory, events, query]);
 
+  const renderEvent = ({ item }: { item: EventItem }) => (
+    <View style={styles.listRow}>
+      <Pressable
+        style={styles.listItem}
+        onPress={() =>
+          router.push({
+            pathname: "/organizer/attendees",
+            params: { id: item.id, title: item.title },
+          })
+        }
+      >
+        <Image source={{ uri: item.image }} style={styles.listImage} />
+        <View style={styles.listInfo}>
+          <Text style={styles.listTitle}>{item.title}</Text>
+          <Text style={styles.listMeta}>
+            {item.category} • {item.city}
+          </Text>
+          <Text style={styles.listMeta}>
+            {soldMap[item.id] ?? 0}/{item.capacity} vendidos
+          </Text>
+          <Text style={styles.listPrice}>
+            {item.price === 0 ? "Gratis" : `$${item.price}`}
+          </Text>
+        </View>
+      </Pressable>
+    </View>
+  );
+
   return (
     <SafeAreaView style={styles.container} edges={["top"]}>
-      <ScrollView
+      <FlatList
         contentContainerStyle={styles.content}
+        data={filteredEvents}
+        initialNumToRender={8}
+        keyExtractor={(item) => item.id}
+        renderItem={renderEvent}
         showsVerticalScrollIndicator={false}
-      >
-        <OrganizerHeroHeader
-          greeting={`Hola, ${user?.name ?? "Organizador"} 👋`}
-          title="Tus eventos en Manta"
-          description="Publica, gestiona y da seguimiento a tus eventos locales."
-        >
-          <TextInput
-            autoCapitalize="none"
-            autoCorrect={false}
-            onChangeText={setQuery}
-            placeholder="Busca entre tus eventos"
-            placeholderTextColor={colors.secondaryText}
-            style={styles.searchInput}
-            value={query}
-          />
-        </OrganizerHeroHeader>
-
-        <View style={styles.section}>
-          <View style={styles.sectionHeader}>
-            <Text style={styles.sectionTitle}>Eventos activos 🔥</Text>
-            <Text style={styles.sectionHint}>{filteredEvents.length} total</Text>
-          </View>
-
-          <ScrollView horizontal showsHorizontalScrollIndicator={false}>
-            {filteredEvents.slice(0, 5).map((event) => (
-              <Pressable
-                key={event.id}
-                onPress={() =>
-                  router.push({
-                    pathname: "/organizer/edit-event",
-                    params: { id: event.id },
-                  })
-                }
-              >
-                <View style={styles.card}>
-                  <Image source={{ uri: event.image }} style={styles.cardImage} />
-                  <View style={styles.cardContent}>
-                    <Text style={styles.cardTitle} numberOfLines={2}>
-                      {event.title}
-                    </Text>
-                    <Text style={styles.cardMeta}>
-                      {event.date} • {soldMap[event.id] ?? 0} vendidos
-                    </Text>
-                    <Text style={styles.priceText}>
-                      {event.price === 0 ? "Gratis" : `$${event.price}`}
-                    </Text>
-                  </View>
-                </View>
-              </Pressable>
-            ))}
-          </ScrollView>
-        </View>
-
-        <View style={styles.section}>
-          <View style={styles.sectionHeader}>
-            <Text style={styles.sectionTitle}>Categorías ✦</Text>
-            <Text style={styles.sectionHint}>Filtra por interés</Text>
-          </View>
-          <View style={styles.chipsRow}>
-            {categories.map((category) => {
-              const selected = activeCategory === category;
-              return (
-                <Pressable
-                  key={category}
-                  onPress={() => setActiveCategory(selected ? null : category)}
-                  style={[styles.chip, selected && styles.chipSelected]}
-                >
-                  <Text
-                    style={[styles.chipText, selected && styles.chipTextSelected]}
-                  >
-                    {category}
-                  </Text>
-                </Pressable>
-              );
-            })}
-          </View>
-        </View>
-
-        <View style={styles.section}>
-          <View style={styles.sectionHeader}>
-            <Text style={styles.sectionTitle}>Mis publicaciones</Text>
-            <Text style={styles.sectionHint}>
-              {filteredEvents.length} resultados
-            </Text>
-          </View>
-
-          {filteredEvents.map((event) => (
-            <Pressable
-              key={event.id}
-              style={styles.listItem}
-              onPress={() =>
-                router.push({
-                  pathname: "/organizer/attendees",
-                  params: { id: event.id, title: event.title },
-                })
-              }
+        ListHeaderComponent={
+          // Elemento, no componente: si no, el buscador de la cabecera pierde
+          // el foco al teclear porque se remonta en cada render.
+          <View>
+            <OrganizerHeroHeader
+              greeting={`Hola, ${user?.name ?? "Organizador"} 👋`}
+              title="Tus eventos en Manta"
+              description="Publica, gestiona y da seguimiento a tus eventos locales."
             >
-              <Image source={{ uri: event.image }} style={styles.listImage} />
-              <View style={styles.listInfo}>
-                <Text style={styles.listTitle}>{event.title}</Text>
-                <Text style={styles.listMeta}>
-                  {event.category} • {event.city}
-                </Text>
-                <Text style={styles.listMeta}>
-                  {soldMap[event.id] ?? 0}/{event.capacity} vendidos
-                </Text>
-                <Text style={styles.listPrice}>
-                  {event.price === 0 ? "Gratis" : `$${event.price}`}
+              <TextInput
+                autoCapitalize="none"
+                autoCorrect={false}
+                onChangeText={setQuery}
+                placeholder="Busca entre tus eventos"
+                placeholderTextColor={colors.secondaryText}
+                style={styles.searchInput}
+                value={query}
+              />
+            </OrganizerHeroHeader>
+
+            <OrganizerStatusBanner />
+
+            <View style={styles.section}>
+              <View style={styles.sectionHeader}>
+                <Text style={styles.sectionTitle}>Eventos activos 🔥</Text>
+                <Text style={styles.sectionHint}>
+                  {filteredEvents.length} total
                 </Text>
               </View>
-            </Pressable>
-          ))}
-        </View>
-      </ScrollView>
+
+              {/* Carrusel horizontal: no compite con la lista vertical. */}
+              <ScrollView horizontal showsHorizontalScrollIndicator={false}>
+                {filteredEvents.slice(0, 5).map((event) => (
+                  <Pressable
+                    key={event.id}
+                    onPress={() =>
+                      router.push({
+                        pathname: "/organizer/edit-event",
+                        params: { id: event.id },
+                      })
+                    }
+                  >
+                    <View style={styles.card}>
+                      <Image
+                        source={{ uri: event.image }}
+                        style={styles.cardImage}
+                      />
+                      <View style={styles.cardContent}>
+                        <Text style={styles.cardTitle} numberOfLines={2}>
+                          {event.title}
+                        </Text>
+                        <Text style={styles.cardMeta}>
+                          {event.date} • {soldMap[event.id] ?? 0} vendidos
+                        </Text>
+                        <Text style={styles.priceText}>
+                          {event.price === 0 ? "Gratis" : `$${event.price}`}
+                        </Text>
+                      </View>
+                    </View>
+                  </Pressable>
+                ))}
+              </ScrollView>
+            </View>
+
+            <View style={styles.section}>
+              <View style={styles.sectionHeader}>
+                <Text style={styles.sectionTitle}>Categorías ✦</Text>
+                <Text style={styles.sectionHint}>Filtra por interés</Text>
+              </View>
+              <View style={styles.chipsRow}>
+                {categories.map((category) => {
+                  const selected = activeCategory === category;
+                  return (
+                    <Pressable
+                      key={category}
+                      onPress={() =>
+                        setActiveCategory(selected ? null : category)
+                      }
+                      style={[styles.chip, selected && styles.chipSelected]}
+                    >
+                      <Text
+                        style={[
+                          styles.chipText,
+                          selected && styles.chipTextSelected,
+                        ]}
+                      >
+                        {category}
+                      </Text>
+                    </Pressable>
+                  );
+                })}
+              </View>
+            </View>
+
+            <View style={styles.listHeaderSection}>
+              <View style={styles.sectionHeader}>
+                <Text style={styles.sectionTitle}>Mis publicaciones</Text>
+                <Text style={styles.sectionHint}>
+                  {filteredEvents.length} resultados
+                </Text>
+              </View>
+            </View>
+          </View>
+        }
+      />
     </SafeAreaView>
   );
 }
@@ -205,6 +230,16 @@ const getStyles = (
       paddingTop: 20,
       paddingBottom: 4,
     },
+    // Cabecera de la lista virtualizada: sin `paddingBottom`, porque las filas
+    // van justo despues y `sectionHeader` ya aporta su propio margen.
+    listHeaderSection: {
+      paddingHorizontal: 20,
+      paddingTop: 20,
+    },
+    // El margen lateral que antes daba `section` a las filas.
+    listRow: {
+      paddingHorizontal: 20,
+    },
     sectionHeader: {
       alignItems: "center",
       flexDirection: "row",
@@ -212,7 +247,7 @@ const getStyles = (
       marginBottom: 12,
     },
     sectionTitle: {
-      color: colors.primary,
+      color: colors.heading,
       fontSize: 18,
       fontWeight: "700",
     },
@@ -235,7 +270,7 @@ const getStyles = (
     cardImage: { height: 120, width: "100%" },
     cardContent: { padding: 12 },
     cardTitle: {
-      color: colors.primary,
+      color: colors.heading,
       fontSize: 15,
       fontWeight: "700",
       marginBottom: 4,
@@ -246,7 +281,7 @@ const getStyles = (
       marginBottom: 8,
     },
     priceText: {
-      color: colors.accent,
+      color: colors.accentText,
       fontSize: 13,
       fontWeight: "700",
     },
@@ -265,10 +300,10 @@ const getStyles = (
       paddingVertical: 8,
     },
     chipSelected: {
-      backgroundColor: colors.accent,
-      borderColor: colors.accent,
+      backgroundColor: colors.primaryStrong,
+      borderColor: colors.primaryStrong,
     },
-    chipText: { color: colors.primary, fontSize: 13 },
+    chipText: { color: colors.heading, fontSize: 13 },
     chipTextSelected: { color: "#fff" },
     listItem: {
       alignItems: "center",
@@ -282,7 +317,7 @@ const getStyles = (
     listImage: { borderRadius: 12, height: 78, width: 78 },
     listInfo: { flex: 1, marginLeft: 12 },
     listTitle: {
-      color: colors.primary,
+      color: colors.heading,
       fontSize: 15,
       fontWeight: "700",
       marginBottom: 2,
@@ -293,7 +328,7 @@ const getStyles = (
       marginBottom: 2,
     },
     listPrice: {
-      color: colors.accent,
+      color: colors.accentText,
       fontSize: 13,
       fontWeight: "700",
       marginTop: 4,

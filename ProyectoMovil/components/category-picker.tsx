@@ -81,7 +81,7 @@ const getStyles = (
 ) =>
   StyleSheet.create({
     label: {
-      color: colors.primary,
+      color: colors.heading,
       fontSize: 14,
       fontWeight: "700",
       marginBottom: 6,
@@ -95,7 +95,7 @@ const getStyles = (
       padding: hasError ? 8 : 0,
       borderWidth: hasError ? 1 : 0,
       borderColor: hasError ? colors.danger : "transparent",
-      backgroundColor: hasError ? "#fdece8" : "transparent",
+      backgroundColor: hasError ? colors.dangerSoft : "transparent",
     },
     chipsRowError: {},
     chip: {
@@ -108,8 +108,8 @@ const getStyles = (
       marginBottom: 8,
       backgroundColor: colors.surface,
     },
-    chipSelected: { backgroundColor: colors.accent, borderColor: colors.accent },
-    chipText: { color: colors.primary, fontSize: 13 },
+    chipSelected: { backgroundColor: colors.primaryStrong, borderColor: colors.primaryStrong },
+    chipText: { color: colors.heading, fontSize: 13 },
     chipTextSelected: { color: "#fff" },
     customInput: {
       backgroundColor: colors.surface,

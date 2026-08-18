@@ -12,6 +12,7 @@ import {
   apiGet,
   apiPost,
   apiPut,
+  apiUpload,
   ApiError,
   getValidationMessage,
   setAuthToken,
@@ -22,13 +23,43 @@ import {
 } from "@/src/services/api-mappers";
 import { loadJSON, StorageKeys } from "@/src/services/storage-service";
 
-export type UserRole = "cliente" | "organizador";
+// Se reexporta desde `src/types` en vez de redeclararse: habia dos definiciones
+// del mismo tipo y al anadir el rol `admin` en una, la otra dejaba de encajar.
+import type {
+  OrganizerStatus,
+  RegistrationProfile,
+  UserRole,
+} from "@/src/types";
+
+export type { UserRole };
 
 export interface AuthUser {
   id: string;
   name: string;
   email: string;
   role: UserRole;
+  /** Lo decide la API: tener el rol no basta, hay que estar aprobado. */
+  canPublish: boolean;
+  organizerStatus: OrganizerStatus;
+  rejectionReason: string | null;
+  venueName: string | null;
+}
+
+/** Datos del formulario de registro, comunes y propios del organizador. */
+export interface RegistrationPayload {
+  profile: RegistrationProfile;
+  name: string;
+  email: string;
+  password: string;
+  confirmPassword: string;
+  cedula: string;
+  celular: string;
+  acceptedTerms: boolean;
+  /** Solo organizador. */
+  venueName?: string;
+  eventTypes?: string;
+  /** URIs locales de las fotos del local. */
+  venuePhotos?: string[];
 }
 
 interface AuthContextValue {
@@ -40,11 +71,8 @@ interface AuthContextValue {
     password: string,
   ) => Promise<{ success: boolean; error?: string; isNetworkError?: boolean }>;
   register: (
-    name: string,
-    email: string,
-    password: string,
-    confirmPassword: string,
-  ) => Promise<{ success: boolean; error?: string }>;
+    payload: RegistrationPayload,
+  ) => Promise<{ success: boolean; error?: string; pendingReview?: boolean }>;
   updateProfile: (
     name: string,
     email: string,
@@ -66,6 +94,38 @@ interface MeResponse {
   data: {
     user: ApiUser;
   };
+}
+
+/**
+ * Arma el `multipart/form-data` del registro de organizador.
+ *
+ * Las fotos del local van como archivos, asi que no vale un JSON. React Native
+ * espera `{ uri, name, type }` en lugar de un `File` del navegador.
+ */
+function buildRegistrationForm(payload: RegistrationPayload): FormData {
+  const form = new FormData();
+
+  form.append("perfil", payload.profile);
+  form.append("nombre", payload.name.trim());
+  form.append("email", payload.email.trim().toLowerCase());
+  form.append("password", payload.password);
+  form.append("password_confirmation", payload.confirmPassword);
+  form.append("cedula", payload.cedula.trim());
+  form.append("celular", payload.celular.trim());
+  form.append("acepta_terminos", payload.acceptedTerms ? "1" : "0");
+  form.append("nombre_local", payload.venueName?.trim() ?? "");
+  form.append("tipo_eventos", payload.eventTypes?.trim() ?? "");
+
+  (payload.venuePhotos ?? []).forEach((uri, indice) => {
+    const extension = uri.split(".").pop()?.toLowerCase() ?? "jpg";
+    form.append("fotos_local[]", {
+      uri,
+      name: `local-${indice + 1}.${extension}`,
+      type: extension === "png" ? "image/png" : "image/jpeg",
+    } as unknown as Blob);
+  });
+
+  return form;
 }
 
 async function persistSession(user: AuthUser, token: string) {
@@ -141,54 +201,41 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
     }
   }, []);
 
-  const register = useCallback(
-    async (
-      name: string,
-      email: string,
-      password: string,
-      confirmPassword: string,
-    ) => {
-      try {
-        const trimmedName = name.trim();
-        const normalizedEmail = email.trim().toLowerCase();
-        const trimmedPassword = password.trim();
+  const register = useCallback(async (payload: RegistrationPayload) => {
+    // La validacion de forma la hace `validateRegistrationForm` en la pantalla;
+    // aqui solo se arma la peticion. La API vuelve a validarlo todo.
+    const esOrganizador = payload.profile === "organizador";
+    let response;
 
-        if (!trimmedName) {
-          return { success: false, error: "Ingresa tu nombre completo." };
-        }
-        if (!normalizedEmail.includes("@")) {
-          return { success: false, error: "Ingresa un correo válido." };
-        }
-        if (trimmedPassword.length < 6) {
-          return {
-            success: false,
-            error: "La contraseña debe tener al menos 6 caracteres.",
-          };
-        }
-        if (trimmedPassword !== confirmPassword.trim()) {
-          return { success: false, error: "Las contraseñas no coinciden." };
-        }
+    try {
+      response = esOrganizador
+        ? await apiUpload<LoginResponse>("/register", buildRegistrationForm(payload))
+        : await apiPost<LoginResponse>("/register", {
+            perfil: payload.profile,
+            nombre: payload.name.trim(),
+            email: payload.email.trim().toLowerCase(),
+            password: payload.password,
+            password_confirmation: payload.confirmPassword,
+            cedula: payload.cedula.trim(),
+            celular: payload.celular.trim(),
+            acepta_terminos: payload.acceptedTerms,
+          });
+    } catch (error) {
+      return {
+        success: false,
+        error: getValidationMessage(error, "No se pudo crear la cuenta."),
+      };
+    }
 
-        const response = await apiPost<LoginResponse>("/register", {
-          nombre: trimmedName,
-          email: normalizedEmail,
-          password: trimmedPassword,
-          password_confirmation: confirmPassword.trim(),
-        });
+    const sessionUser = mapApiUserToAuthUser(response.data.user);
+    await persistSession(sessionUser, response.data.token);
+    setUser(sessionUser);
 
-        const sessionUser = mapApiUserToAuthUser(response.data.user);
-        await persistSession(sessionUser, response.data.token);
-        setUser(sessionUser);
-        return { success: true };
-      } catch (error) {
-        return {
-          success: false,
-          error: getValidationMessage(error, "No se pudo crear la cuenta."),
-        };
-      }
-    },
-    [],
-  );
+    return {
+      success: true,
+      pendingReview: sessionUser.organizerStatus === "pendiente",
+    };
+  }, []);
 
   const updateProfile = useCallback(
     async (name: string, email: string) => {

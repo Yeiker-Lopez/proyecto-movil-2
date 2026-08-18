@@ -32,7 +32,7 @@ const getStyles = (
     container: {
       flexDirection: "row",
       alignItems: "flex-start",
-      backgroundColor: mode === "dark" ? "rgba(224,122,96,0.14)" : "#fdece8",
+      backgroundColor: colors.dangerSoft,
       borderColor: colors.danger,
       borderWidth: 1,
       borderRadius: 10,

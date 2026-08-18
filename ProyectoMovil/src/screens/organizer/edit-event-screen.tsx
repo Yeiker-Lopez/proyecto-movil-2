@@ -383,14 +383,14 @@ const getStyles = (
     container: { flex: 1, backgroundColor: colors.background },
     content: { paddingHorizontal: 20, paddingBottom: 32 },
     title: {
-      color: colors.primary,
+      color: colors.heading,
       fontSize: 22,
       fontWeight: "800",
       marginBottom: 12,
       padding: 20,
     },
     summaryBox: {
-      backgroundColor: mode === "dark" ? "rgba(224,122,96,0.14)" : "#fdece8",
+      backgroundColor: colors.dangerSoft,
       borderColor: colors.danger,
       borderWidth: 1,
       borderRadius: 14,
@@ -398,7 +398,7 @@ const getStyles = (
       marginBottom: 14,
     },
     summaryTitle: { color: colors.danger, fontWeight: "800", fontSize: 14 },
-    summaryText: { color: colors.primary, fontSize: 12, marginTop: 4, lineHeight: 18 },
+    summaryText: { color: colors.heading, fontSize: 12, marginTop: 4, lineHeight: 18 },
     imageBox: {
       borderRadius: 16,
       overflow: "hidden",
@@ -407,9 +407,9 @@ const getStyles = (
       borderColor: colors.border,
     },
     previewImage: { width: "100%", height: 160 },
-    label: { color: colors.primary, fontWeight: "700", marginBottom: 6 },
+    label: { color: colors.heading, fontWeight: "700", marginBottom: 6 },
     sectionLabel: {
-      color: colors.primary,
+      color: colors.heading,
       fontSize: 15,
       fontWeight: "800",
       marginBottom: 10,
@@ -426,7 +426,7 @@ const getStyles = (
     },
     inputError: {
       borderColor: colors.danger,
-      backgroundColor: mode === "dark" ? "rgba(224,122,96,0.08)" : "#fff8f6",
+      backgroundColor: colors.dangerSoft,
     },
     textArea: { minHeight: 120, textAlignVertical: "top" },
     dateSection: {

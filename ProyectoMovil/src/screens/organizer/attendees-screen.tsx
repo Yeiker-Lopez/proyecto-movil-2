@@ -4,7 +4,7 @@ import { getMyTickets, getTicketsForEvent } from "@/src/services/tickets-service
 import { useFocusEffect, useLocalSearchParams } from "expo-router";
 import React, { useCallback, useState } from "react";
 import {
-  ScrollView,
+  FlatList,
   StyleSheet,
   Text,
   TextInput,
@@ -54,47 +54,58 @@ export function AttendeesScreen() {
     `${attendee.name} ${attendee.zone}`.toLowerCase().includes(query.toLowerCase()),
   );
 
+  const renderAttendee = ({ item }: { item: AttendeeRow }) => (
+    <View style={styles.row}>
+      <View style={styles.avatar}>
+        <Text style={styles.avatarText}>
+          {item.name.slice(0, 2).toUpperCase()}
+        </Text>
+      </View>
+      <View style={styles.rowInfo}>
+        <Text style={styles.name}>{item.name}</Text>
+        <Text style={styles.meta}>
+          {item.email} • {item.zone}
+        </Text>
+      </View>
+      <View
+        style={[
+          styles.badge,
+          item.scanned ? styles.badgeScanned : styles.badgeConfirmed,
+        ]}
+      >
+        <Text style={styles.badgeText}>
+          {item.scanned ? "Escaneado" : "Confirmado"}
+        </Text>
+      </View>
+    </View>
+  );
+
   return (
     <SafeAreaView style={styles.container} edges={["top"]}>
-      <ScrollView contentContainerStyle={styles.content}>
-        <StackBackHeader title="Asistentes" />
-        <Text style={styles.eventTitle}>{eventTitle}</Text>
-        <Text style={styles.counter}>{filtered.length} registrados</Text>
+      <FlatList
+        contentContainerStyle={styles.content}
+        data={filtered}
+        initialNumToRender={12}
+        keyExtractor={(item) => item.id}
+        renderItem={renderAttendee}
+        ListHeaderComponent={
+          // Elemento, no componente: si no, el buscador pierde el foco al
+          // teclear porque la cabecera se remonta en cada render.
+          <View>
+            <StackBackHeader title="Asistentes" />
+            <Text style={styles.eventTitle}>{eventTitle}</Text>
+            <Text style={styles.counter}>{filtered.length} registrados</Text>
 
-        <TextInput
-          style={styles.search}
-          value={query}
-          onChangeText={setQuery}
-          placeholder="Buscar asistente..."
-          placeholderTextColor={colors.secondaryText}
-        />
-
-        {filtered.map((attendee) => (
-          <View key={attendee.id} style={styles.row}>
-            <View style={styles.avatar}>
-              <Text style={styles.avatarText}>
-                {attendee.name.slice(0, 2).toUpperCase()}
-              </Text>
-            </View>
-            <View style={{ flex: 1 }}>
-              <Text style={styles.name}>{attendee.name}</Text>
-              <Text style={styles.meta}>
-                {attendee.email} • {attendee.zone}
-              </Text>
-            </View>
-            <View
-              style={[
-                styles.badge,
-                attendee.scanned ? styles.badgeScanned : styles.badgeConfirmed,
-              ]}
-            >
-              <Text style={styles.badgeText}>
-                {attendee.scanned ? "Escaneado" : "Confirmado"}
-              </Text>
-            </View>
+            <TextInput
+              style={styles.search}
+              value={query}
+              onChangeText={setQuery}
+              placeholder="Buscar asistente..."
+              placeholderTextColor={colors.secondaryText}
+            />
           </View>
-        ))}
-      </ScrollView>
+        }
+      />
     </SafeAreaView>
   );
 }
@@ -127,6 +138,7 @@ const getStyles = (
       borderWidth: 1,
       borderColor: colors.border,
     },
+    rowInfo: { flex: 1 },
     avatar: {
       width: 42,
       height: 42,
@@ -137,7 +149,7 @@ const getStyles = (
       marginRight: 12,
     },
     avatarText: { color: "#fff", fontWeight: "800" },
-    name: { color: colors.primary, fontWeight: "700" },
+    name: { color: colors.heading, fontWeight: "700" },
     meta: { color: colors.secondaryText, fontSize: 12, marginTop: 4 },
     badge: {
       borderRadius: 999,

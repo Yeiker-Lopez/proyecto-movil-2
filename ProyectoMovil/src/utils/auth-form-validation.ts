@@ -11,8 +11,27 @@ export type RegisterFormErrors = {
   email?: string;
   password?: string;
   confirmPassword?: string;
+  cedula?: string;
+  celular?: string;
+  acceptedTerms?: string;
+  venueName?: string;
+  eventTypes?: string;
+  venuePhotos?: string;
   form?: string;
 };
+
+/**
+ * Cedula ecuatoriana: 10 digitos, o 13 si es RUC.
+ * Celular: 09XXXXXXXX, con el cero inicial opcional.
+ *
+ * Ambos patrones son los mismos que aplica `RegisterRequest` en la API. El
+ * cliente valida para responder al instante, nunca con reglas mas estrictas.
+ */
+const CEDULA_REGEX = /^\d{10}(\d{3})?$/;
+const CELULAR_REGEX = /^0?9\d{8}$/;
+
+/** La contraseña minima la fija la API en 8 caracteres. */
+export const MIN_PASSWORD_LENGTH = 8;
 
 export type ProfileFormErrors = {
   name?: string;
@@ -40,24 +59,38 @@ export function validateLoginForm(email: string, password: string): LoginFormErr
   return errors;
 }
 
+/** Datos que valida el formulario de registro, en cualquiera de sus dos formas. */
+export interface RegisterFormValues {
+  profile: "cliente" | "organizador";
+  name: string;
+  email: string;
+  password: string;
+  confirmPassword: string;
+  cedula: string;
+  celular: string;
+  acceptedTerms: boolean;
+  venueName: string;
+  eventTypes: string;
+  venuePhotos: string[];
+}
+
 export function validateRegisterForm(
-  name: string,
-  email: string,
-  password: string,
-  confirmPassword: string,
+  values: RegisterFormValues,
 ): RegisterFormErrors {
   const errors: RegisterFormErrors = {};
-  const trimmedName = name.trim();
-  const trimmedEmail = email.trim().toLowerCase();
-  const trimmedPassword = password.trim();
-  const trimmedConfirm = confirmPassword.trim();
+  const trimmedName = values.name.trim();
+  const trimmedEmail = values.email.trim().toLowerCase();
+  const trimmedPassword = values.password.trim();
+  const trimmedConfirm = values.confirmPassword.trim();
+  const trimmedCedula = values.cedula.trim();
+  const trimmedCelular = values.celular.trim().replace(/\s/g, "");
 
   if (!trimmedName) {
-    errors.name = "Ingresa tu nombre completo.";
+    errors.name = "Ingresa tus nombres y apellidos.";
   } else if (trimmedName.length < 2) {
     errors.name = "El nombre debe tener al menos 2 caracteres.";
-  } else if (trimmedName.length > 80) {
-    errors.name = "El nombre no puede superar 80 caracteres.";
+  } else if (trimmedName.length > 200) {
+    errors.name = "El nombre no puede superar 200 caracteres.";
   }
 
   if (!trimmedEmail) {
@@ -68,14 +101,45 @@ export function validateRegisterForm(
 
   if (!trimmedPassword) {
     errors.password = "Crea una contraseña para tu cuenta.";
-  } else if (trimmedPassword.length < 6) {
-    errors.password = "La contraseña debe tener al menos 6 caracteres.";
+  } else if (trimmedPassword.length < MIN_PASSWORD_LENGTH) {
+    errors.password = `La contraseña debe tener al menos ${MIN_PASSWORD_LENGTH} caracteres.`;
   }
 
   if (!trimmedConfirm) {
     errors.confirmPassword = "Confirma tu contraseña.";
   } else if (trimmedPassword !== trimmedConfirm) {
     errors.confirmPassword = "Las contraseñas no coinciden.";
+  }
+
+  if (!trimmedCedula) {
+    errors.cedula = "Ingresa tu número de cédula.";
+  } else if (!CEDULA_REGEX.test(trimmedCedula)) {
+    errors.cedula = "La cédula debe tener 10 dígitos (13 si es RUC).";
+  }
+
+  if (!trimmedCelular) {
+    errors.celular = "Ingresa tu número de celular.";
+  } else if (!CELULAR_REGEX.test(trimmedCelular)) {
+    errors.celular = "El celular debe tener el formato 09XXXXXXXX.";
+  }
+
+  if (!values.acceptedTerms) {
+    errors.acceptedTerms = "Debes aceptar los términos y condiciones.";
+  }
+
+  if (values.profile === "organizador") {
+    if (!values.venueName.trim()) {
+      errors.venueName = "Ingresa el nombre de tu local o empresa.";
+    }
+    if (!values.eventTypes.trim()) {
+      errors.eventTypes = "Indica qué tipo de eventos organizas.";
+    }
+    if (values.venuePhotos.length === 0) {
+      errors.venuePhotos =
+        "Sube al menos una fotografía del local o sitio del evento.";
+    } else if (values.venuePhotos.length > 5) {
+      errors.venuePhotos = "Puedes subir un máximo de 5 fotografías.";
+    }
   }
 
   return errors;

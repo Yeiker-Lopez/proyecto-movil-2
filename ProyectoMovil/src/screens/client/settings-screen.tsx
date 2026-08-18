@@ -76,11 +76,11 @@ const getStyles = (
     container: { flex: 1, backgroundColor: colors.background },
     content: { padding: 20, paddingBottom: 32 },
     backButton: { marginBottom: 12 },
-    backText: { color: colors.accent, fontSize: 15, fontWeight: "600" },
-    title: { color: colors.primary, fontSize: 24, fontWeight: "800" },
+    backText: { color: colors.primaryStrong, fontSize: 15, fontWeight: "600" },
+    title: { color: colors.heading, fontSize: 24, fontWeight: "800" },
     subtitle: { color: colors.secondaryText, fontSize: 14, marginTop: 6, marginBottom: 20 },
     sectionTitle: {
-      color: colors.primary,
+      color: colors.heading,
       fontSize: 16,
       fontWeight: "700",
       marginBottom: 12,
@@ -96,9 +96,9 @@ const getStyles = (
       alignItems: "center",
     },
     optionSelected: {
-      borderColor: colors.accent,
+      borderColor: colors.primaryStrong,
     },
-    optionTitle: { color: colors.primary, fontSize: 15, fontWeight: "700" },
+    optionTitle: { color: colors.heading, fontSize: 15, fontWeight: "700" },
     optionDescription: { color: colors.secondaryText, fontSize: 12, marginTop: 4 },
     check: { color: colors.accent, fontSize: 18, fontWeight: "800", marginLeft: 12 },
   });

@@ -273,7 +273,7 @@ const getStyles = (
       shadowRadius: 20,
       elevation: 6,
     },
-    title: { color: colors.primary, fontSize: 18, fontWeight: "800" },
+    title: { color: colors.heading, fontSize: 18, fontWeight: "800" },
     meta: { color: colors.secondaryText, marginTop: 6, marginBottom: 14 },
     infoRow: {
       flexDirection: "row",
@@ -289,9 +289,9 @@ const getStyles = (
       marginBottom: 10,
     },
     infoLabel: { color: colors.secondaryText, fontSize: 12, marginBottom: 4 },
-    infoValue: { color: colors.primary, fontSize: 14, fontWeight: "700" },
+    infoValue: { color: colors.heading, fontSize: 14, fontWeight: "700" },
     row: { marginTop: 12 },
-    label: { color: colors.primary, fontWeight: "700", marginBottom: 8 },
+    label: { color: colors.heading, fontWeight: "700", marginBottom: 8 },
     qtyRow: {
       flexDirection: "row",
       alignItems: "center",
@@ -310,9 +310,9 @@ const getStyles = (
     qtyButtonDisabled: {
       opacity: 0.45,
     },
-    qtyButtonText: { color: colors.primary, fontSize: 22, fontWeight: "700" },
+    qtyButtonText: { color: colors.heading, fontSize: 22, fontWeight: "700" },
     qtyValue: {
-      color: colors.primary,
+      color: colors.heading,
       fontSize: 20,
       fontWeight: "800",
       minWidth: 32,
@@ -336,9 +336,9 @@ const getStyles = (
       marginTop: 8,
     },
     breakdownLabel: { color: colors.secondaryText, fontSize: 13 },
-    breakdownValue: { color: colors.primary, fontWeight: "600" },
+    breakdownValue: { color: colors.heading, fontWeight: "600" },
     totalLabel: { color: colors.secondaryText, fontSize: 14 },
-    totalValue: { color: colors.accent, fontWeight: "900", fontSize: 20 },
+    totalValue: { color: colors.accentText, fontWeight: "900", fontSize: 20 },
     confirmButton: {
       marginTop: 20,
       backgroundColor: colors.accent,

@@ -81,7 +81,7 @@ const getStyles = (
       marginBottom: 8,
     },
     title: {
-      color: colors.primary,
+      color: colors.heading,
       fontSize: 22,
       fontWeight: "800",
       textAlign: "center",
@@ -100,7 +100,7 @@ const getStyles = (
       marginTop: 18,
     },
     eventTitle: {
-      color: colors.primary,
+      color: colors.heading,
       fontWeight: "800",
       fontSize: 15,
     },
@@ -140,7 +140,7 @@ const getStyles = (
       marginTop: 6,
     },
     secondaryButtonText: {
-      color: colors.accent,
+      color: colors.primaryStrong,
       fontWeight: "700",
       fontSize: 14,
     },
