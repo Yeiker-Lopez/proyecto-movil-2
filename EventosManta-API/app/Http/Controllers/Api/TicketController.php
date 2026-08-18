@@ -1,56 +1,30 @@
 <?php
 
-
-
 namespace App\Http\Controllers\Api;
 
-
-
 use App\Http\Controllers\Controller;
-
 use App\Http\Requests\TicketRequest;
-
 use App\Http\Requests\ValidateQRRequest;
-
 use App\Http\Resources\TicketResource;
-
 use App\Models\Event;
-
 use App\Models\ScanLog;
-
 use App\Models\Ticket;
-
 use App\Models\User;
-
 use App\Support\ApiResponse;
-
 use Illuminate\Http\JsonResponse;
-
 use Illuminate\Http\Request;
-
 use Illuminate\Support\Facades\DB;
 
-
-
 class TicketController extends Controller
-
 {
-
     /**
-
      * Comprar entradas para un evento (solo clientes).
-
      */
-
     public function store(TicketRequest $request): JsonResponse
-
     {
 
         /** @var User $user */
-
         $user = $request->user();
-
-
 
         $eventoId = (int) $request->integer('evento_id');
 
@@ -60,53 +34,36 @@ class TicketController extends Controller
 
         $titular = $request->string('titular')->trim()->value() ?: $user->nombre;
 
-
-
         try {
 
             $ticket = DB::transaction(function () use ($eventoId, $cantidad, $zona, $titular, $user) {
 
                 $evento = Event::query()->lockForUpdate()->findOrFail($eventoId);
 
-
-
                 if ($evento->haFinalizado()) {
 
                     throw new \RuntimeException('Este evento ya finalizó. No se pueden comprar más entradas.');
-
                 }
-
-
 
                 $vendidas = $evento->entradasVendidas();
 
                 $disponibles = max(0, (int) $evento->capacidad - $vendidas);
 
-
-
                 if ($disponibles <= 0) {
 
                     throw new \RuntimeException('Este evento ya no tiene entradas disponibles.');
-
                 }
-
-
 
                 if ($cantidad > $disponibles) {
 
                     throw new \RuntimeException(
-
                         "Solo quedan {$disponibles} entrada".($disponibles === 1 ? '' : 's').' disponibles.',
 
                     );
 
                 }
 
-
-
                 $precioUnitario = (float) $evento->precio;
-
-
 
                 return Ticket::query()->create([
 
@@ -138,15 +95,11 @@ class TicketController extends Controller
 
         }
 
-
-
         $ticket->load([
 
             'evento.organizador:id,nombre,email',
 
         ]);
-
-
 
         return ApiResponse::success([
 
@@ -156,23 +109,14 @@ class TicketController extends Controller
 
     }
 
-
-
     /**
-
      * Tickets del usuario autenticado con datos del evento.
-
      */
-
     public function myTickets(Request $request): JsonResponse
-
     {
 
         /** @var User $user */
-
         $user = $request->user();
-
-
 
         $tickets = $user->tickets()
 
@@ -186,8 +130,6 @@ class TicketController extends Controller
 
             ->get();
 
-
-
         return ApiResponse::success([
 
             'tickets' => TicketResource::collection($tickets),
@@ -196,23 +138,14 @@ class TicketController extends Controller
 
     }
 
-
-
     /**
-
      * Asistentes de un evento (solo su organizador o admin).
-
      */
-
     public function attendees(Request $request, Event $event): JsonResponse
-
     {
 
         /** @var User $user */
-
         $user = $request->user();
-
-
 
         if (! $user->isAdmin() && $event->organizador_id !== $user->id) {
 
@@ -226,8 +159,6 @@ class TicketController extends Controller
 
         }
 
-
-
         $tickets = $event->tickets()
 
             ->with('usuario:id,nombre,email')
@@ -236,13 +167,9 @@ class TicketController extends Controller
 
             ->get();
 
-
-
         $totalEntradas = (int) $tickets->sum('cantidad');
 
         $escaneadas = (int) $tickets->where('escaneado', true)->sum('cantidad');
-
-
 
         return ApiResponse::success([
 
@@ -274,23 +201,14 @@ class TicketController extends Controller
 
     }
 
-
-
     /**
-
      * Validar código QR de una entrada (organizador del evento o admin).
-
      */
-
     public function validateQr(ValidateQRRequest $request): JsonResponse
-
     {
 
         /** @var User $user */
-
         $user = $request->user();
-
-
 
         if (! $user->isAdmin() && ! $user->isOrganizador() && ! $user->eventosOrganizados()->exists()) {
 
@@ -298,11 +216,7 @@ class TicketController extends Controller
 
         }
 
-
-
         $codigo = strtoupper(trim($request->string('codigo_unico')->value()));
-
-
 
         $ticket = Ticket::query()
 
@@ -312,17 +226,14 @@ class TicketController extends Controller
 
             ->first();
 
-
-
         if ($ticket === null) {
 
             $this->registrarEscaneo($user, $codigo, ScanLog::STATUS_NOT_FOUND, 'Código no encontrado.');
 
-            return $this->respuestaQr(valid: false, message: 'Código no encontrado.');
+            return $this->respuestaQr(valid: false,
+                status: ScanLog::STATUS_NOT_FOUND, message: 'Código no encontrado.');
 
         }
-
-
 
         if (! $user->isAdmin() && $ticket->evento->organizador_id !== $user->id) {
 
@@ -336,11 +247,10 @@ class TicketController extends Controller
                 $ticket->evento_id,
             );
 
-            return $this->respuestaQr(valid: false, message: 'Esta entrada no pertenece a tus eventos.');
+            return $this->respuestaQr(valid: false,
+                status: ScanLog::STATUS_FORBIDDEN, message: 'Esta entrada no pertenece a tus eventos.');
 
         }
-
-
 
         if ($ticket->escaneado) {
 
@@ -357,6 +267,7 @@ class TicketController extends Controller
             return $this->respuestaQr(
 
                 valid: false,
+                status: ScanLog::STATUS_USED,
 
                 message: 'Entrada ya utilizada.',
 
@@ -380,8 +291,6 @@ class TicketController extends Controller
 
         }
 
-
-
         $ticket = DB::transaction(function () use ($ticket) {
 
             $bloqueado = Ticket::query()
@@ -392,15 +301,11 @@ class TicketController extends Controller
 
                 ->first();
 
-
-
             if ($bloqueado === null || $bloqueado->escaneado) {
 
                 return null;
 
             }
-
-
 
             $bloqueado->update([
 
@@ -410,13 +315,9 @@ class TicketController extends Controller
 
             ]);
 
-
-
             return $bloqueado->fresh(['evento', 'usuario:id,nombre,email']);
 
         });
-
-
 
         if ($ticket === null) {
 
@@ -430,6 +331,7 @@ class TicketController extends Controller
             return $this->respuestaQr(
 
                 valid: false,
+                status: ScanLog::STATUS_USED,
 
                 message: 'Entrada ya utilizada.',
 
@@ -447,8 +349,6 @@ class TicketController extends Controller
 
         }
 
-
-
         $this->registrarEscaneo(
             $user,
             $codigo,
@@ -462,6 +362,7 @@ class TicketController extends Controller
         return $this->respuestaQr(
 
             valid: true,
+            status: ScanLog::STATUS_VALID,
 
             message: 'Entrada válida. Acceso permitido.',
 
@@ -505,20 +406,14 @@ class TicketController extends Controller
 
     }
 
-
-
     /**
-
      * Respuesta estándar de validación QR (incluye campo valid).
 
      *
 
      * @param  array<string, mixed>|null  $data
-
      */
-
-    private function respuestaQr(bool $valid, ?string $message = null, ?array $data = null): JsonResponse
-
+    private function respuestaQr(bool $valid, string $status, ?string $message = null, ?array $data = null): JsonResponse
     {
 
         $payload = [
@@ -526,10 +421,9 @@ class TicketController extends Controller
             'success' => true,
 
             'valid' => $valid,
+            'status' => $status,
 
         ];
-
-
 
         if ($data !== null) {
 
@@ -537,21 +431,15 @@ class TicketController extends Controller
 
         }
 
-
-
         if ($message !== null) {
 
             $payload['message'] = $message;
 
         }
 
-
-
         return response()->json($payload, 200);
 
     }
-
-
 
     private function registrarEscaneo(
 
@@ -591,10 +479,7 @@ class TicketController extends Controller
 
     }
 
-
-
     private function formatearHorario(Event $evento): ?string
-
     {
 
         $inicio = is_string($evento->hora_inicio)
@@ -609,18 +494,13 @@ class TicketController extends Controller
 
             : $evento->hora_fin?->format('H:i');
 
-
-
         if ($inicio === null || $fin === null) {
 
             return null;
 
         }
 
-
-
         return "{$inicio} - {$fin}";
 
     }
-
 }

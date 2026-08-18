@@ -23,8 +23,8 @@ export function OrganizerStatusBanner() {
   if (user.organizerStatus === "pendiente") {
     return (
       <View style={[styles.banner, styles.pending]}>
-        <Text style={styles.icon}>⏳</Text>
         <View style={styles.body}>
+          <Text style={styles.kicker}>EN REVISIÓN</Text>
           <Text style={styles.title}>Solicitud en revisión</Text>
           <Text style={styles.text}>
             Estamos validando los datos de
@@ -40,8 +40,8 @@ export function OrganizerStatusBanner() {
   if (user.organizerStatus === "rechazado") {
     return (
       <View style={[styles.banner, styles.rejected]}>
-        <Text style={styles.icon}>⚠️</Text>
         <View style={styles.body}>
+          <Text style={styles.kicker}>RECHAZADA</Text>
           <Text style={styles.title}>Solicitud rechazada</Text>
           <Text style={styles.text}>
             {user.rejectionReason ??
@@ -69,8 +69,15 @@ const getStyles = (
     },
     pending: { backgroundColor: colors.warningSoft },
     rejected: { backgroundColor: colors.dangerSoft },
-    icon: { fontSize: 22 },
     body: { flex: 1 },
+    /** Rotulo en versalitas: sustituye al icono de estado. */
+    kicker: {
+      fontSize: 10,
+      fontWeight: "800",
+      letterSpacing: 1.8,
+      color: colors.secondaryText,
+      marginBottom: 4,
+    },
     title: {
       color: colors.heading,
       fontWeight: "800",

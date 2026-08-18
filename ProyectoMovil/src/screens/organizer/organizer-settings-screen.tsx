@@ -65,7 +65,7 @@ export function OrganizerSettingsScreen() {
         showsVerticalScrollIndicator={false}
       >
         <OrganizerHeroHeader
-          greeting={`Hola, ${user?.name ?? "Organizador"} 👋`}
+          greeting={`Hola, ${user?.name ?? "Organizador"}`}
           title="Configuración"
           description="Ajustes de cuenta, herramientas y preferencias."
         />

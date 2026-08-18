@@ -21,7 +21,8 @@ export function EmptyState({
 
   return (
     <View style={styles.container}>
-      <Text style={styles.emoji}>📭</Text>
+      {/* Regla tipografica en lugar de ilustracion: marca el vacio sin dibujo. */}
+      <View style={styles.rule} />
       <Text style={styles.title}>{title}</Text>
       <Text style={styles.description}>{description}</Text>
       {actionLabel && onAction ? (
@@ -45,7 +46,13 @@ const getStyles = (
       borderWidth: 1,
       borderColor: colors.border,
     },
-    emoji: { fontSize: 36, marginBottom: 8 },
+    rule: {
+      width: 32,
+      height: 2,
+      borderRadius: 1,
+      backgroundColor: colors.borderStrong,
+      marginBottom: 14,
+    },
     title: {
       color: colors.heading,
       fontSize: 17,

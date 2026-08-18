@@ -37,7 +37,7 @@ export function EventDateTimeField({
   onChange,
   minimumDate,
   error,
-  icon = mode === "date" ? "📅" : "🕐",
+  icon = mode === "date" ? "Fecha" : "Hora",
 }: EventDateTimeFieldProps) {
   const colors = useAppColors();
   const { effectiveMode } = useAppTheme();

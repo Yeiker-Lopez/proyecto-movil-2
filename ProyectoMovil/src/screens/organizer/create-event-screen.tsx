@@ -178,7 +178,7 @@ export function CreateEventScreen({ variant = "organizador" }: CreateEventScreen
         {variant === "client" ? <StackBackHeader title="Publicar evento" /> : null}
         {variant === "organizador" ? (
           <OrganizerHeroHeader
-            greeting={`Hola, ${user?.name ?? "Organizador"} 👋`}
+            greeting={`Hola, ${user?.name ?? "Organizador"}`}
             title="Publicar evento"
             description="Completa la información y comparte tu evento con Manta."
           />

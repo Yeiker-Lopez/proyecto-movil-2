@@ -99,7 +99,7 @@ export function EventLocationPicker({ value, onChange }: EventLocationPickerProp
         <View style={styles.actions}>
           <Pressable style={styles.actionButton} onPress={useCurrentLocation} disabled={loading}>
             <Text style={styles.actionText}>
-              {loading ? "Obteniendo..." : "📍 Usar mi ubicación"}
+              {loading ? "Obteniendo..." : "Usar mi ubicación"}
             </Text>
           </Pressable>
         </View>
@@ -130,7 +130,7 @@ export function EventLocationPicker({ value, onChange }: EventLocationPickerProp
       <View style={styles.actions}>
         <Pressable style={styles.actionButton} onPress={useCurrentLocation} disabled={loading}>
           <Text style={styles.actionText}>
-            {loading ? "Obteniendo..." : "📍 Usar mi ubicación"}
+            {loading ? "Obteniendo..." : "Usar mi ubicación"}
           </Text>
         </Pressable>
       </View>

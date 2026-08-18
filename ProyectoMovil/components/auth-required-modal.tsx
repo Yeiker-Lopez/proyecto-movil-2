@@ -1,6 +1,6 @@
 import { useRouter } from "expo-router";
 import React from "react";
-import { Modal, Pressable, StyleSheet, Text, View } from "react-native";
+import { Modal, Pressable, StyleSheet, Text } from "react-native";
 
 import { useAppColors } from "@/src/context/theme-context";
 
@@ -39,10 +39,7 @@ export function AuthRequiredModal({ visible, onClose, action }: Props) {
       {/* Tocar fuera cierra: un modal sin salida visible frustra. */}
       <Pressable style={styles.backdrop} onPress={onClose}>
         <Pressable style={styles.card} onPress={() => {}}>
-          <View style={styles.iconCircle}>
-            <Text style={styles.icon}>🎟️</Text>
-          </View>
-
+          <Text style={styles.kicker}>CUENTA REQUERIDA</Text>
           <Text style={styles.title}>Necesitas una cuenta</Text>
           <Text style={styles.description}>
             {action ?? "Para adquirir tu entrada"}, necesitas iniciar sesión o
@@ -106,16 +103,14 @@ const getStyles = (
       shadowRadius: 24,
       elevation: 12,
     },
-    iconCircle: {
-      width: 64,
-      height: 64,
-      borderRadius: 32,
-      backgroundColor: colors.primarySoft,
-      alignItems: "center",
-      justifyContent: "center",
-      marginBottom: 16,
+    /** Rotulo en versalitas: sustituye al icono que encabezaba el aviso. */
+    kicker: {
+      fontSize: 11,
+      fontWeight: "800",
+      letterSpacing: 2,
+      color: colors.accentText,
+      marginBottom: 10,
     },
-    icon: { fontSize: 28 },
     title: {
       color: colors.heading,
       fontSize: 20,

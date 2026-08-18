@@ -106,7 +106,7 @@ export function OrganizerHomeScreen() {
           // el foco al teclear porque se remonta en cada render.
           <View>
             <OrganizerHeroHeader
-              greeting={`Hola, ${user?.name ?? "Organizador"} 👋`}
+              greeting={`Hola, ${user?.name ?? "Organizador"}`}
               title="Tus eventos en Manta"
               description="Publica, gestiona y da seguimiento a tus eventos locales."
             >
@@ -125,7 +125,7 @@ export function OrganizerHomeScreen() {
 
             <View style={styles.section}>
               <View style={styles.sectionHeader}>
-                <Text style={styles.sectionTitle}>Eventos activos 🔥</Text>
+                <Text style={styles.sectionTitle}>Eventos activos</Text>
                 <Text style={styles.sectionHint}>
                   {filteredEvents.length} total
                 </Text>
@@ -167,7 +167,7 @@ export function OrganizerHomeScreen() {
 
             <View style={styles.section}>
               <View style={styles.sectionHeader}>
-                <Text style={styles.sectionTitle}>Categorías ✦</Text>
+                <Text style={styles.sectionTitle}>Categorías</Text>
                 <Text style={styles.sectionHint}>Filtra por interés</Text>
               </View>
               <View style={styles.chipsRow}>

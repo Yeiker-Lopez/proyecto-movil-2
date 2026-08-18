@@ -47,7 +47,7 @@ export function EventMapPreview({ event }: EventMapPreviewProps) {
   if (event.latitude == null || event.longitude == null) {
     return (
       <View style={styles.fallback}>
-        <Text style={styles.infoTitle}>📍 Ubicación</Text>
+        <Text style={styles.infoTitle}>Ubicación</Text>
         <Text style={styles.infoValue}>{event.address}</Text>
         <Pressable
           style={styles.mapsButton}
@@ -62,7 +62,7 @@ export function EventMapPreview({ event }: EventMapPreviewProps) {
   if (Platform.OS === "web" || !MapViewComponent || !MarkerComponent) {
     return (
       <View style={styles.fallback}>
-        <Text style={styles.infoTitle}>📍 Ubicación</Text>
+        <Text style={styles.infoTitle}>Ubicación</Text>
         <Text style={styles.infoValue}>
           {event.address} • {event.city}
         </Text>
@@ -83,7 +83,7 @@ export function EventMapPreview({ event }: EventMapPreviewProps) {
 
   return (
     <View style={styles.container}>
-      <Text style={styles.infoTitle}>📍 Ubicación</Text>
+      <Text style={styles.infoTitle}>Ubicación</Text>
       <Text style={styles.infoValue}>
         {event.address} • {event.city}
       </Text>

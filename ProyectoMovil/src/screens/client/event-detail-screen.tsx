@@ -64,10 +64,22 @@ export function EventDetailScreen({ id = "1" }: { id?: string }) {
       setAuthPrompt("Para guardar este evento en favoritos");
       return;
     }
-    const next = await toggleFavorite(event.id);
-    setFavorite(next);
+    const eraFavorito = favorite;
+
+    // Actualizacion optimista: el corazon cambia al instante y la red se
+    // resuelve detras. Si falla, se revierte.
+    setFavorite(!eraFavorito);
+
+    try {
+      await toggleFavorite(event.id, eraFavorito);
+    } catch {
+      setFavorite(eraFavorito);
+      showToast("No se pudo actualizar tus favoritos.", "error");
+      return;
+    }
+
     showToast(
-      next ? "Agregado a favoritos." : "Eliminado de favoritos.",
+      eraFavorito ? "Eliminado de favoritos." : "Agregado a favoritos.",
       "success",
     );
   };
@@ -132,7 +144,7 @@ export function EventDetailScreen({ id = "1" }: { id?: string }) {
               <Text style={styles.favorite}>{favorite ? "♥" : "♡"}</Text>
             </Pressable>
             <Pressable onPress={handleShare} hitSlop={8} style={styles.shareIcon}>
-              <Text style={styles.shareIconText}>↗</Text>
+              <Text style={styles.shareIconText}>Compartir</Text>
             </Pressable>
             <View style={styles.priceBadge}>
               <Text style={styles.priceText}>
@@ -158,15 +170,15 @@ export function EventDetailScreen({ id = "1" }: { id?: string }) {
           <EventMapPreview event={event} />
 
           <View style={styles.infoCard}>
-            <Text style={styles.infoTitle}>📅 Fecha</Text>
+            <Text style={styles.infoTitle}>Fecha</Text>
             <Text style={styles.infoValue}>{event.date}</Text>
           </View>
           <View style={styles.infoCard}>
-            <Text style={styles.infoTitle}>🕐 Horario</Text>
+            <Text style={styles.infoTitle}>Horario</Text>
             <Text style={styles.infoValue}>{event.time}</Text>
           </View>
           <View style={styles.infoCard}>
-            <Text style={styles.infoTitle}>👥 Disponibles</Text>
+            <Text style={styles.infoTitle}>Disponibles</Text>
             <Text style={styles.infoValue}>
               {event.available}/{event.capacity}
             </Text>

@@ -44,10 +44,19 @@ export async function isFavorite(eventId: string): Promise<boolean> {
   return ids.includes(eventId);
 }
 
-export async function toggleFavorite(eventId: string): Promise<boolean> {
-  const currentlyFavorite = await isFavorite(eventId);
-
-  if (currentlyFavorite) {
+/**
+ * Alterna el favorito y devuelve el estado resultante.
+ *
+ * El estado actual se recibe por parametro porque la pantalla ya lo tiene en
+ * memoria. Antes se consultaba `GET /favorites` —que devuelve el payload
+ * completo de cada evento favorito, con sus agregados— solo para averiguar si
+ * un identificador estaba en la lista: dos viajes de red por cada pulsacion.
+ */
+export async function toggleFavorite(
+  eventId: string,
+  isCurrentlyFavorite: boolean,
+): Promise<boolean> {
+  if (isCurrentlyFavorite) {
     await apiDelete(`/favorites/${eventId}`);
     return false;
   }

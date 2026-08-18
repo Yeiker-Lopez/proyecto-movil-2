@@ -163,12 +163,25 @@ export function HomeScreen() {
       setAuthPromptVisible(true);
       return;
     }
-    // El `try` envuelve solo la llamada que puede fallar.
-    let isNowFavorite: boolean;
+    const eraFavorito = favoriteIds.includes(eventId);
 
+    // Actualizacion optimista: el corazon responde en el mismo fotograma y la
+    // red se resuelve detras. Si falla, se revierte.
+    setFavoriteIds((current) =>
+      eraFavorito
+        ? current.filter((id) => id !== eventId)
+        : [...current, eventId],
+    );
+
+    // El `try` envuelve solo la llamada que puede fallar.
     try {
-      isNowFavorite = await toggleFavorite(eventId);
+      await toggleFavorite(eventId, eraFavorito);
     } catch (error) {
+      setFavoriteIds((current) =>
+        eraFavorito
+          ? [...current, eventId]
+          : current.filter((id) => id !== eventId),
+      );
       showToast(
         getValidationMessage(error, "No se pudo actualizar tus favoritos."),
         "error",
@@ -176,13 +189,8 @@ export function HomeScreen() {
       return;
     }
 
-    setFavoriteIds((current) =>
-      isNowFavorite
-        ? [...current, eventId]
-        : current.filter((id) => id !== eventId),
-    );
     showToast(
-      isNowFavorite ? "Agregado a favoritos." : "Eliminado de favoritos.",
+      eraFavorito ? "Eliminado de favoritos." : "Agregado a favoritos.",
       "success",
     );
   };
@@ -300,7 +308,7 @@ export function HomeScreen() {
               </View>
 
               <Text style={styles.greeting}>
-                Hola, {user?.name ?? "Cliente"} 👋
+                Hola, {user?.name ?? "Cliente"}
               </Text>
               <Text style={styles.heroTitle}>Descubre eventos en Manta</Text>
               <Text style={styles.heroDescription}>

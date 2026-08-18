@@ -189,7 +189,7 @@ export function RegisterScreen() {
             onPress={() => setProfile("cliente")}
             accessibilityRole="button"
           >
-            <Text style={styles.choiceIcon}>🎟️</Text>
+            <Text style={styles.choiceKicker}>ASISTIR</Text>
             <Text style={styles.choiceTitle}>Quiero asistir a eventos</Text>
             <Text style={styles.choiceText}>
               Explora la agenda de Manta, compra entradas y guarda tus favoritos.
@@ -201,7 +201,7 @@ export function RegisterScreen() {
             onPress={() => setProfile("organizador")}
             accessibilityRole="button"
           >
-            <Text style={styles.choiceIcon}>🎤</Text>
+            <Text style={styles.choiceKicker}>ORGANIZAR</Text>
             <Text style={styles.choiceTitle}>Quiero organizar eventos</Text>
             <Text style={styles.choiceText}>
               Publica tus eventos, vende entradas y valida el acceso con QR.
@@ -369,7 +369,7 @@ export function RegisterScreen() {
                   showPassword ? "Ocultar contraseña" : "Mostrar contraseña"
                 }
               >
-                <Text style={styles.eyeText}>{showPassword ? "🙈" : "👁️"}</Text>
+                <Text style={styles.eyeText}>{showPassword ? "Ocultar" : "Mostrar"}</Text>
               </Pressable>
             </View>
             <FormFieldError message={errors.password} />
@@ -515,7 +515,14 @@ const getStyles = (
       shadowRadius: 10,
       elevation: 3,
     },
-    choiceIcon: { fontSize: 30, marginBottom: 10 },
+    /** Rotulo en versalitas: sustituye al icono que encabezaba la tarjeta. */
+    choiceKicker: {
+      fontSize: 11,
+      fontWeight: "800",
+      letterSpacing: 2,
+      color: colors.accentText,
+      marginBottom: 10,
+    },
     choiceTitle: {
       fontSize: 17,
       fontWeight: "800",

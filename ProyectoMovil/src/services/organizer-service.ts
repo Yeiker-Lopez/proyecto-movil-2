@@ -23,6 +23,11 @@ export interface ScanHistoryItem {
 interface ValidateResponse {
   success: boolean;
   valid: boolean;
+  /**
+   * Codigo tipificado del resultado: `valid`, `used`, `forbidden` o
+   * `not_found`. Son las constantes de ScanLog en la API.
+   */
+  status?: TicketValidationStatus;
   message?: string;
   data?: {
     titular?: string;
@@ -103,19 +108,12 @@ export async function getScanHistory(): Promise<ScanHistoryItem[]> {
   }
 }
 
-function classifyValidationMessage(message?: string): TicketValidationStatus {
-  const normalized = message?.toLowerCase() ?? "";
-
-  if (normalized.includes("utilizada")) {
-    return "used";
-  }
-
-  if (normalized.includes("no pertenece")) {
-    return "forbidden";
-  }
-
-  return "not_found";
-}
+const MENSAJE_POR_ESTADO: Record<TicketValidationStatus, string> = {
+  valid: "Entrada válida. Acceso permitido.",
+  used: "Esta entrada ya fue escaneada.",
+  forbidden: "Esta entrada no pertenece a tus eventos.",
+  not_found: "Código no encontrado.",
+};
 
 export async function validateAndScanTicket(code: string): Promise<TicketValidationResult> {
   const normalized = code.trim().toUpperCase();
@@ -161,14 +159,11 @@ export async function validateAndScanTicket(code: string): Promise<TicketValidat
       };
     }
 
-    const status = classifyValidationMessage(apiMessage);
-    const message =
-      apiMessage ??
-      (status === "used"
-        ? "Esta entrada ya fue escaneada."
-        : status === "forbidden"
-          ? "Esta entrada no pertenece a tus eventos."
-          : "Código no encontrado.");
+    // El estado lo dice la API en un campo tipificado. Antes se deducia
+    // buscando las subcadenas "utilizada" y "no pertenece" en el mensaje, de
+    // modo que reformularlo —o corregir una tilde— rompia el escaner sin aviso.
+    const status = response.status ?? "not_found";
+    const message = apiMessage ?? MENSAJE_POR_ESTADO[status];
 
     return {
       status,

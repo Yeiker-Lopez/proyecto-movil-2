@@ -158,7 +158,7 @@ export function DashboardScreen() {
         ListHeaderComponent={
           <View>
             <OrganizerHeroHeader
-              greeting={`Hola, ${user?.name ?? "Organizador"} 👋`}
+              greeting={`Hola, ${user?.name ?? "Organizador"}`}
               title="Dashboard"
               description="Resumen de ventas, ingresos y gestión de eventos."
             />

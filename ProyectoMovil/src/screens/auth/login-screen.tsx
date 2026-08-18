@@ -147,7 +147,7 @@ export function LoginScreen() {
               onPress={() => setShowPassword((value) => !value)}
               style={styles.eyeButton}
             >
-              <Text style={styles.eyeText}>{showPassword ? "🙈" : "👁️"}</Text>
+              <Text style={styles.eyeText}>{showPassword ? "Ocultar" : "Mostrar"}</Text>
             </Pressable>
           </View>
           <FormFieldError message={errors.password} />

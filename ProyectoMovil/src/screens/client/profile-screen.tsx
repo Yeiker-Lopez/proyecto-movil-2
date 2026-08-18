@@ -17,25 +17,25 @@ import { useToast } from "@/src/context/toast-context";
 import { getFavoriteIds } from "@/src/services/favorites-service";
 import { getMyTickets } from "@/src/services/tickets-service";
 import { getEventsByOrganizer } from "@/src/services/events-service";
+import { Glyph } from "@/constants/theme";
 
+// Sin iconos: la navegacion de menus se indica solo con el caracter «›».
 const accountItems = [
-  { label: "Mi perfil", action: "profile", icon: "👤" },
-  { label: "Mis favoritos", action: "favorites", icon: "♥" },
+  { label: "Mi perfil", action: "profile" },
+  { label: "Mis favoritos", action: "favorites" },
 ];
 
 /** Solo para quien la API autoriza a publicar; a un cliente le daria 403. */
-const organizerItems = [
-  { label: "Publicar evento", action: "create-event", icon: "📅" },
-];
+const organizerItems = [{ label: "Publicar evento", action: "create-event" }];
 
 const activityItems = [
-  { label: "Mis entradas", action: "tickets", icon: "🎫" },
-  { label: "Historial de compras", action: "history", icon: "🧾" },
+  { label: "Mis entradas", action: "tickets" },
+  { label: "Historial de compras", action: "history" },
 ];
 
 const appItems = [
-  { label: "Notificaciones", action: "notifications", icon: "🔔" },
-  { label: "Configuración", action: "settings", icon: "⚙️" },
+  { label: "Notificaciones", action: "notifications" },
+  { label: "Configuración", action: "settings" },
 ];
 
 export function ProfileScreen() {
@@ -146,7 +146,7 @@ export function ProfileScreen() {
 
   const renderSection = (
     title: string,
-    items: { label: string; action: string; icon: string }[],
+    items: { label: string; action: string }[],
   ) => (
     <View style={styles.section}>
       <Text style={styles.sectionTitle}>{title}</Text>
@@ -156,11 +156,8 @@ export function ProfileScreen() {
           onPress={() => handleMenuPress(item.action)}
           style={styles.option}
         >
-          <View style={styles.optionLeft}>
-            <Text style={styles.optionIcon}>{item.icon}</Text>
-            <Text style={styles.optionText}>{item.label}</Text>
-          </View>
-          <Text style={styles.optionArrow}>›</Text>
+          <Text style={styles.optionText}>{item.label}</Text>
+          <Text style={styles.optionArrow}>{Glyph.chevron}</Text>
         </Pressable>
       ))}
     </View>
@@ -308,14 +305,6 @@ const getStyles = (
       borderColor: colors.border,
       borderWidth: 1,
     },
-    optionLeft: {
-      flexDirection: "row",
-      alignItems: "center",
-      gap: 12,
-      flexShrink: 1,
-      flexWrap: "wrap",
-    },
-    optionIcon: { fontSize: 18 },
     optionText: {
       color: colors.heading,
       fontSize: 15,

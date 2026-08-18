@@ -8,8 +8,6 @@ class ApiResponse
 {
     /**
      * Respuesta JSON de éxito.
-     *
-     * @param  mixed  $data
      */
     public static function success(
         mixed $data = null,

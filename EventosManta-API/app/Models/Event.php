@@ -2,6 +2,7 @@
 
 namespace App\Models;
 
+use Carbon\Carbon;
 use Illuminate\Database\Eloquent\Casts\Attribute;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
@@ -100,7 +101,7 @@ class Event extends Model
             ? $this->hora_fin
             : $this->hora_fin->format('H:i:s');
 
-        $finEvento = \Carbon\Carbon::parse($this->fecha->toDateString().' '.$horaFin);
+        $finEvento = Carbon::parse($this->fecha->toDateString().' '.$horaFin);
 
         return now()->greaterThan($finEvento);
     }

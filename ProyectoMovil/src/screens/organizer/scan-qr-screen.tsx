@@ -31,7 +31,7 @@ type ResultState = {
 function getStatusIcon(status: NonNullable<ResultState>["status"]) {
   if (status === "valid") return "✓";
   if (status === "used") return "✗";
-  return "⚠";
+  return "!";
 }
 
 function getHistoryLabel(item: ScanHistoryItem) {
