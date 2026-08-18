@@ -56,6 +56,7 @@ export interface ApiUser {
   nombre_local?: string | null;
   tipo_eventos?: string | null;
   celular?: string | null;
+  created_at?: string;
   cedula?: string | null;
 }
 

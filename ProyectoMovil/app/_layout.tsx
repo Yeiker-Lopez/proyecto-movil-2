@@ -33,6 +33,7 @@ export default function RootLayout() {
               <Stack.Screen name="login" options={{ headerShown: false }} />
               <Stack.Screen name="register" options={{ headerShown: false }} />
               <Stack.Screen name="organizer" options={{ headerShown: false }} />
+              <Stack.Screen name="admin" options={{ headerShown: false }} />
               <Stack.Screen name="profile-edit" options={{ headerShown: false }} />
               <Stack.Screen
                 name="purchase-history"

@@ -120,6 +120,9 @@ export function ProfileScreen() {
       case "settings":
         router.push("/settings");
         break;
+      case "admin":
+        router.push("/admin");
+        break;
       default:
         break;
     }
@@ -201,6 +204,13 @@ export function ProfileScreen() {
         )}
         {renderSection("Mis eventos", activityItems)}
         {renderSection("App", appItems)}
+
+        {/* Solo el administrador ve la moderacion. */}
+        {user?.role === "admin"
+          ? renderSection("Administración", [
+              { label: "Solicitudes de organizador", action: "admin" },
+            ])
+          : null}
 
         {(user?.role === "organizador" || hasPublishedEvents) && (
           <View style={styles.eventManagementActions}>
