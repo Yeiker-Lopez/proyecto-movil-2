@@ -3,6 +3,7 @@
 namespace Tests\Feature;
 
 use App\Models\Event;
+use App\Models\Review;
 use App\Models\Ticket;
 use App\Models\User;
 use Illuminate\Foundation\Testing\RefreshDatabase;
@@ -161,5 +162,73 @@ class ListadoDeEventosTest extends TestCase
             ->assertJsonPath('data.stats.eventos_activos', 1)
             ->assertJsonPath('data.stats.entradas_vendidas', 3)
             ->assertJsonPath('data.stats.ingresos', 45);
+    }
+
+    public function test_el_orden_por_calificacion_deja_los_eventos_sin_resenas_al_final(): void
+    {
+        $manana = now()->addDay()->toDateString();
+        $flojo = $this->crearEvento($manana, 'Evento flojo');
+        $bueno = $this->crearEvento($manana, 'Evento bueno');
+        $sinResenas = $this->crearEvento($manana, 'Evento sin resenas');
+
+        $critico = User::query()->create([
+            'nombre' => 'Critico',
+            'email' => 'critico.orden@test.com',
+            'password' => 'clave12345',
+            'role' => User::ROLE_CLIENTE,
+        ]);
+
+        Review::query()->create([
+            'usuario_id' => $critico->id,
+            'evento_id' => $flojo->id,
+            'calificacion' => 2,
+            'comentario' => 'No estuvo a la altura de lo prometido.',
+        ]);
+        Review::query()->create([
+            'usuario_id' => $critico->id,
+            'evento_id' => $bueno->id,
+            'calificacion' => 5,
+            'comentario' => 'Una experiencia redonda de principio a fin.',
+        ]);
+
+        $respuesta = $this->getJson('/api/events?orden=calificacion')->assertOk();
+        $titulos = array_column($respuesta->json('data.events'), 'titulo');
+
+        // Los eventos sin ninguna resena quedan fuera: una seccion titulada
+        // «Mejor valorados» que los incluyera seria el catalogo entero, porque
+        // en PostgreSQL todos empatan en nulo.
+        $this->assertSame([$bueno->titulo, $flojo->titulo], $titulos);
+        $this->assertNotContains($sinResenas->titulo, $titulos);
+    }
+
+    public function test_el_orden_por_ventas_solo_incluye_eventos_con_entradas_vendidas(): void
+    {
+        $manana = now()->addDay()->toDateString();
+        $vendido = $this->crearEvento($manana, 'Evento con ventas');
+        $sinVentas = $this->crearEvento($manana, 'Evento sin ventas');
+
+        $comprador = User::query()->create([
+            'nombre' => 'Comprador',
+            'email' => 'comprador.orden@test.com',
+            'password' => 'clave12345',
+            'role' => User::ROLE_CLIENTE,
+        ]);
+
+        Ticket::query()->create([
+            'usuario_id' => $comprador->id,
+            'evento_id' => $vendido->id,
+            'codigo_unico' => 'EVT-ORDEN-01',
+            'titular' => 'Comprador',
+            'zona' => 'General',
+            'cantidad' => 4,
+            'precio_pagado' => 10,
+            'total_pagado' => 40,
+        ]);
+
+        $respuesta = $this->getJson('/api/events?orden=populares')->assertOk();
+        $titulos = array_column($respuesta->json('data.events'), 'titulo');
+
+        $this->assertSame([$vendido->titulo], $titulos);
+        $this->assertNotContains($sinVentas->titulo, $titulos);
     }
 }

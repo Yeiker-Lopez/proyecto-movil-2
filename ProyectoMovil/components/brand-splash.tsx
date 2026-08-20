@@ -1,5 +1,5 @@
 import React, { useEffect } from "react";
-import { StyleSheet, Text, View } from "react-native";
+import { StyleSheet, View } from "react-native";
 import Animated, {
   Easing,
   runOnJS,
@@ -15,70 +15,136 @@ import { useAppColors } from "@/src/context/theme-context";
 
 export const BRAND_NAME = "Evenfonic";
 
+/** Retardo entre la entrada de una letra y la siguiente, en milisegundos. */
+const RETARDO_POR_LETRA = 55;
+
+/** Momento en que la marca ya esta completa y puede empezar la salida. */
+const MARCA_COMPLETA = BRAND_NAME.length * RETARDO_POR_LETRA + 420;
+
 interface Props {
   /** Se llama cuando la animacion termina de desvanecerse. */
   onFinish?: () => void;
 }
 
 /**
- * Pantalla de marca con efecto de respiracion.
+ * Una letra de la marca, con su propia entrada.
  *
- * Sin logotipo ni imagen: solo el nombre. La secuencia es
- * aparecer -> respirar -> desvanecer, con escalas muy contenidas (1 a 1.04)
- * para que se perciba como respiracion y no como un zoom.
+ * Va en un componente aparte porque cada letra necesita su propio valor
+ * compartido: los hooks no pueden crearse dentro de un `map`.
+ */
+function Letra({ caracter, indice }: { caracter: string; indice: number }) {
+  const colors = useAppColors();
+  const progreso = useSharedValue(0);
+
+  useEffect(() => {
+    progreso.value = withDelay(
+      indice * RETARDO_POR_LETRA,
+      withTiming(1, {
+        duration: 620,
+        easing: Easing.bezier(0.16, 1, 0.3, 1),
+      }),
+    );
+  }, [indice, progreso]);
+
+  const style = useAnimatedStyle(() => ({
+    opacity: progreso.value,
+    // Cada letra sube a su sitio. El recorrido es corto a proposito: mas
+    // distancia se leeria como un rebote y no como una composicion que asienta.
+    transform: [{ translateY: (1 - progreso.value) * 18 }],
+  }));
+
+  return (
+    <Animated.Text
+      style={[
+        style,
+        { ...Type.hero, color: colors.heading, letterSpacing: -1.2 },
+      ]}
+    >
+      {caracter}
+    </Animated.Text>
+  );
+}
+
+/**
+ * Pantalla de marca.
+ *
+ * Sin logotipo ni imagen: la marca se escribe letra a letra, una regla fina la
+ * subraya extendiendose de izquierda a derecha y el lema aparece al final
+ * cerrando su espaciado. Toda la jerarquia es tipografica, en coherencia con
+ * el resto de la interfaz.
  */
 export function BrandSplash({ onFinish }: Props) {
   const colors = useAppColors();
   const styles = getStyles(colors);
 
-  const opacity = useSharedValue(0);
-  const scale = useSharedValue(0.96);
-  const tagline = useSharedValue(0);
+  const salida = useSharedValue(1);
+  const regla = useSharedValue(0);
+  const lema = useSharedValue(0);
 
   useEffect(() => {
-    const suave = { duration: 900, easing: Easing.bezier(0.22, 1, 0.36, 1) };
-
-    opacity.value = withSequence(
-      withTiming(1, suave),
-      withDelay(700, withTiming(0, { duration: 500 }, (terminado) => {
-        if (terminado && onFinish) {
-          runOnJS(onFinish)();
-        }
-      })),
+    // La regla se dibuja mientras aun caen las ultimas letras: esperar a que
+    // terminen dejaba un hueco muerto que alargaba la espera sin aportar nada.
+    regla.value = withDelay(
+      MARCA_COMPLETA * 0.45,
+      withTiming(1, { duration: 620, easing: Easing.out(Easing.cubic) }),
     );
 
-    // La escala no vuelve a 0.96: encoger al desvanecer parece un fallo.
-    scale.value = withSequence(
-      withTiming(1, suave),
-      withTiming(1.04, { duration: 1400, easing: Easing.inOut(Easing.ease) }),
+    lema.value = withDelay(
+      MARCA_COMPLETA * 0.7,
+      withTiming(1, { duration: 560 }),
     );
 
-    tagline.value = withDelay(400, withTiming(1, { duration: 700 }));
+    salida.value = withSequence(
+      withTiming(1, { duration: MARCA_COMPLETA }),
+      withDelay(
+        420,
+        withTiming(0, { duration: 460 }, (terminado) => {
+          if (terminado && onFinish) {
+            runOnJS(onFinish)();
+          }
+        }),
+      ),
+    );
 
     // Red de seguridad: el splash tapa la pantalla entera, asi que no puede
     // depender solo del callback de la animacion. Si por lo que sea no llega
     // (interrupcion, remontaje, fallo del hilo de UI), se retira igual.
-    const relevo = setTimeout(() => onFinish?.(), 2600);
+    const relevo = setTimeout(() => onFinish?.(), MARCA_COMPLETA + 1600);
 
     return () => clearTimeout(relevo);
-  }, [onFinish, opacity, scale, tagline]);
+  }, [onFinish, salida, regla, lema]);
 
-  const marcaStyle = useAnimatedStyle(() => ({
-    opacity: opacity.value,
-    transform: [{ scale: scale.value }],
+  const salidaStyle = useAnimatedStyle(() => ({ opacity: salida.value }));
+
+  const reglaStyle = useAnimatedStyle(() => ({
+    opacity: regla.value,
+    transform: [{ scaleX: regla.value }],
   }));
 
-  const taglineStyle = useAnimatedStyle(() => ({
-    opacity: tagline.value * opacity.value,
+  const lemaStyle = useAnimatedStyle(() => ({
+    opacity: lema.value,
+    // El espaciado se cierra al aparecer: el lema llega abierto y asienta.
+    letterSpacing: 8 - lema.value * 5,
   }));
 
   return (
     <View style={styles.container}>
-      <Animated.View style={marcaStyle}>
-        <Text style={styles.brand}>{BRAND_NAME}</Text>
-      </Animated.View>
-      <Animated.View style={taglineStyle}>
-        <Text style={styles.tagline}>EXPERIENCIAS EN MANTA</Text>
+      <Animated.View style={[styles.centro, salidaStyle]}>
+        <View style={styles.marca}>
+          {BRAND_NAME.split("").map((caracter, indice) => (
+            <Letra
+              key={`${caracter}-${indice}`}
+              caracter={caracter}
+              indice={indice}
+            />
+          ))}
+        </View>
+
+        <Animated.View style={[styles.regla, reglaStyle]} />
+
+        <Animated.Text style={[styles.lema, lemaStyle]}>
+          EXPERIENCIAS EN MANTA
+        </Animated.Text>
       </Animated.View>
     </View>
   );
@@ -94,16 +160,19 @@ const getStyles = (
       justifyContent: "center",
       backgroundColor: colors.background,
     },
-    brand: {
-      ...Type.hero,
-      color: colors.heading,
-      // El espaciado entre letras es lo que da el aire corporativo.
-      letterSpacing: -1.2,
+    centro: { alignItems: "center" },
+    marca: { flexDirection: "row" },
+    /** Regla fina bajo la marca. Es el unico trazo de toda la pantalla. */
+    regla: {
+      height: 2,
+      width: 72,
+      borderRadius: 1,
+      backgroundColor: colors.accent,
+      marginTop: Space.md,
     },
-    tagline: {
+    lema: {
       ...Type.caption,
       color: colors.secondaryText,
-      letterSpacing: 3,
-      marginTop: Space.sm,
+      marginTop: Space.md,
     },
   });

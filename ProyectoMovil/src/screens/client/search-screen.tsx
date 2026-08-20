@@ -25,6 +25,8 @@ import {
   EVENT_CATEGORIES,
   PRICE_FILTERS,
   dateFilterToParam,
+  paramToDateFilter,
+  paramToPriceFilter,
   priceFilterToParam,
   type DateFilter,
   type PriceFilter,
@@ -32,7 +34,11 @@ import {
 
 export function SearchScreen() {
   const router = useRouter();
-  const params = useLocalSearchParams<{ category?: string }>();
+  const params = useLocalSearchParams<{
+    category?: string;
+    precio?: string;
+    fecha?: string;
+  }>();
   const colors = useAppColors();
   const styles = getStyles(colors);
   const [events, setEvents] = useState<EventItem[]>([]);
@@ -85,13 +91,31 @@ export function SearchScreen() {
     loadFirstPage();
   }, [loadFirstPage]);
 
+  // Las secciones de la portada abren esta pantalla con su filtro ya puesto,
+  // de modo que «Ver todos» continua exactamente el criterio que el usuario
+  // venia mirando en lugar de devolverle un listado sin filtrar.
   useFocusEffect(
     useCallback(() => {
-      if (params.category) {
-        setActiveCategory(String(params.category));
-        setFiltersOpen(true);
+      const categoria = params.category ? String(params.category) : null;
+      const precio = paramToPriceFilter(params.precio);
+      const fecha = paramToDateFilter(params.fecha);
+
+      if (!categoria && !precio && !fecha) {
+        return;
       }
-    }, [params.category]),
+
+      if (categoria) {
+        setActiveCategory(categoria);
+      }
+      if (precio) {
+        setActivePrice(precio);
+      }
+      if (fecha) {
+        setActiveDate(fecha);
+      }
+
+      setFiltersOpen(true);
+    }, [params.category, params.precio, params.fecha]),
   );
 
   const loadMore = async () => {

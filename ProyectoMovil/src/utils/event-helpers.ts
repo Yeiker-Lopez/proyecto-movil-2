@@ -127,6 +127,30 @@ export function priceFilterToParam(filter: PriceFilter | null): string | undefin
 }
 
 /**
+ * Traduccion inversa: del valor de la API a la etiqueta visible.
+ *
+ * La necesita «Explorar» cuando llega desde una seccion de la portada con un
+ * filtro ya aplicado. Devuelve `null` ante cualquier valor desconocido, de
+ * modo que un enlace mal formado deja la pantalla sin filtrar en vez de en un
+ * estado imposible.
+ */
+export function paramToDateFilter(value?: string | null): DateFilter | null {
+  const encontrado = DATE_FILTERS.find(
+    (filtro) => DATE_FILTER_PARAMS[filtro] === value,
+  );
+
+  return encontrado ?? null;
+}
+
+export function paramToPriceFilter(value?: string | null): PriceFilter | null {
+  const encontrado = PRICE_FILTERS.find(
+    (filtro) => PRICE_FILTER_PARAMS[filtro] === value,
+  );
+
+  return encontrado ?? null;
+}
+
+/**
  * Lunes y domingo de la semana a la que pertenece `reference`, como fechas
  * `YYYY-MM-DD`. La semana empieza en lunes para coincidir con el
  * `startOfWeek()` de Carbon que usa la API.

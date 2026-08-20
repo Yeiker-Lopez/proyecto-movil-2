@@ -35,6 +35,13 @@ class EventController extends Controller
         if ($request->filled('categoria')) {
             $query->where('categoria', 'ilike', $request->string('categoria')->trim()->value());
         }
+        // La portada pide los destacados al servidor. Antes se filtraba en el
+        // movil sobre la primera pagina, de modo que un destacado que cayera
+        // fuera de los 15 primeros era invisible.
+        if ($request->boolean('destacados')) {
+            $query->where('destacado', true);
+        }
+
         if ($request->filled('precio')) {
             match ($request->string('precio')->lower()->value()) {
                 'gratis' => $query->where('precio', '<=', 0),
@@ -64,6 +71,31 @@ class EventController extends Controller
         // los mas proximos, de modo que un evento publicado hace un mes que
         // ocurre manana no aparecia. created_at queda solo como desempate.
         $porPagina = min(max($request->integer('per_page', 15), 1), 50);
+
+        // El orden por defecto es la proximidad del evento. `orden` permite a
+        // la portada pedir secciones distintas sin traerse el catalogo entero
+        // al movil y reordenarlo alli.
+        //
+        // NULLS LAST es imprescindible: en PostgreSQL un DESC coloca los nulos
+        // primero, asi que sin esto «Mejor valorados» abriria con los eventos
+        // que todavia no tienen ninguna resena.
+        // Cada orden exige ademas que el evento tenga el dato por el que se
+        // ordena. Sin el `has()`, «Mejor valorados» devolvia el catalogo
+        // entero: como ningun evento tiene resenas todavia, todos empataban en
+        // nulo y la seccion quedaba indistinguible de un listado normal. Que
+        // devuelva cero es la respuesta correcta: la portada oculta las
+        // secciones vacias y volvera a mostrarla en cuanto haya resenas.
+        match ($request->string('orden')->lower()->value()) {
+            'calificacion' => $query
+                ->has('reviews')
+                ->orderByRaw('promedio_calificacion_avg DESC NULLS LAST')
+                ->orderByDesc('reviews_count'),
+            'populares' => $query
+                ->has('tickets')
+                ->orderByRaw('entradas_vendidas_sum DESC NULLS LAST'),
+            default => null,
+        };
+
         $eventos = $query
             ->orderBy('fecha')
             ->orderBy('hora_inicio')
