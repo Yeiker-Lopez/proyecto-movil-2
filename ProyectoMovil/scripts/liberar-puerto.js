@@ -9,10 +9,10 @@
 
 const { execSync } = require("node:child_process");
 
-const PUERTO = Number(process.argv[2] ?? 8081);
+const PUERTO_POR_DEFECTO = 8081;
 
 /** Devuelve los PID que escuchan en el puerto, sin duplicados. */
-function buscarProcesos() {
+function buscarProcesos(PUERTO) {
   try {
     if (process.platform === "win32") {
       const salida = execSync(`netstat -ano -p tcp`, { encoding: "utf8" });
@@ -33,25 +33,49 @@ function buscarProcesos() {
   }
 }
 
-const pids = buscarProcesos();
+/**
+ * Deja el puerto libre, deteniendo lo que lo ocupe.
+ *
+ * Devuelve cuantos procesos hubo que parar, por si quien llama quiere avisar.
+ */
+function liberarPuerto(puerto = PUERTO_POR_DEFECTO) {
+  const pids = buscarProcesos(puerto);
 
-if (pids.length === 0) {
-  console.log(`Puerto ${PUERTO} libre.`);
-  process.exit(0);
+  if (pids.length === 0) {
+    return 0;
+  }
+
+  let detenidos = 0;
+
+  for (const pid of pids) {
+    try {
+      if (process.platform === "win32") {
+        execSync(`taskkill /PID ${pid} /F /T`, { stdio: "ignore" });
+      } else {
+        process.kill(Number(pid), "SIGKILL");
+      }
+      detenidos += 1;
+    } catch {
+      console.warn(
+        `Puerto ${puerto}: no se pudo detener el proceso ${pid}. ` +
+          `Cierralo a mano antes de seguir.`,
+      );
+    }
+  }
+
+  return detenidos;
 }
 
-for (const pid of pids) {
-  try {
-    if (process.platform === "win32") {
-      execSync(`taskkill /PID ${pid} /F /T`, { stdio: "ignore" });
-    } else {
-      process.kill(Number(pid), "SIGKILL");
-    }
-    console.log(`Puerto ${PUERTO}: detenido el proceso ${pid}.`);
-  } catch {
-    console.warn(
-      `Puerto ${PUERTO}: no se pudo detener el proceso ${pid}. ` +
-        `Cierralo a mano antes de seguir.`,
-    );
-  }
+module.exports = { liberarPuerto };
+
+// Tambien se puede ejecutar suelto: `node scripts/liberar-puerto.js 8081`.
+if (require.main === module) {
+  const puerto = Number(process.argv[2] ?? PUERTO_POR_DEFECTO);
+  const detenidos = liberarPuerto(puerto);
+
+  console.log(
+    detenidos === 0
+      ? `Puerto ${puerto} libre.`
+      : `Puerto ${puerto}: detenidos ${detenidos} proceso(s).`,
+  );
 }

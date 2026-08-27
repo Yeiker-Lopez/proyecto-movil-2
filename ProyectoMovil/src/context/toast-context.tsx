@@ -9,6 +9,7 @@ import React, {
 import { Animated, Pressable, StyleSheet, Text } from "react-native";
 
 import { useAppColors } from "@/src/context/theme-context";
+import { Fuente } from "@/constants/theme";
 
 export type ToastType = "success" | "error" | "info";
 
@@ -113,7 +114,7 @@ const getStyles = (
       right: 16,
       bottom: 88,
       zIndex: 9999,
-      elevation: 20,
+      elevation: 6,
     },
     banner: {
       flexDirection: "row",
@@ -125,9 +126,9 @@ const getStyles = (
       gap: 10,
       shadowColor: colors.cardShadow,
       shadowOffset: { width: 0, height: 6 },
-      shadowOpacity: 0.15,
+      shadowOpacity: 0.09,
       shadowRadius: 12,
-      elevation: 8,
+      elevation: 6,
     },
     success: {
       backgroundColor: colors.successSoft,
@@ -143,7 +144,7 @@ const getStyles = (
     },
     icon: {
       color: colors.heading,
-      fontWeight: "900",
+      fontWeight: "900", fontFamily: Fuente.extra,
       fontSize: 14,
       marginTop: 1,
     },
@@ -152,6 +153,6 @@ const getStyles = (
       color: colors.heading,
       fontSize: 13,
       lineHeight: 19,
-      fontWeight: "600",
+      fontWeight: "600", fontFamily: Fuente.semi,
     },
   });

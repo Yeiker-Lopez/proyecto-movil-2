@@ -58,6 +58,9 @@ export interface ApiUser {
   celular?: string | null;
   created_at?: string;
   cedula?: string | null;
+  /** Enmascarada por la API; solo sirve para saber si esta puesta. */
+  ciudad?: string | null;
+  fecha_nacimiento?: string | null;
 }
 
 export interface ApiEvent {
@@ -129,6 +132,14 @@ export function mapApiUserToAuthUser(user: ApiUser) {
     organizerStatus: (user.estado_organizador ?? null) as OrganizerStatus,
     rejectionReason: user.motivo_rechazo ?? null,
     venueName: user.nombre_local ?? null,
+    // Datos de perfil que la API ya devolvia y este mapeador tiraba. Hacen
+    // falta para saber cuanto queda por rellenar y desde cuando existe la
+    // cuenta.
+    ciudad: user.ciudad ?? null,
+    celular: user.celular ?? null,
+    cedula: user.cedula ?? null,
+    fechaNacimiento: user.fecha_nacimiento ?? null,
+    createdAt: user.created_at ?? null,
   };
 }
 
