@@ -38,6 +38,10 @@ class RegisterRequest extends ApiFormRequest
             // registra con RUC, que anade el sufijo 001.
             'cedula' => ['required', 'string', 'regex:/^\d{10}(\d{3})?$/', 'unique:users,cedula'],
             'celular' => ['required', 'string', 'regex:/^0?9\d{8}$/'],
+            // Mayoria de edad: la compra de entradas implica un contrato y
+            // varios eventos del catalogo son solo para adultos.
+            'fecha_nacimiento' => ['required', 'date', 'before_or_equal:'.now()->subYears(18)->toDateString()],
+            'ciudad' => ['required', 'string', 'min:2', 'max:120'],
             'acepta_terminos' => ['required', 'accepted'],
         ];
         if ($this->esOrganizador()) {
@@ -46,6 +50,11 @@ class RegisterRequest extends ApiFormRequest
             // Antifraude: sin fotos del sitio no se puede validar que exista.
             $reglas['fotos_local'] = ['required', 'array', 'min:1', 'max:5'];
             $reglas['fotos_local.*'] = ['image', 'mimes:jpeg,jpg,png,webp', 'max:5120'];
+            // RUC ecuatoriano: 13 digitos terminados en 001. Es lo que permite
+            // emitir facturas, asi que sin el no se puede cobrar una entrada.
+            $reglas['ruc'] = ['required', 'string', 'regex:/^\d{10}001$/', 'unique:users,ruc'];
+            $reglas['direccion_local'] = ['required', 'string', 'min:5', 'max:255'];
+            $reglas['web_o_red'] = ['nullable', 'string', 'max:255'];
         }
 
         return $reglas;
@@ -58,6 +67,13 @@ class RegisterRequest extends ApiFormRequest
     {
         return [
             'perfil.required' => 'Indica si quieres asistir u organizar eventos.',
+            'fecha_nacimiento.required' => 'Necesitamos tu fecha de nacimiento.',
+            'fecha_nacimiento.before_or_equal' => 'Debes ser mayor de 18 anos para crear una cuenta.',
+            'ciudad.required' => 'Dinos en que ciudad estas.',
+            'ruc.required' => 'El RUC es obligatorio para poder emitir facturas de tus entradas.',
+            'ruc.regex' => 'El RUC son 13 digitos y termina en 001.',
+            'ruc.unique' => 'Ya hay una cuenta registrada con ese RUC.',
+            'direccion_local.required' => 'Indica la direccion de tu local.',
             'perfil.in' => 'El perfil seleccionado no es válido.',
             'nombre.required' => 'Ingresa tus nombres y apellidos.',
             'nombre.min' => 'El nombre debe tener al menos 2 caracteres.',
