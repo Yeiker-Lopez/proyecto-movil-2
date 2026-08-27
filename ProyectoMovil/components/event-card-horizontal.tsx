@@ -1,8 +1,10 @@
+import { Ionicons } from "@expo/vector-icons";
 import React from "react";
 import { Image, Pressable, StyleSheet, Text, View } from "react-native";
 
-import { Glyph, Space, Type } from "@/constants/theme";
+import { Fuente, Space, Type } from "@/constants/theme";
 import { useAppColors } from "@/src/context/theme-context";
+import { formatShortDate } from "@/src/utils/event-helpers";
 import type { EventItem } from "@/src/types";
 
 interface Props {
@@ -15,11 +17,12 @@ interface Props {
 }
 
 /**
- * Tarjeta de evento de la cuadricula horizontal.
+ * Fila de evento de la cuadricula horizontal.
  *
- * Composicion fija: imagen a la izquierda, datos a la derecha. Sin iconos: la
- * etiqueta de guardar es la palabra «Guardar», el separador es un punto medio
- * y la nota se escribe. La jerarquia la marcan el peso y el tamano.
+ * Miniatura a la izquierda, titulo y datos en el centro, etiqueta de precio a
+ * la derecha. La etiqueta cambia de tratamiento segun el evento: coral llena
+ * cuando es gratis —porque es el gancho— y sobria cuando tiene precio, para
+ * que un catalogo de pago no acabe siendo una pared de rojo.
  */
 export function EventCardHorizontal({
   event,
@@ -31,42 +34,63 @@ export function EventCardHorizontal({
   const colors = useAppColors();
   const styles = getStyles(colors);
 
-  const precio = event.price === 0 ? "Gratis" : `Desde $${event.price}`;
-  const nota = event.rating ? `Nota: ${event.rating.toFixed(1)}` : "Top";
+  const gratis = event.price === 0 || event.price === null;
+  const etiqueta = gratis ? "GRATIS" : `$${event.price?.toFixed(2)}`;
 
   return (
-    <Pressable style={styles.card} onPress={onPress} accessibilityRole="button">
-      <View style={styles.imageWrapper}>
-        <Image source={{ uri: event.image }} style={styles.image} />
-        <Pressable
-          onPress={onToggleSave}
-          style={styles.saveTag}
-          hitSlop={6}
-          accessibilityRole="button"
-          accessibilityLabel={saved ? "Quitar de guardados" : "Guardar evento"}
-        >
-          <Text style={styles.saveTagText}>
-            {saved ? "Guardado" : "Guardar"}
-          </Text>
-        </Pressable>
-      </View>
+    <Pressable
+      style={styles.card}
+      onPress={onPress}
+      accessibilityRole="button"
+      accessibilityLabel={`${event.title}. ${gratis ? "Entrada libre" : etiqueta}`}
+    >
+      <Image source={{ uri: event.image }} style={styles.imagen} />
 
       <View style={styles.info}>
-        <Text style={styles.distance} numberOfLines={1}>
-          {distance ? `${distance} ${Glyph.bullet} ` : ""}
-          {event.city}
-        </Text>
-
-        <Text style={styles.title} numberOfLines={2}>
+        <Text style={styles.titulo} numberOfLines={1}>
           {event.title}
         </Text>
 
-        <View style={styles.footer}>
-          <Text style={styles.price} numberOfLines={1}>
-            {precio}
+        <View style={styles.meta}>
+          <Text style={styles.fecha} numberOfLines={1}>
+            {formatShortDate(event.date)} · {event.time}
           </Text>
-          <Text style={styles.rating}>{nota}</Text>
         </View>
+
+        <View style={styles.lugarFila}>
+          <Ionicons
+            name="location-outline"
+            size={12}
+            color={colors.secondaryText}
+          />
+          <Text style={styles.lugar} numberOfLines={1}>
+            {distance ? `${distance} · ` : ""}
+            {event.city}
+          </Text>
+        </View>
+      </View>
+
+      <View style={styles.derecha}>
+        <View style={[styles.etiqueta, gratis && styles.etiquetaGratis]}>
+          <Text
+            style={[styles.etiquetaTexto, gratis && styles.etiquetaTextoGratis]}
+          >
+            {etiqueta}
+          </Text>
+        </View>
+
+        <Pressable
+          onPress={onToggleSave}
+          hitSlop={10}
+          accessibilityRole="button"
+          accessibilityLabel={saved ? "Quitar de guardados" : "Guardar evento"}
+        >
+          <Ionicons
+            name={saved ? "heart" : "heart-outline"}
+            size={18}
+            color={saved ? colors.accent : colors.secondaryText}
+          />
+        </Pressable>
       </View>
     </Pressable>
   );
@@ -78,65 +102,57 @@ const getStyles = (
   StyleSheet.create({
     card: {
       flexDirection: "row",
-      backgroundColor: colors.surface,
-      borderRadius: 18,
+      alignItems: "center",
+      backgroundColor: colors.surfaceAlt,
+      borderRadius: 16,
       padding: Space.sm + 2,
-      gap: Space.md - 4,
-      borderWidth: StyleSheet.hairlineWidth,
-      borderColor: colors.border,
+      gap: Space.sm + 4,
     },
-    imageWrapper: { position: "relative" },
-    image: {
-      width: 96,
-      height: 96,
-      borderRadius: 14,
+    imagen: {
+      width: 56,
+      height: 56,
+      borderRadius: 12,
       backgroundColor: colors.primarySoft,
     },
-    /** Etiqueta translucida en la esquina superior derecha de la imagen. */
-    saveTag: {
-      position: "absolute",
-      top: 6,
-      right: 6,
-      backgroundColor: "rgba(255,255,255,0.82)",
-      borderRadius: 999,
-      paddingHorizontal: Space.sm,
-      paddingVertical: 3,
-    },
-    saveTagText: {
-      fontSize: 10,
-      fontWeight: "700",
-      color: "#1A1A1A",
-      letterSpacing: 0.2,
-    },
-    info: { flex: 1, justifyContent: "space-between", minWidth: 0 },
-    distance: {
-      ...Type.caption,
-      color: colors.secondaryText,
-      letterSpacing: 0.2,
-    },
-    title: {
+    info: { flex: 1, minWidth: 0 },
+    titulo: {
       ...Type.bodyStrong,
+      fontSize: 15,
+      fontFamily: Fuente.negrita,
       color: colors.heading,
-      fontWeight: "700",
+    },
+    meta: { marginTop: 3 },
+    fecha: { ...Type.caption, fontSize: 11.5, color: colors.secondaryText },
+    lugarFila: {
+      flexDirection: "row",
+      alignItems: "center",
+      gap: 3,
       marginTop: 2,
     },
-    footer: {
-      flexDirection: "row",
-      alignItems: "flex-end",
-      justifyContent: "space-between",
-      marginTop: Space.sm,
-      gap: Space.sm,
-    },
-    price: {
+    lugar: {
       ...Type.caption,
-      color: colors.text,
-      fontWeight: "700",
+      fontSize: 11.5,
+      color: colors.secondaryText,
       flexShrink: 1,
     },
-    /** La nota en coral es el unico color fuerte de la tarjeta. */
-    rating: {
-      ...Type.caption,
-      color: colors.accentText,
-      fontWeight: "800",
+    derecha: { alignItems: "center", gap: Space.sm },
+    etiqueta: {
+      borderRadius: 8,
+      paddingHorizontal: Space.sm + 2,
+      paddingVertical: Space.xs + 1,
+      borderWidth: 1,
+      borderColor: colors.border,
+      backgroundColor: colors.surface,
     },
+    etiquetaGratis: {
+      backgroundColor: colors.accent,
+      borderColor: colors.accent,
+    },
+    etiquetaTexto: {
+      ...Type.overline,
+      fontSize: 10.5,
+      color: colors.heading,
+      letterSpacing: 0.2,
+    },
+    etiquetaTextoGratis: { color: "#FFFFFF", letterSpacing: 0.8 },
   });
