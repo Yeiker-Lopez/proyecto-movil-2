@@ -16,6 +16,7 @@ import {
 } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
 import type { EventItem } from "@/src/types";
+import { Fuente } from "@/constants/theme";
 
 export function OrganizerStatsScreen() {
   const colors = useAppColors();
@@ -101,7 +102,7 @@ const getStyles = (
   colors: typeof import("@/constants/theme").AppThemeColors.light,
 ) =>
   StyleSheet.create({
-    container: { flex: 1, backgroundColor: colors.background },
+    container: { flex: 1, backgroundColor: "transparent", },
     content: { paddingHorizontal: 20, paddingBottom: 32 },
     subtitle: { color: colors.secondaryText, marginBottom: 16 },
     statsRow: { flexDirection: "row", gap: 10, marginBottom: 16 },
@@ -113,7 +114,7 @@ const getStyles = (
       borderWidth: 1,
       borderColor: colors.border,
     },
-    statValue: { color: colors.accentText, fontSize: 20, fontWeight: "800" },
+    statValue: { color: colors.accentText, fontSize: 20, fontWeight: "800", fontFamily: Fuente.extra },
     statGreen: { color: colors.success },
     statLabel: { color: colors.secondaryText, fontSize: 12, marginTop: 4 },
     eventRow: {
@@ -124,6 +125,6 @@ const getStyles = (
       borderWidth: 1,
       borderColor: colors.border,
     },
-    eventTitle: { color: colors.heading, fontWeight: "700" },
+    eventTitle: { color: colors.heading, fontWeight: "700", fontFamily: Fuente.negrita },
     eventMeta: { color: colors.secondaryText, fontSize: 12, marginTop: 6 },
   });

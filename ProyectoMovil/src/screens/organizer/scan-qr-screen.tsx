@@ -19,6 +19,7 @@ import {
   validateAndScanTicket,
   type ScanHistoryItem,
 } from "@/src/services/organizer-service";
+import { Fuente } from "@/constants/theme";
 
 type ResultState = {
   status: "valid" | "used" | "not_found" | "forbidden";
@@ -258,7 +259,7 @@ const getStyles = (
   colors: typeof import("@/constants/theme").AppThemeColors.light,
 ) =>
   StyleSheet.create({
-    container: { flex: 1, backgroundColor: colors.background },
+    container: { flex: 1, backgroundColor: "transparent", },
     content: { paddingBottom: 32 },
   loadingText: { padding: 20, color: colors.heading },
   cameraWrap: {
@@ -278,7 +279,7 @@ const getStyles = (
     marginTop: 8,
     paddingVertical: 6,
   },
-  backToEventsText: { color: colors.primaryStrong, fontSize: 14, fontWeight: "700" },
+  backToEventsText: { color: colors.primaryStrong, fontSize: 14, fontWeight: "700", fontFamily: Fuente.negrita },
   cameraPaused: {
     alignItems: "center",
     justifyContent: "center",
@@ -306,7 +307,7 @@ const getStyles = (
   resultValid: { backgroundColor: "#e8f6ee" },
   resultUsed: { backgroundColor: "#fdecea" },
   resultMissing: { backgroundColor: "#fff8e6" },
-  resultTitle: { color: colors.heading, fontWeight: "800", fontSize: 15 },
+  resultTitle: { color: colors.heading, fontWeight: "800", fontFamily: Fuente.extra, fontSize: 15 },
   resultMeta: { color: colors.secondaryText, marginTop: 6, fontSize: 13 },
   historyBox: {
     backgroundColor: colors.surface,
@@ -318,7 +319,7 @@ const getStyles = (
   historyTitle: {
     color: colors.heading,
     fontSize: 16,
-    fontWeight: "700",
+    fontWeight: "700", fontFamily: Fuente.negrita,
     marginBottom: 8,
   },
   historyItem: { color: colors.secondaryText, fontSize: 13, marginBottom: 6 },
@@ -330,5 +331,5 @@ const getStyles = (
     paddingVertical: 14,
     alignItems: "center",
   },
-  permissionButtonText: { color: "#fff", fontWeight: "800" },
+  permissionButtonText: { color: "#fff", fontWeight: "800", fontFamily: Fuente.extra },
   });

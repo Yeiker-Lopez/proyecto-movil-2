@@ -23,6 +23,7 @@ import {
   getSalesByEvent,
 } from "@/src/services/organizer-service";
 import type { EventItem } from "@/src/types";
+import { Fuente } from "@/constants/theme";
 
 export function DashboardScreen() {
   const router = useRouter();
@@ -213,7 +214,7 @@ const getStyles = (
   colors: typeof import("@/constants/theme").AppThemeColors.light,
 ) =>
   StyleSheet.create({
-    container: { flex: 1, backgroundColor: colors.background },
+    container: { flex: 1, backgroundColor: "transparent", },
     content: { paddingBottom: 100 },
     body: { paddingHorizontal: 20, paddingTop: 8 },
     // El margen lateral que antes daba `body` a las tarjetas, ahora que cada
@@ -224,7 +225,7 @@ const getStyles = (
       marginBottom: 16,
       paddingVertical: 6,
     },
-    backToEventsText: { color: colors.primaryStrong, fontSize: 14, fontWeight: "700" },
+    backToEventsText: { color: colors.primaryStrong, fontSize: 14, fontWeight: "700", fontFamily: Fuente.negrita },
     statsRow: {
       flexDirection: "row",
       gap: 10,
@@ -238,7 +239,7 @@ const getStyles = (
       borderWidth: 1,
       borderColor: colors.border,
     },
-    statValue: { color: colors.accentText, fontSize: 18, fontWeight: "800" },
+    statValue: { color: colors.accentText, fontSize: 18, fontWeight: "800", fontFamily: Fuente.extra },
     statGreen: { color: colors.success },
     statLabel: { color: colors.secondaryText, fontSize: 11, marginTop: 4 },
     sectionHeader: {
@@ -250,7 +251,7 @@ const getStyles = (
     sectionTitle: {
       color: colors.heading,
       fontSize: 18,
-      fontWeight: "700",
+      fontWeight: "700", fontFamily: Fuente.negrita,
     },
     sectionHint: { color: colors.secondaryText, fontSize: 11 },
     eventCard: {
@@ -265,12 +266,12 @@ const getStyles = (
     },
     thumb: { width: 64, height: 64, borderRadius: 12 },
     eventInfo: { flex: 1, marginLeft: 12 },
-    eventTitle: { color: colors.heading, fontSize: 16, fontWeight: "700" },
+    eventTitle: { color: colors.heading, fontSize: 16, fontWeight: "700", fontFamily: Fuente.negrita },
     eventMeta: { color: colors.secondaryText, fontSize: 12, marginTop: 6 },
     eventPrice: {
       color: colors.accentText,
       fontSize: 14,
-      fontWeight: "700",
+      fontWeight: "700", fontFamily: Fuente.negrita,
       marginTop: 8,
     },
     scanButton: {
@@ -280,7 +281,7 @@ const getStyles = (
       paddingVertical: 8,
       marginLeft: 8,
     },
-    scanText: { color: "#fff", fontWeight: "800", fontSize: 12 },
+    scanText: { color: "#fff", fontWeight: "800", fontFamily: Fuente.extra, fontSize: 12 },
     swipeActions: { flexDirection: "row", marginBottom: 12, marginLeft: 8 },
     editAction: {
       backgroundColor: colors.heading,
@@ -296,5 +297,5 @@ const getStyles = (
       borderTopRightRadius: 16,
       borderBottomRightRadius: 16,
     },
-    actionText: { color: "#fff", fontWeight: "700" },
+    actionText: { color: colors.onHeading, fontWeight: "700", fontFamily: Fuente.negrita },
   });

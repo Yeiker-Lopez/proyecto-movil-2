@@ -1,8 +1,9 @@
-import { LinearGradient } from "expo-linear-gradient";
 import React from "react";
 import { StyleSheet, Text, View } from "react-native";
 
 import { Logo } from "@/components/logo";
+import { ModeSwitch } from "@/components/mode-switch";
+import { Fuente, Space, Type } from "@/constants/theme";
 import { useAppColors } from "@/src/context/theme-context";
 
 interface OrganizerHeroHeaderProps {
@@ -12,6 +13,12 @@ interface OrganizerHeroHeaderProps {
   children?: React.ReactNode;
 }
 
+/**
+ * Cabecera de las pantallas del organizador.
+ *
+ * Sobre superficie blanca, no sobre degradado: el color lo ponen las tarjetas
+ * y las etiquetas, de modo que la cabecera no compite con el contenido.
+ */
 export function OrganizerHeroHeader({
   greeting,
   title,
@@ -22,18 +29,21 @@ export function OrganizerHeroHeader({
   const styles = getStyles(colors);
 
   return (
-    <LinearGradient
-      colors={[colors.headerStart, colors.headerEnd]}
-      style={styles.hero}
-    >
+    <View style={styles.hero}>
       <View style={styles.topRow}>
-        <Logo variant="sobreColor" />
+        <Logo />
+      </View>
+
+      {/* Mismo control que en la portada del cliente, en el mismo sitio: el
+          cambio de cara se hace siempre igual, se venga de donde se venga. */}
+      <View style={styles.interruptor}>
+        <ModeSwitch mode="organizar" />
       </View>
       <Text style={styles.greeting}>{greeting}</Text>
       <Text style={styles.heroTitle}>{title}</Text>
       <Text style={styles.heroDescription}>{description}</Text>
       {children}
-    </LinearGradient>
+    </View>
   );
 }
 
@@ -42,32 +52,30 @@ const getStyles = (
 ) =>
   StyleSheet.create({
     hero: {
-      paddingHorizontal: 20,
-      paddingTop: 12,
-      paddingBottom: 28,
-      borderBottomLeftRadius: 28,
-      borderBottomRightRadius: 28,
+      paddingHorizontal: Space.lg,
+      paddingTop: Space.sm,
+      paddingBottom: Space.lg,
+      backgroundColor: colors.surface,
+      borderBottomWidth: StyleSheet.hairlineWidth,
+      borderBottomColor: colors.border,
     },
-    topRow: {
-      alignItems: "center",
-    },
+    topRow: { alignItems: "flex-start" },
+    interruptor: { marginTop: Space.md },
     greeting: {
-      color: "#fff",
-      fontSize: 16,
-      marginTop: 8,
-      marginBottom: 4,
+      ...Type.caption,
+      color: colors.secondaryText,
+      marginTop: Space.md,
     },
     heroTitle: {
-      color: "#fff",
-      fontSize: 24,
-      fontWeight: "800",
-      marginBottom: 6,
+      ...Type.heading,
+      fontFamily: Fuente.extra,
+      color: colors.heading,
+      marginTop: 2,
     },
     heroDescription: {
-      color: "#fff",
-      fontSize: 14,
-      marginBottom: 16,
-      lineHeight: 20,
-      opacity: 0.9,
+      ...Type.body,
+      color: colors.secondaryText,
+      marginTop: Space.xs,
+      marginBottom: Space.md,
     },
   });
