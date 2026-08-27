@@ -1,7 +1,7 @@
 import React from "react";
 import { StyleSheet, Text, View } from "react-native";
 
-import { Glyph, Type } from "@/constants/theme";
+import { Glyph, Type, Fuente } from "@/constants/theme";
 import { useAppColors } from "@/src/context/theme-context";
 import { BRAND_NAME } from "@/components/brand-splash";
 
@@ -68,10 +68,12 @@ const getStyles = (
     puntoSobreColor: { color: colors.primary },
     tagline: {
       fontSize: 10,
-      fontWeight: "700",
+      fontWeight: "700", fontFamily: Fuente.negrita,
       letterSpacing: 2.4,
       color: colors.secondaryText,
       marginTop: 2,
     },
-    taglineSobreColor: { color: "rgba(255,255,255,0.82)" },
+    // A 10 px el lema es texto pequeno: al 82% de opacidad se quedaba en
+    // 3.59:1 sobre el degradado, por debajo del minimo AA.
+    taglineSobreColor: { color: "#FFFFFF", opacity: 1 },
   });

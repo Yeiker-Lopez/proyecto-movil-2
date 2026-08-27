@@ -13,9 +13,14 @@ export type RegisterFormErrors = {
   confirmPassword?: string;
   cedula?: string;
   celular?: string;
+  birthDate?: string;
+  city?: string;
   acceptedTerms?: string;
   venueName?: string;
   eventTypes?: string;
+  ruc?: string;
+  venueAddress?: string;
+  venueLink?: string;
   venuePhotos?: string;
   form?: string;
 };
@@ -29,6 +34,15 @@ export type RegisterFormErrors = {
  */
 const CEDULA_REGEX = /^\d{10}(\d{3})?$/;
 const CELULAR_REGEX = /^0?9\d{8}$/;
+
+/** RUC ecuatoriano: 13 digitos que terminan en 001. */
+const RUC_REGEX = /^\d{10}001$/;
+
+/** Fecha en formato `YYYY-MM-DD`. */
+const FECHA_REGEX = /^\d{4}-\d{2}-\d{2}$/;
+
+/** La API exige mayoria de edad para crear una cuenta. */
+export const EDAD_MINIMA = 18;
 
 /** La contraseña minima la fija la API en 8 caracteres. */
 export const MIN_PASSWORD_LENGTH = 8;
@@ -68,10 +82,35 @@ export interface RegisterFormValues {
   confirmPassword: string;
   cedula: string;
   celular: string;
+  birthDate: string;
+  city: string;
   acceptedTerms: boolean;
   venueName: string;
   eventTypes: string;
+  ruc: string;
+  venueAddress: string;
+  venueLink: string;
   venuePhotos: string[];
+}
+
+/**
+ * Anos cumplidos a dia de hoy.
+ *
+ * Se compara mes y dia, no solo el ano: quien nacio en diciembre de hace
+ * dieciocho anos todavia no los ha cumplido.
+ */
+export function edadEnAnos(fechaISO: string, hoy: Date = new Date()): number {
+  const [ano, mes, dia] = fechaISO.split("-").map(Number);
+  let edad = hoy.getFullYear() - ano;
+
+  const cumpleEsteAno =
+    hoy.getMonth() + 1 > mes || (hoy.getMonth() + 1 === mes && hoy.getDate() >= dia);
+
+  if (!cumpleEsteAno) {
+    edad -= 1;
+  }
+
+  return edad;
 }
 
 export function validateRegisterForm(
@@ -127,12 +166,36 @@ export function validateRegisterForm(
     errors.acceptedTerms = "Debes aceptar los términos y condiciones.";
   }
 
+  if (!values.birthDate) {
+    errors.birthDate = "Selecciona tu fecha de nacimiento.";
+  } else if (!FECHA_REGEX.test(values.birthDate)) {
+    errors.birthDate = "La fecha no tiene un formato válido.";
+  } else if (edadEnAnos(values.birthDate) < EDAD_MINIMA) {
+    errors.birthDate = `Debes tener al menos ${EDAD_MINIMA} años para crear una cuenta.`;
+  }
+
+  if (!values.city.trim()) {
+    errors.city = "Indica tu ciudad.";
+  } else if (values.city.trim().length < 2) {
+    errors.city = "El nombre de la ciudad es demasiado corto.";
+  }
+
   if (values.profile === "organizador") {
     if (!values.venueName.trim()) {
       errors.venueName = "Ingresa el nombre de tu local o empresa.";
     }
     if (!values.eventTypes.trim()) {
       errors.eventTypes = "Indica qué tipo de eventos organizas.";
+    }
+    if (!values.ruc.trim()) {
+      errors.ruc = "El RUC es obligatorio para facturar tus entradas.";
+    } else if (!RUC_REGEX.test(values.ruc.trim())) {
+      errors.ruc = "El RUC son 13 dígitos y termina en 001.";
+    }
+    if (!values.venueAddress.trim()) {
+      errors.venueAddress = "Indica la dirección de tu local.";
+    } else if (values.venueAddress.trim().length < 5) {
+      errors.venueAddress = "La dirección es demasiado corta.";
     }
     if (values.venuePhotos.length === 0) {
       errors.venuePhotos =
