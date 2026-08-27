@@ -2,6 +2,7 @@ import React from "react";
 import { Pressable, StyleSheet, Text, View } from "react-native";
 
 import { useAppColors } from "@/src/context/theme-context";
+import { Fuente } from "@/constants/theme";
 
 interface RatingPickerProps {
   value: number;
@@ -44,7 +45,7 @@ const getStyles = (
   StyleSheet.create({
     label: {
       color: colors.heading,
-      fontWeight: "700",
+      fontWeight: "700", fontFamily: Fuente.negrita,
       marginBottom: 8,
     },
     row: {
@@ -75,7 +76,7 @@ const getStyles = (
       fontSize: 20,
     },
     starTextSelected: {
-      color: "#fff",
+      color: colors.onPrimaryStrong,
     },
     hint: {
       color: colors.secondaryText,

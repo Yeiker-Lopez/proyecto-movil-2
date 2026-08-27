@@ -2,6 +2,7 @@ import React from "react";
 import { StyleSheet, Text, View } from "react-native";
 
 import { useAppColors, useAppTheme } from "@/src/context/theme-context";
+import { Fuente } from "@/constants/theme";
 
 interface FormFieldErrorProps {
   message?: string;
@@ -43,7 +44,7 @@ const getStyles = (
     },
     icon: {
       color: colors.danger,
-      fontWeight: "900",
+      fontWeight: "900", fontFamily: Fuente.extra,
       fontSize: 13,
       marginTop: 1,
     },
@@ -52,6 +53,6 @@ const getStyles = (
       color: colors.danger,
       fontSize: 12,
       lineHeight: 18,
-      fontWeight: "600",
+      fontWeight: "600", fontFamily: Fuente.semi,
     },
   });

@@ -25,6 +25,7 @@ import {
   hasFieldErrors,
   validateReviewForm,
 } from "@/src/utils/form-validation-helpers";
+import { Fuente } from "@/constants/theme";
 
 interface EventReviewsSectionProps {
   eventId: string;
@@ -214,8 +215,8 @@ const getStyles = (
       alignItems: "center",
       marginBottom: 10,
     },
-    title: { color: colors.heading, fontSize: 16, fontWeight: "700" },
-    average: { color: colors.accent, fontWeight: "700", fontSize: 13 },
+    title: { color: colors.heading, fontSize: 16, fontWeight: "700", fontFamily: Fuente.negrita },
+    average: { color: colors.accent, fontWeight: "700", fontFamily: Fuente.negrita, fontSize: 13 },
     reviewCard: {
       backgroundColor: colors.background,
       borderRadius: 12,
@@ -225,10 +226,10 @@ const getStyles = (
     reviewAuthor: {
       color: colors.secondaryText,
       fontSize: 11,
-      fontWeight: "600",
+      fontWeight: "600", fontFamily: Fuente.semi,
       marginBottom: 4,
     },
-    stars: { color: colors.accentText, fontWeight: "800" },
+    stars: { color: colors.accentText, fontWeight: "800", fontFamily: Fuente.extra },
     reviewText: { color: colors.secondaryText, marginTop: 4, lineHeight: 20 },
     form: {
       marginTop: 12,
@@ -236,7 +237,7 @@ const getStyles = (
       borderRadius: 14,
       padding: 12,
     },
-    formTitle: { color: colors.heading, fontWeight: "700", marginBottom: 8 },
+    formTitle: { color: colors.heading, fontWeight: "700", fontFamily: Fuente.negrita, marginBottom: 8 },
     input: {
       backgroundColor: colors.surface,
       borderRadius: 10,
@@ -262,6 +263,6 @@ const getStyles = (
     submitButtonDisabled: {
       opacity: 0.6,
     },
-    submitText: { color: "#fff", fontWeight: "800" },
+    submitText: { color: "#fff", fontWeight: "800", fontFamily: Fuente.extra },
     hint: { color: colors.secondaryText, fontSize: 12, marginTop: 8 },
   });

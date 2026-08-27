@@ -14,7 +14,7 @@ import {
 import { SafeAreaView } from "react-native-safe-area-context";
 
 import { StackBackHeader } from "@/components/stack-back-header";
-import { Space, Type } from "@/constants/theme";
+import { Space, Type, Fuente } from "@/constants/theme";
 import { useAppColors } from "@/src/context/theme-context";
 import { useToast } from "@/src/context/toast-context";
 import { getValidationMessage } from "@/src/services/api-client";
@@ -289,7 +289,7 @@ const getStyles = (
   colors: typeof import("@/constants/theme").AppThemeColors.light,
 ) =>
   StyleSheet.create({
-    container: { flex: 1, backgroundColor: colors.background },
+    container: { flex: 1, backgroundColor: "transparent", },
     content: { paddingHorizontal: Space.lg, paddingBottom: 100 },
     loader: { marginTop: Space.xl },
     notFound: {
@@ -300,7 +300,7 @@ const getStyles = (
     },
     kicker: {
       fontSize: 10,
-      fontWeight: "800",
+      fontWeight: "800", fontFamily: Fuente.extra,
       letterSpacing: 2,
       color: colors.accentText,
       marginTop: Space.sm,
@@ -328,7 +328,7 @@ const getStyles = (
       ...Type.caption,
       color: colors.secondaryText,
       marginBottom: Space.sm,
-      fontWeight: "400",
+      fontWeight: "400", fontFamily: Fuente.normal,
     },
     datoRow: {
       flexDirection: "row",
@@ -354,7 +354,7 @@ const getStyles = (
       paddingVertical: 15,
       alignItems: "center",
     },
-    primaryButtonText: { color: "#fff", ...Type.bodyStrong, fontWeight: "800" },
+    primaryButtonText: { color: "#fff", ...Type.bodyStrong, fontWeight: "800", fontFamily: Fuente.extra },
     dangerButton: {
       backgroundColor: colors.danger,
       borderRadius: 999,
@@ -362,14 +362,14 @@ const getStyles = (
       alignItems: "center",
       marginTop: Space.sm,
     },
-    dangerButtonText: { color: "#fff", ...Type.bodyStrong, fontWeight: "800" },
+    dangerButtonText: { color: "#fff", ...Type.bodyStrong, fontWeight: "800", fontFamily: Fuente.extra },
     disabled: { opacity: 0.6 },
     link: {
       ...Type.caption,
       color: colors.primaryStrong,
       textAlign: "center",
       marginTop: Space.md,
-      fontWeight: "700",
+      fontWeight: "700", fontFamily: Fuente.negrita,
     },
     motivoInput: {
       backgroundColor: colors.inputBackground,

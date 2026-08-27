@@ -31,6 +31,15 @@ export interface EventFilters {
   fecha?: string;
   /** Sin esto la API oculta los eventos ya celebrados. */
   incluirPasados?: boolean;
+  /**
+   * `calificacion` para los mejor valorados, `populares` para los mas
+   * vendidos. Sin valor, la API ordena por proximidad de la fecha.
+   */
+  orden?: "calificacion" | "populares";
+  /** Cuantos eventos pedir. La API lo limita a 50. */
+  perPage?: number;
+  /** Solo los eventos marcados como destacados por el organizador. */
+  destacados?: boolean;
 }
 
 export interface EventsPage {
@@ -57,6 +66,15 @@ function buildEventsQuery(filters: EventFilters, page: number): string {
   }
   if (filters.incluirPasados) {
     params.set("incluir_pasados", "1");
+  }
+  if (filters.orden) {
+    params.set("orden", filters.orden);
+  }
+  if (filters.perPage) {
+    params.set("per_page", String(filters.perPage));
+  }
+  if (filters.destacados) {
+    params.set("destacados", "1");
   }
   if (page > 1) {
     params.set("page", String(page));

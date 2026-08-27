@@ -43,6 +43,16 @@ export interface AuthUser {
   organizerStatus: OrganizerStatus;
   rejectionReason: string | null;
   venueName: string | null;
+  /**
+   * Datos de perfil. La API los devolvia desde el principio; el mapeador los
+   * descartaba. La cedula llega **enmascarada**, asi que solo sirve para saber
+   * si esta puesta, nunca para mostrarla entera.
+   */
+  ciudad: string | null;
+  celular: string | null;
+  cedula: string | null;
+  fechaNacimiento: string | null;
+  createdAt: string | null;
 }
 
 /** Datos del formulario de registro, comunes y propios del organizador. */
@@ -54,10 +64,18 @@ export interface RegistrationPayload {
   confirmPassword: string;
   cedula: string;
   celular: string;
+  /** `YYYY-MM-DD`. La API exige mayoria de edad. */
+  birthDate: string;
+  city: string;
   acceptedTerms: boolean;
   /** Solo organizador. */
   venueName?: string;
   eventTypes?: string;
+  /** RUC de 13 digitos terminado en 001, para poder facturar. */
+  ruc?: string;
+  venueAddress?: string;
+  /** Web o red social del local. Opcional. */
+  venueLink?: string;
   /** URIs locales de las fotos del local. */
   venuePhotos?: string[];
 }
@@ -112,9 +130,19 @@ function buildRegistrationForm(payload: RegistrationPayload): FormData {
   form.append("password_confirmation", payload.confirmPassword);
   form.append("cedula", payload.cedula.trim());
   form.append("celular", payload.celular.trim());
+  form.append("fecha_nacimiento", payload.birthDate);
+  form.append("ciudad", payload.city.trim());
   form.append("acepta_terminos", payload.acceptedTerms ? "1" : "0");
   form.append("nombre_local", payload.venueName?.trim() ?? "");
   form.append("tipo_eventos", payload.eventTypes?.trim() ?? "");
+  form.append("ruc", payload.ruc?.trim() ?? "");
+  form.append("direccion_local", payload.venueAddress?.trim() ?? "");
+
+  // El enlace es opcional: se omite en vez de enviarse vacio para que la API
+  // guarde null y no una cadena en blanco.
+  if (payload.venueLink?.trim()) {
+    form.append("web_o_red", payload.venueLink.trim());
+  }
 
   (payload.venuePhotos ?? []).forEach((uri, indice) => {
     const extension = uri.split(".").pop()?.toLowerCase() ?? "jpg";
@@ -218,6 +246,8 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
             password_confirmation: payload.confirmPassword,
             cedula: payload.cedula.trim(),
             celular: payload.celular.trim(),
+            fecha_nacimiento: payload.birthDate,
+            ciudad: payload.city.trim(),
             acepta_terminos: payload.acceptedTerms,
           });
     } catch (error) {

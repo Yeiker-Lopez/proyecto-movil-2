@@ -1,110 +1,166 @@
-import { LinearGradient } from "expo-linear-gradient";
+import { Ionicons } from "@expo/vector-icons";
 import { useFocusEffect, useLocalSearchParams, useRouter } from "expo-router";
-import React, { useCallback, useEffect, useState } from "react";
+import React, {
+  useCallback,
+  useEffect,
+  useMemo,
+  useRef,
+  useState,
+} from "react";
 import {
   ActivityIndicator,
-  FlatList,
-  Image,
+  Keyboard,
+  KeyboardAvoidingView,
+  Platform,
   Pressable,
-  RefreshControl,
+  ScrollView,
   StyleSheet,
   Text,
   TextInput,
   View,
 } from "react-native";
+import Animated, { FadeIn } from "react-native-reanimated";
 import { SafeAreaView } from "react-native-safe-area-context";
 
 import { EmptyState } from "@/components/empty-state";
+import { EventCardHorizontal } from "@/components/event-card-horizontal";
+import { LoadingState } from "@/components/loading-state";
 import { NetworkErrorState } from "@/components/network-error-state";
-import { useDebouncedValue } from "@/src/hooks/useDebouncedValue";
+import { PhotoBand, useBandaAltura } from "@/components/photo-band";
+import { Fuente, Glyph, Space, Type } from "@/constants/theme";
 import { useAppColors } from "@/src/context/theme-context";
-import { getEventsPage, type EventFilters } from "@/src/services/events-service";
+import { useDebouncedValue } from "@/src/hooks/useDebouncedValue";
+import {
+  getEventsPage,
+  type EventFilters,
+} from "@/src/services/events-service";
 import type { EventItem } from "@/src/types";
 import {
-  DATE_FILTERS,
   EVENT_CATEGORIES,
-  PRICE_FILTERS,
-  dateFilterToParam,
-  priceFilterToParam,
-  type DateFilter,
-  type PriceFilter,
+  paramToDateFilter,
+  paramToPriceFilter,
 } from "@/src/utils/event-helpers";
+
+/**
+ * Filtro rapido: la etiqueta que ve el usuario y los parametros que envia.
+ *
+ * Se declaran juntos para que reformular un rotulo no toque el filtrado, y
+ * planos —no anidados por tipo— porque en pantalla son una sola fila: al
+ * usuario le da igual si «Gratis» filtra por precio y «Hoy» por fecha.
+ */
+interface FiltroRapido {
+  id: string;
+  etiqueta: string;
+  filtros: Partial<EventFilters>;
+}
+
+const FILTROS_RAPIDOS: FiltroRapido[] = [
+  { id: "hoy", etiqueta: "Hoy", filtros: { fecha: "hoy" } },
+  { id: "semana", etiqueta: "Esta semana", filtros: { fecha: "semana" } },
+  { id: "gratis", etiqueta: "Gratis", filtros: { precio: "gratis" } },
+  ...EVENT_CATEGORIES.filter((c) => c !== "Otro").map((categoria) => ({
+    id: `cat-${categoria}`,
+    etiqueta: categoria,
+    filtros: { categoria },
+  })),
+];
+
+/** Sugerencias que se ofrecen cuando todavia no se ha buscado nada. */
+const SUGERENCIAS = [
+  "Conciertos este fin de semana",
+  "Algo gratis cerca del malecón",
+  "Planes para ir en familia",
+];
 
 export function SearchScreen() {
   const router = useRouter();
-  const params = useLocalSearchParams<{ category?: string }>();
   const colors = useAppColors();
   const styles = getStyles(colors);
+  // La cabecera arranca donde la banda ya se fundio con el fondo: sobre la
+  // fotografia no va texto.
+  const alturaBanda = useBandaAltura("explorar");
+  const params = useLocalSearchParams<{
+    category?: string;
+    precio?: string;
+    fecha?: string;
+  }>();
+
+  const entrada = useRef<TextInput>(null);
+  const [texto, setTexto] = useState("");
+  const [activo, setActivo] = useState<string | null>(null);
   const [events, setEvents] = useState<EventItem[]>([]);
   const [total, setTotal] = useState(0);
   const [page, setPage] = useState(1);
   const [lastPage, setLastPage] = useState(1);
+  const [loading, setLoading] = useState(true);
   const [loadingMore, setLoadingMore] = useState(false);
-  const [query, setQuery] = useState("");
-  const [activeCategory, setActiveCategory] = useState<string | null>(null);
-  const [activePrice, setActivePrice] = useState<PriceFilter | null>(null);
-  const [activeDate, setActiveDate] = useState<DateFilter | null>(null);
-  const [filtersOpen, setFiltersOpen] = useState(true);
-  const [refreshing, setRefreshing] = useState(false);
-  const [loadError, setLoadError] = useState<string | null>(null);
-  const debouncedQuery = useDebouncedValue(query, 300);
+  const [error, setError] = useState<string | null>(null);
+  const consulta = useDebouncedValue(texto, 320);
 
-  // El servidor resuelve los cuatro filtros; antes se descargaba una pagina y
-  // se filtraba en memoria, de modo que los resultados que caian fuera de esos
-  // 15 primeros eventos no existian para el usuario.
-  const filters: EventFilters = {
-    q: debouncedQuery,
-    categoria: activeCategory ?? undefined,
-    precio: priceFilterToParam(activePrice),
-    fecha: dateFilterToParam(activeDate),
-  };
-  // Se serializa para poder compararlo por valor en las dependencias del efecto.
-  const filtersKey = JSON.stringify(filters);
+  const filtros = useMemo<EventFilters>(() => {
+    const rapido = FILTROS_RAPIDOS.find((f) => f.id === activo);
+    return { q: consulta, ...(rapido?.filtros ?? {}) };
+  }, [consulta, activo]);
 
-  const loadFirstPage = useCallback(async () => {
-    let result;
+  // Se serializa para compararlo por valor en las dependencias del efecto: el
+  // objeto se crea nuevo en cada render y dispararia la carga sin parar.
+  const clave = JSON.stringify(filtros);
+
+  const cargarPrimeraPagina = useCallback(async () => {
+    setLoading(true);
+    let resultado;
 
     try {
-      result = await getEventsPage(JSON.parse(filtersKey) as EventFilters, 1);
+      resultado = await getEventsPage(JSON.parse(clave) as EventFilters, 1);
     } catch {
-      setLoadError(
-        "No pudimos cargar los eventos. Revisa tu conexión e intenta de nuevo.",
-      );
+      setError("No pudimos buscar ahora mismo. Revisa tu conexión.");
+      setLoading(false);
       return;
     }
 
-    setLoadError(null);
-    setEvents(result.events);
-    setPage(result.page);
-    setLastPage(result.lastPage);
-    setTotal(result.total);
-  }, [filtersKey]);
+    setError(null);
+    setEvents(resultado.events);
+    setPage(resultado.page);
+    setLastPage(resultado.lastPage);
+    setTotal(resultado.total);
+    setLoading(false);
+  }, [clave]);
 
-  // Cada cambio de filtro reinicia el listado desde la primera pagina.
   useEffect(() => {
-    loadFirstPage();
-  }, [loadFirstPage]);
+    cargarPrimeraPagina();
+  }, [cargarPrimeraPagina]);
 
+  // Las secciones de la portada abren esta pantalla con su filtro ya puesto,
+  // de modo que «Ver todos» continua el criterio que el usuario venia mirando.
   useFocusEffect(
     useCallback(() => {
-      if (params.category) {
-        setActiveCategory(String(params.category));
-        setFiltersOpen(true);
+      const categoria = params.category ? String(params.category) : null;
+      const precio = paramToPriceFilter(params.precio);
+      const fecha = paramToDateFilter(params.fecha);
+
+      if (categoria) {
+        setActivo(`cat-${categoria}`);
+      } else if (precio === "Gratis") {
+        setActivo("gratis");
+      } else if (fecha === "Hoy") {
+        setActivo("hoy");
+      } else if (fecha === "Esta semana") {
+        setActivo("semana");
       }
-    }, [params.category]),
+    }, [params.category, params.precio, params.fecha]),
   );
 
-  const loadMore = async () => {
-    if (loadingMore || refreshing || page >= lastPage) {
+  const cargarMas = async () => {
+    if (loadingMore || loading || page >= lastPage) {
       return;
     }
 
     setLoadingMore(true);
-    let result;
+    let resultado;
 
     try {
-      result = await getEventsPage(
-        JSON.parse(filtersKey) as EventFilters,
+      resultado = await getEventsPage(
+        JSON.parse(clave) as EventFilters,
         page + 1,
       );
     } catch {
@@ -114,316 +170,306 @@ export function SearchScreen() {
 
     // Se descartan los repetidos: entre dos peticiones puede publicarse un
     // evento y desplazar la ventana de paginacion.
-    setEvents((current) => {
-      const vistos = new Set(current.map((event) => event.id));
-      return [...current, ...result.events.filter((e) => !vistos.has(e.id))];
+    setEvents((actuales) => {
+      const vistos = new Set(actuales.map((e) => e.id));
+      return [
+        ...actuales,
+        ...resultado.events.filter((e) => !vistos.has(e.id)),
+      ];
     });
-    setPage(result.page);
-    setLastPage(result.lastPage);
-    setTotal(result.total);
+    setPage(resultado.page);
+    setLastPage(resultado.lastPage);
     setLoadingMore(false);
   };
 
-  const onRefresh = async () => {
-    setRefreshing(true);
-    await loadFirstPage();
-    setRefreshing(false);
+  const alternarFiltro = (id: string) => {
+    setActivo((actual) => (actual === id ? null : id));
   };
 
-  const filteredEvents = events;
-
-  const clearFilters = () => {
-    setQuery("");
-    setActiveCategory(null);
-    setActivePrice(null);
-    setActiveDate(null);
+  const abrirEvento = (evento: EventItem) => {
+    router.push({ pathname: "/event-detail", params: { id: evento.id } });
   };
 
-  const renderChips = <T extends string>(
-    items: readonly T[],
-    active: T | null,
-    onSelect: (value: T | null) => void,
-  ) => (
-    <View style={styles.chipsRow}>
-      <Pressable
-        onPress={() => onSelect(null)}
-        style={[styles.chip, !active && styles.chipSelected]}
-      >
-        <Text style={[styles.chipText, !active && styles.chipTextSelected]}>
-          Todos
-        </Text>
-      </Pressable>
-      {items.map((item) => {
-        const selected = active === item;
-        return (
-          <Pressable
-            key={item}
-            onPress={() => onSelect(selected ? null : item)}
-            style={[styles.chip, selected && styles.chipSelected]}
-          >
-            <Text style={[styles.chipText, selected && styles.chipTextSelected]}>
-              {item}
-            </Text>
-          </Pressable>
-        );
-      })}
-    </View>
-  );
-
-  const renderEvent = ({ item }: { item: EventItem }) => (
-    <Pressable
-      onPress={() =>
-        router.push({
-          pathname: "/event-detail",
-          params: { id: item.id },
-        })
-      }
-    >
-      <View style={styles.resultCard}>
-        <Image source={{ uri: item.image }} style={styles.resultImage} />
-        <View style={styles.resultInfo}>
-          <Text style={styles.resultTitle}>{item.title}</Text>
-          <Text style={styles.resultMeta}>
-            {item.category} • {item.city}
-          </Text>
-          <Text style={styles.resultMeta}>
-            {item.date} • {item.time}
-          </Text>
-          <Text style={styles.resultPrice}>
-            {item.price === 0 ? "Gratis" : `$${item.price}`}
-          </Text>
-        </View>
-      </View>
-    </Pressable>
-  );
-
-  // Si la peticion fallo, la lista va vacia y el aviso vive en la cabecera.
-  const hasResults = !loadError;
+  const hayCriterio = Boolean(consulta.trim()) || activo !== null;
 
   return (
-    <SafeAreaView style={styles.container}>
-      <FlatList
-        contentContainerStyle={styles.content}
-        data={hasResults ? filteredEvents : []}
-        initialNumToRender={8}
-        keyExtractor={(item) => item.id}
-        refreshControl={
-          <RefreshControl refreshing={refreshing} onRefresh={onRefresh} />
-        }
-        renderItem={renderEvent}
-        showsVerticalScrollIndicator={false}
-        onEndReached={loadMore}
-        onEndReachedThreshold={0.5}
-        ListEmptyComponent={
-          hasResults ? (
-            <EmptyState
-              title="No encontramos eventos"
-              description="Ajusta los filtros o prueba con otras palabras clave."
-              actionLabel="Limpiar filtros"
-              onAction={clearFilters}
+    <SafeAreaView style={styles.container} edges={["left", "right"]}>
+      {/* La fotografia marca donde estas, no por donde pasas. */}
+      <PhotoBand variante="explorar" />
+
+      <KeyboardAvoidingView
+        behavior={Platform.OS === "ios" ? "padding" : undefined}
+        style={styles.flex}
+        keyboardVerticalOffset={0}
+      >
+        <ScrollView
+          contentContainerStyle={[styles.content, { paddingTop: alturaBanda }]}
+          keyboardShouldPersistTaps="handled"
+          showsVerticalScrollIndicator={false}
+          keyboardDismissMode="on-drag"
+        >
+          <Text style={styles.titulo}>Explorar</Text>
+
+          {/*
+            El buscador va arriba, dentro del flujo. Antes flotaba sobre el
+            contenido y se solapaba con la barra de navegacion inferior, que
+            paso de flotante a fija.
+          */}
+          <View style={styles.barra}>
+            <Ionicons name="search" size={18} color={colors.secondaryText} />
+
+            <TextInput
+              ref={entrada}
+              value={texto}
+              onChangeText={setTexto}
+              placeholder="Busca eventos, lugares..."
+              placeholderTextColor={colors.secondaryText}
+              style={styles.barraInput}
+              returnKeyType="search"
+              autoCapitalize="sentences"
+              autoCorrect={false}
+              onSubmitEditing={() => Keyboard.dismiss()}
             />
-          ) : null
-        }
-        ListFooterComponent={
-          loadingMore ? (
-            <ActivityIndicator
-              color={colors.primaryStrong}
-              style={styles.footerLoader}
-            />
-          ) : null
-        }
-        ListHeaderComponent={
-          // Elemento, no componente: pasar una funcion aqui remontaria la
-          // cabecera en cada render y el buscador perderia el foco al teclear.
-          <View>
-            <LinearGradient
-              colors={[colors.headerStart, colors.headerEnd]}
-              style={styles.hero}
-            >
-              <Text style={styles.heroTitle}>Busca eventos</Text>
-              <Text style={styles.heroSubtitle}>
-                Filtra por categoría, precio y fecha en Manta.
-              </Text>
-              <TextInput
-                autoCapitalize="none"
-                autoCorrect={false}
-                onChangeText={setQuery}
-                placeholder="Nombre, ciudad o descripción"
-                placeholderTextColor={colors.secondaryText}
-                style={styles.input}
-                value={query}
-              />
-            </LinearGradient>
 
-            {activeCategory ? (
-              <View style={styles.activeFilterRow}>
-                <Text style={styles.activeFilterText}>
-                  Filtro: {activeCategory}
-                </Text>
-                <Pressable onPress={() => setActiveCategory(null)}>
-                  <Text style={styles.clearChip}>✕ Quitar</Text>
-                </Pressable>
-              </View>
+            {texto.length > 0 ? (
+              <Pressable
+                onPress={() => setTexto("")}
+                hitSlop={10}
+                accessibilityRole="button"
+                accessibilityLabel="Borrar la búsqueda"
+              >
+                <Ionicons
+                  name="close-circle"
+                  size={18}
+                  color={colors.secondaryText}
+                />
+              </Pressable>
             ) : null}
-
-            <Pressable
-              style={styles.filtersToggle}
-              onPress={() => setFiltersOpen((open) => !open)}
-            >
-              <Text style={styles.filtersToggleText}>
-                {filtersOpen ? "Ocultar filtros ▲" : "Mostrar filtros ▼"}
-              </Text>
-            </Pressable>
-
-            {filtersOpen ? (
-              <View style={styles.filtersBox}>
-                <Text style={styles.sectionTitle}>Categorías</Text>
-                {renderChips(
-                  EVENT_CATEGORIES.filter((c) => c !== "Otro"),
-                  activeCategory,
-                  setActiveCategory,
-                )}
-
-                <Text style={styles.sectionTitle}>Precio</Text>
-                {renderChips(PRICE_FILTERS, activePrice, setActivePrice)}
-
-                <Text style={styles.sectionTitle}>Fecha</Text>
-                {renderChips(DATE_FILTERS, activeDate, setActiveDate)}
-              </View>
-            ) : null}
-
-            {loadError ? (
-              <NetworkErrorState message={loadError} onRetry={loadFirstPage} />
-            ) : (
-              <View style={styles.resultsBar}>
-                {/* El total lo da el servidor, no la longitud de lo cargado. */}
-                <Text style={styles.resultsText}>
-                  {total} {total === 1 ? "resultado" : "resultados"}
-                  {filteredEvents.length < total
-                    ? ` · mostrando ${filteredEvents.length}`
-                    : ""}
-                </Text>
-              </View>
-            )}
           </View>
-        }
-      />
+
+          {/* Fila de filtros. Sangra hasta el borde para que se vea que hay
+              mas contenido a la derecha sin necesidad de flechas. */}
+          <ScrollView
+            horizontal
+            showsHorizontalScrollIndicator={false}
+            contentContainerStyle={styles.pills}
+            style={styles.pillsScroll}
+          >
+            {FILTROS_RAPIDOS.map((filtro) => {
+              const seleccionado = activo === filtro.id;
+
+              return (
+                <Pressable
+                  key={filtro.id}
+                  onPress={() => alternarFiltro(filtro.id)}
+                  style={[styles.pill, seleccionado && styles.pillActiva]}
+                  accessibilityRole="button"
+                  accessibilityState={{ selected: seleccionado }}
+                >
+                  <Text
+                    style={[
+                      styles.pillTexto,
+                      seleccionado && styles.pillTextoActivo,
+                    ]}
+                  >
+                    {filtro.etiqueta}
+                  </Text>
+                </Pressable>
+              );
+            })}
+          </ScrollView>
+
+          <View style={styles.resultadosCabecera}>
+            <Text style={styles.resultadosTitulo}>
+              {hayCriterio ? "Resultados" : "Toda la agenda"}
+            </Text>
+            {!loading && !error ? (
+              <Text style={styles.resultadosCuenta}>
+                {total} {total === 1 ? "evento" : "eventos"}
+              </Text>
+            ) : null}
+          </View>
+
+          {loading ? <LoadingState message="Buscando..." /> : null}
+
+          {error ? (
+            <NetworkErrorState message={error} onRetry={cargarPrimeraPagina} />
+          ) : null}
+
+          {!loading && !error && events.length === 0 ? (
+            <View style={styles.vacio}>
+              <EmptyState
+                title="Nada por aquí"
+                description="Prueba con otras palabras o quita los filtros."
+                actionLabel="Ver todo"
+                onAction={() => {
+                  setTexto("");
+                  setActivo(null);
+                }}
+              />
+
+              <Text style={styles.sugerenciasTitulo}>PRUEBA CON</Text>
+              {SUGERENCIAS.map((sugerencia) => (
+                <Pressable
+                  key={sugerencia}
+                  onPress={() => setTexto(sugerencia)}
+                  style={styles.sugerencia}
+                >
+                  <Text style={styles.sugerenciaTexto}>{sugerencia}</Text>
+                  <Text style={styles.sugerenciaFlecha}>{Glyph.arrow}</Text>
+                </Pressable>
+              ))}
+            </View>
+          ) : null}
+
+          {!loading && !error
+            ? events.map((evento, indice) => (
+                <Animated.View
+                  key={evento.id}
+                  entering={FadeIn.delay(Math.min(indice, 8) * 45).duration(
+                    280,
+                  )}
+                  style={styles.fila}
+                >
+                  <EventCardHorizontal
+                    event={evento}
+                    saved={false}
+                    onPress={() => abrirEvento(evento)}
+                    onToggleSave={() => abrirEvento(evento)}
+                  />
+                </Animated.View>
+              ))
+            : null}
+
+          {page < lastPage && !loading ? (
+            <Pressable
+              onPress={cargarMas}
+              style={styles.masBoton}
+              disabled={loadingMore}
+            >
+              {loadingMore ? (
+                <ActivityIndicator color={colors.primaryStrong} />
+              ) : (
+                <Text style={styles.masTexto}>Ver más eventos</Text>
+              )}
+            </Pressable>
+          ) : null}
+        </ScrollView>
+      </KeyboardAvoidingView>
     </SafeAreaView>
   );
 }
 
-const getStyles = (colors: typeof import("@/constants/theme").AppThemeColors.light) =>
+const getStyles = (
+  colors: typeof import("@/constants/theme").AppThemeColors.light,
+) =>
   StyleSheet.create({
-    container: { flex: 1, backgroundColor: colors.background },
-    content: { paddingBottom: 100 },
-    hero: {
-      paddingHorizontal: 20,
-      paddingTop: 16,
-      paddingBottom: 24,
-      borderBottomLeftRadius: 24,
-      borderBottomRightRadius: 24,
+    container: { flex: 1, backgroundColor: "transparent" },
+    flex: { flex: 1 },
+    // Deja sitio al buscador y a la barra flotante, que van superpuestos.
+    content: {
+      paddingHorizontal: Space.lg,
+      paddingBottom: 130,
     },
-    heroTitle: { color: "#fff", fontSize: 26, fontWeight: "900" },
-    heroSubtitle: {
-      color: "#fff",
-      fontSize: 14,
-      marginTop: 6,
-      marginBottom: 16,
-      opacity: 0.92,
+
+    titulo: {
+      ...Type.display,
+      fontSize: 30,
+      lineHeight: 35,
+      fontFamily: Fuente.extra,
+      letterSpacing: -0.9,
+      color: colors.heading,
+      marginBottom: Space.md,
     },
-    input: {
-      backgroundColor: colors.surface,
-      borderColor: colors.border,
+
+    /** Sangra a los lados para llegar al borde de la pantalla. */
+    pillsScroll: { marginHorizontal: -Space.lg },
+    pills: {
+      paddingHorizontal: Space.lg,
+      gap: Space.sm,
+      paddingVertical: 2,
+    },
+    pill: {
       borderRadius: 999,
+      paddingHorizontal: Space.md,
+      paddingVertical: Space.sm + 2,
       borderWidth: 1,
-      paddingHorizontal: 16,
-      paddingVertical: 12,
+      borderColor: colors.border,
+      backgroundColor: colors.surface,
+    },
+    pillActiva: {
+      backgroundColor: colors.heading,
+      borderColor: colors.heading,
+    },
+    pillTexto: {
+      ...Type.caption,
+      fontFamily: Fuente.media,
       color: colors.text,
     },
-    activeFilterRow: {
+    pillTextoActivo: {
+      color: colors.onHeading,
+      fontFamily: Fuente.negrita,
+    },
+
+    resultadosCabecera: {
+      flexDirection: "row",
+      alignItems: "baseline",
+      justifyContent: "space-between",
+      marginTop: Space.xl,
+      marginBottom: Space.md,
+    },
+    resultadosTitulo: { ...Type.heading, color: colors.heading },
+    resultadosCuenta: { ...Type.caption, color: colors.secondaryOnPhoto },
+
+    fila: { marginBottom: Space.sm + 4 },
+
+    vacio: { gap: Space.sm },
+    sugerenciasTitulo: {
+      ...Type.overline,
+      color: colors.secondaryText,
+      marginTop: Space.lg,
+      marginBottom: Space.xs,
+    },
+    sugerencia: {
       flexDirection: "row",
       alignItems: "center",
       justifyContent: "space-between",
-      marginHorizontal: 20,
-      marginTop: 16,
-      backgroundColor: colors.surface,
-      borderRadius: 12,
-      paddingHorizontal: 14,
-      paddingVertical: 10,
-      borderWidth: 1,
-      borderColor: colors.border,
+      paddingVertical: Space.md,
+      borderBottomWidth: StyleSheet.hairlineWidth,
+      borderBottomColor: colors.border,
     },
-    activeFilterText: { color: colors.heading, fontWeight: "700" },
-    clearChip: { color: colors.primaryStrong, fontWeight: "700" },
-    filtersToggle: {
-      marginHorizontal: 20,
-      marginTop: 14,
-      alignSelf: "flex-start",
-    },
-    filtersToggleText: { color: colors.primaryStrong, fontWeight: "700", fontSize: 13 },
-    filtersBox: {
-      marginHorizontal: 20,
-      marginTop: 8,
-      backgroundColor: colors.surface,
+    sugerenciaTexto: { ...Type.body, color: colors.text, flex: 1 },
+    sugerenciaFlecha: { ...Type.body, color: colors.secondaryText },
+
+    masBoton: {
+      alignItems: "center",
+      paddingVertical: Space.md,
+      marginTop: Space.sm,
       borderRadius: 16,
-      padding: 14,
       borderWidth: 1,
       borderColor: colors.border,
-    },
-    sectionTitle: {
-      color: colors.heading,
-      fontSize: 15,
-      fontWeight: "700",
-      marginBottom: 8,
-      marginTop: 8,
-    },
-    chipsRow: {
-      flexDirection: "row",
-      flexWrap: "wrap",
-      marginBottom: 4,
-      marginHorizontal: -4,
-    },
-    chip: {
-      backgroundColor: colors.background,
-      borderColor: colors.border,
-      borderRadius: 999,
-      borderWidth: 1,
-      margin: 4,
-      paddingHorizontal: 12,
-      paddingVertical: 8,
-    },
-    chipSelected: {
-      backgroundColor: colors.primaryStrong,
-      borderColor: colors.primaryStrong,
-    },
-    chipText: { color: colors.heading, fontSize: 13 },
-    chipTextSelected: { color: "#fff" },
-    footerLoader: { marginVertical: 20 },
-    resultsBar: { marginHorizontal: 20, marginBottom: 12, marginTop: 16 },
-    resultsText: { color: colors.secondaryText, fontSize: 13, fontWeight: "600" },
-    resultCard: {
-      flexDirection: "row",
       backgroundColor: colors.surface,
-      borderRadius: 18,
-      marginHorizontal: 20,
-      marginBottom: 12,
-      padding: 10,
-      borderWidth: 1,
-      borderColor: colors.border,
-      shadowColor: colors.cardShadow,
-      shadowOffset: { width: 0, height: 6 },
-      shadowOpacity: 0.08,
-      shadowRadius: 12,
-      elevation: 3,
     },
-    resultImage: { width: 82, height: 82, borderRadius: 14 },
-    resultInfo: { flex: 1, marginLeft: 12, justifyContent: "center" },
-    resultTitle: { color: colors.heading, fontSize: 16, fontWeight: "800" },
-    resultMeta: { color: colors.secondaryText, fontSize: 12, marginTop: 4 },
-    resultPrice: {
-      color: colors.accentText,
-      fontSize: 14,
-      fontWeight: "700",
-      marginTop: 8,
+    masTexto: {
+      ...Type.caption,
+      fontFamily: Fuente.negrita,
+      color: colors.primaryStrong,
+    },
+
+    barra: {
+      flexDirection: "row",
+      alignItems: "center",
+      gap: Space.sm,
+      backgroundColor: colors.searchBackground,
+      borderRadius: 999,
+      paddingHorizontal: Space.md,
+      marginBottom: Space.lg,
+    },
+    barraInput: {
+      flex: 1,
+      ...Type.body,
+      fontFamily: Fuente.media,
+      color: colors.text,
+      paddingVertical: Space.sm + 5,
     },
   });

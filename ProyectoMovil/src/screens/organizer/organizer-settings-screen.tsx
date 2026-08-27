@@ -12,6 +12,7 @@ import { SafeAreaView } from "react-native-safe-area-context";
 import { OrganizerHeroHeader } from "@/components/organizer-hero-header";
 import { useAppColors, useAppTheme } from "@/src/context/theme-context";
 import { useAuth } from "@/src/context/auth-context";
+import { Fuente } from "@/constants/theme";
 
 const menuItems = [
   { label: "Mi perfil", action: "profile" },
@@ -19,7 +20,6 @@ const menuItems = [
   { label: "Escanear QR", action: "scan" },
   { label: "Asistentes", action: "attendees" },
   { label: "Notificaciones", action: "notifications" },
-  { label: "Volver a vista de usuario", action: "user-view" },
 ];
 
 export function OrganizerSettingsScreen() {
@@ -44,9 +44,6 @@ export function OrganizerSettingsScreen() {
         break;
       case "notifications":
         router.push("/notifications");
-        break;
-      case "user-view":
-        router.replace("/(tabs)");
         break;
       default:
         break;
@@ -155,7 +152,7 @@ const getStyles = (
   mode: "light" | "dark",
 ) =>
   StyleSheet.create({
-    container: { flex: 1, backgroundColor: colors.background },
+    container: { flex: 1, backgroundColor: "transparent", },
     content: { paddingBottom: 100 },
     body: { paddingHorizontal: 20, paddingTop: 8 },
     header: {
@@ -178,11 +175,11 @@ const getStyles = (
       justifyContent: "center",
       width: 72,
     },
-    avatarText: { color: "#fff", fontSize: 24, fontWeight: "800" },
+    avatarText: { color: "#fff", fontSize: 24, fontWeight: "800", fontFamily: Fuente.extra },
     name: {
       color: colors.heading,
       fontSize: 20,
-      fontWeight: "700",
+      fontWeight: "700", fontFamily: Fuente.negrita,
       marginTop: 12,
     },
     email: { color: colors.secondaryText, fontSize: 13, marginTop: 4 },
@@ -198,12 +195,12 @@ const getStyles = (
       borderColor: colors.border,
       borderWidth: 1,
     },
-    optionText: { color: colors.heading, fontSize: 15, fontWeight: "600" },
+    optionText: { color: colors.heading, fontSize: 15, fontWeight: "600", fontFamily: Fuente.semi },
     optionArrow: { color: colors.secondaryText, fontSize: 18 },
     sectionTitle: {
       color: colors.heading,
       fontSize: 16,
-      fontWeight: "700",
+      fontWeight: "700", fontFamily: Fuente.negrita,
       marginBottom: 6,
     },
     themeSection: {
@@ -233,8 +230,8 @@ const getStyles = (
       borderColor: colors.primaryStrong,
     },
     themeChipSystem: {},
-    themeChipText: { color: colors.heading, fontWeight: "700", fontSize: 13 },
-    themeChipTextActive: { color: "#fff" },
+    themeChipText: { color: colors.heading, fontWeight: "700", fontFamily: Fuente.negrita, fontSize: 13 },
+    themeChipTextActive: { color: colors.onPrimaryStrong },
     logoutButton: {
       alignItems: "center",
       backgroundColor: colors.dangerSoft,
@@ -244,5 +241,5 @@ const getStyles = (
       marginTop: 20,
       paddingVertical: 14,
     },
-    logoutText: { color: colors.danger, fontSize: 15, fontWeight: "700" },
+    logoutText: { color: colors.danger, fontSize: 15, fontWeight: "700", fontFamily: Fuente.negrita },
   });

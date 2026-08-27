@@ -24,11 +24,19 @@ class UserResource extends JsonResource
             // falta completa en la app. El administrador la ve enmascarada y
             // suficiente para cotejarla con la foto del documento.
             'cedula' => $this->cedula ? substr($this->cedula, 0, 4).'****'.substr($this->cedula, -2) : null,
+            'fecha_nacimiento' => $this->fecha_nacimiento?->toDateString(),
+            'ciudad' => $this->ciudad,
             'estado_organizador' => $this->estado_organizador,
             'puede_publicar' => $this->puedePublicar(),
             'motivo_rechazo' => $this->motivo_rechazo,
             'nombre_local' => $this->nombre_local,
             'tipo_eventos' => $this->tipo_eventos,
+            'direccion_local' => $this->direccion_local,
+            'web_o_red' => $this->web_o_red,
+            // El RUC es un dato fiscal publico de un negocio, pero se enmascara
+            // igual que la cedula: los diez primeros digitos son la cedula del
+            // titular cuando es persona natural.
+            'ruc' => $this->ruc ? substr($this->ruc, 0, 4).'****'.substr($this->ruc, -3) : null,
             'created_at' => $this->created_at?->toIso8601String(),
         ];
     }

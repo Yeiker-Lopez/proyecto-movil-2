@@ -1,37 +1,42 @@
-import { LinearGradient } from "expo-linear-gradient";
 import { useFocusEffect, useRouter } from "expo-router";
-import React, { useCallback, useEffect, useState } from "react";
+import React, { useCallback, useState } from "react";
 import Animated, {
   useAnimatedScrollHandler,
   useSharedValue,
 } from "react-native-reanimated";
 import {
-  ActivityIndicator,
-  Image,
   ImageBackground,
   Pressable,
   RefreshControl,
   ScrollView,
   StyleSheet,
   Text,
-  TextInput,
   View,
 } from "react-native";
-import { SafeAreaView } from "react-native-safe-area-context";
+import {
+  SafeAreaView,
+  useSafeAreaInsets,
+} from "react-native-safe-area-context";
 
 import { AuthRequiredModal } from "@/components/auth-required-modal";
 import { EmptyState } from "@/components/empty-state";
 import { EventGridHorizontal } from "@/components/event-grid-horizontal";
+import { FeaturedEventCard } from "@/components/featured-event-card";
+import { HomeHeader } from "@/components/home-header";
+import { ModeSwitch } from "@/components/mode-switch";
 import { LoadingState } from "@/components/loading-state";
-import { TypographicRefresh } from "@/components/typographic-refresh";
-import { Logo } from "@/components/logo";
 import { NetworkErrorState } from "@/components/network-error-state";
-import { useDebouncedValue } from "@/src/hooks/useDebouncedValue";
+import { PhotoBand } from "@/components/photo-band";
+import {
+  CustomRefresh,
+  useRefreshSpacerStyle,
+} from "@/components/custom-refresh";
+import { Glyph, Space, Type, Fuente } from "@/constants/theme";
 import { useAppColors } from "@/src/context/theme-context";
 import { useAuth } from "@/src/context/auth-context";
 import { useToast } from "@/src/context/toast-context";
+import { useHomeSections, type HomeSection } from "@/src/hooks/useHomeSections";
 import { getValidationMessage } from "@/src/services/api-client";
-import { getEventsPage } from "@/src/services/events-service";
 import {
   getFavoriteIds,
   toggleFavorite,
@@ -39,27 +44,38 @@ import {
 import type { EventItem } from "@/src/types";
 import { GENRE_CARDS } from "@/src/utils/event-helpers";
 
+/**
+ * Milisegundos que el indicador de recarga permanece visible como minimo.
+ *
+ * Es el tiempo que necesita el ojo para leer la marca y ver un ciclo del
+ * latido. Por debajo, el gesto se siente sin respuesta.
+ */
+const DURACION_MINIMA_REFRESCO = 900;
+
+/**
+ * Portada por secciones.
+ *
+ * Ya no existe el listado vertical infinito con el catalogo entero: cada
+ * criterio —hoy, destacados, mejor valorados, entrada libre— es una seccion
+ * propia que el servidor resuelve, y dentro de cada una se avanza en
+ * horizontal. La busqueda vive en «Explorar», que es la pantalla construida
+ * para eso; aqui el campo solo lleva alli.
+ */
 export function HomeScreen() {
   const router = useRouter();
   const colors = useAppColors();
   const styles = getStyles(colors);
   const { user } = useAuth();
+  const insets = useSafeAreaInsets();
   const { showToast } = useToast();
-  const [events, setEvents] = useState<EventItem[]>([]);
-  // Los destacados se fijan con la primera pagina: si se recalcularan con cada
-  // pagina cargada, el carrusel creceria mientras el usuario se desplaza.
-  const [featuredEvents, setFeaturedEvents] = useState<EventItem[]>([]);
+  const { sections, loading, error, load, loadIfStale } = useHomeSections();
   const [favoriteIds, setFavoriteIds] = useState<string[]>([]);
-  const [page, setPage] = useState(1);
-  const [lastPage, setLastPage] = useState(1);
-  const [total, setTotal] = useState(0);
-  const [loadingMore, setLoadingMore] = useState(false);
-  const [query, setQuery] = useState("");
   const [refreshing, setRefreshing] = useState(false);
-  const [loading, setLoading] = useState(true);
-  const [loadError, setLoadError] = useState<string | null>(null);
   const [authPromptVisible, setAuthPromptVisible] = useState(false);
-  const debouncedQuery = useDebouncedValue(query, 300);
+
+  // Hueco que se abre solo mientras carga. Sin el, la animacion de recarga
+  // solo se veia mientras el dedo sostenia la lista separada del borde.
+  const espacioRefresco = useRefreshSpacerStyle(refreshing);
 
   // Desplazamiento compartido con el indicador de recarga tipografico.
   const scrollY = useSharedValue(0);
@@ -68,92 +84,55 @@ export function HomeScreen() {
   });
 
   /** Sin sesión no hay favoritos que pedir. */
-  const loadFavoriteIds = useCallback(async () => {
+  const loadFavorites = useCallback(async () => {
     if (!user) {
-      return [];
+      setFavoriteIds([]);
+      return;
     }
 
-    return getFavoriteIds();
+    let ids: string[];
+
+    try {
+      ids = await getFavoriteIds();
+    } catch {
+      // Los favoritos son un adorno de la portada: si fallan, las secciones
+      // se muestran igual y el corazon simplemente aparece sin marcar.
+      return;
+    }
+
+    setFavoriteIds(ids);
   }, [user]);
 
-  const load = useCallback(async () => {
-    // La búsqueda la resuelve el servidor: antes se filtraba en memoria sobre
-    // los 15 primeros eventos y el resto era inalcanzable.
-    const filters = { q: debouncedQuery };
-    let result;
-    let nextFavoriteIds;
-
-    try {
-      [result, nextFavoriteIds] = await Promise.all([
-        getEventsPage(filters, 1),
-        loadFavoriteIds(),
-      ]);
-    } catch {
-      setLoadError("No pudimos cargar los eventos. Revisa tu conexión e intenta de nuevo.");
-      setLoading(false);
-      return;
-    }
-
-    setLoadError(null);
-    setEvents(result.events);
-    setFeaturedEvents(result.events.filter((event) => event.featured));
-    setFavoriteIds(nextFavoriteIds);
-    setPage(result.page);
-    setLastPage(result.lastPage);
-    setTotal(result.total);
-
-    // Sin `finally`: el `catch` no relanza, así que esta línea se alcanza
-    // siempre. Además el compilador de React no soporta `try/finally` y
-    // dejaría la pantalla entera sin memoizar.
-    setLoading(false);
-  }, [debouncedQuery, loadFavoriteIds]);
-
-  // Recarga al cambiar la búsqueda; `useFocusEffect` la repite al volver.
-  useEffect(() => {
-    load();
-  }, [load]);
-
+  // Solo `useFocusEffect`: tambien se dispara al montar, asi que anadir un
+  // `useEffect` duplicaba las seis peticiones de la portada en cada arranque.
+  // Al volver a la pestana se consulta la frescura en vez de recargar a ciegas;
+  // los favoritos si se releen siempre, porque son una sola peticion y pueden
+  // haber cambiado desde la pantalla de favoritos.
   useFocusEffect(
     useCallback(() => {
-      load();
-    }, [load]),
+      loadIfStale();
+      loadFavorites();
+    }, [loadIfStale, loadFavorites]),
   );
-
-  const loadMore = async () => {
-    if (loadingMore || refreshing || page >= lastPage) {
-      return;
-    }
-
-    setLoadingMore(true);
-    let result;
-
-    try {
-      result = await getEventsPage({ q: debouncedQuery }, page + 1);
-    } catch {
-      setLoadingMore(false);
-      return;
-    }
-
-    // Se descartan los repetidos: entre dos peticiones puede publicarse un
-    // evento y desplazar la ventana de paginacion.
-    setEvents((current) => {
-      const vistos = new Set(current.map((event) => event.id));
-      return [...current, ...result.events.filter((e) => !vistos.has(e.id))];
-    });
-    setPage(result.page);
-    setLastPage(result.lastPage);
-    setTotal(result.total);
-    setLoadingMore(false);
-  };
 
   const onRefresh = async () => {
     setRefreshing(true);
-    await load();
-    setRefreshing(false);
-  };
+    const inicio = Date.now();
 
-  const handleOpenLogin = () => {
-    router.push('/login');
+    await Promise.all([load(), loadFavorites()]);
+
+    // Duracion minima visible. Sin esto, una respuesta rapida —o un fallo de
+    // red, que tarda milisegundos— apaga el indicador antes de que el ojo lo
+    // registre, y el gesto parece no haber hecho nada.
+    const transcurrido = Date.now() - inicio;
+
+    if (transcurrido < DURACION_MINIMA_REFRESCO) {
+      await new Promise((listo) =>
+        setTimeout(listo, DURACION_MINIMA_REFRESCO - transcurrido),
+      );
+    }
+
+    setRefreshing(false);
   };
 
   const handleToggleFavorite = async (eventId: string) => {
@@ -163,6 +142,7 @@ export function HomeScreen() {
       setAuthPromptVisible(true);
       return;
     }
+
     const eraFavorito = favoriteIds.includes(eventId);
 
     // Actualizacion optimista: el corazon responde en el mismo fotograma y la
@@ -173,17 +153,16 @@ export function HomeScreen() {
         : [...current, eventId],
     );
 
-    // El `try` envuelve solo la llamada que puede fallar.
     try {
       await toggleFavorite(eventId, eraFavorito);
-    } catch (error) {
+    } catch (caught) {
       setFavoriteIds((current) =>
         eraFavorito
           ? [...current, eventId]
           : current.filter((id) => id !== eventId),
       );
       showToast(
-        getValidationMessage(error, "No se pudo actualizar tus favoritos."),
+        getValidationMessage(caught, "No se pudo actualizar tus favoritos."),
         "error",
       );
       return;
@@ -195,52 +174,70 @@ export function HomeScreen() {
     );
   };
 
-  const openCategorySearch = (category: string) => {
-    router.push({
-      pathname: "/(tabs)/search",
-      params: { category },
-    });
+  const openEvent = (event: EventItem) => {
+    router.push({ pathname: "/event-detail", params: { id: event.id } });
   };
 
-  const renderEvent = ({ item }: { item: EventItem }) => (
-    <View style={styles.listRow}>
-      <Pressable
-        onPress={() =>
-          router.push({
-            pathname: "/event-detail",
-            params: { id: item.id },
-          })
-        }
-      >
-        <EventListItem
-          event={item}
-          styles={styles}
-          isFavorite={favoriteIds.includes(item.id)}
-          onToggleFavorite={() => handleToggleFavorite(item.id)}
-        />
-      </Pressable>
+  const openExplore = (params?: Record<string, string>) => {
+    router.push({ pathname: "/(tabs)/search", params: params ?? {} });
+  };
+
+  const mostrarSecciones = !loading && !error;
+
+  // Primer evento de «Destacados» para la tarjeta grande de arriba. Sale de las
+  // secciones que ya estan cargadas, asi que no cuesta una peticion adicional.
+  const destacado =
+    sections.find((seccion) => seccion.id === "destacados")?.events[0] ??
+    sections[0]?.events[0];
+
+  const renderSection = ({ item }: { item: HomeSection }) => (
+    <View style={styles.section}>
+      <View style={styles.sectionHeader}>
+        <Text style={styles.sectionTitle}>{item.title}</Text>
+        {/* Solo las secciones que «Explorar» sabe reproducir ofrecen el
+            enlace: mandar alli sin el filtro equivalente devolveria un
+            listado distinto del que el usuario estaba viendo. */}
+        {item.exploreFilters ? (
+          <Pressable
+            onPress={() => openExplore(item.exploreFilters)}
+            hitSlop={8}
+            accessibilityRole="button"
+            accessibilityLabel={`Ver todos los eventos de ${item.title}`}
+          >
+            <Text style={styles.sectionLink}>Ver todos {Glyph.chevron}</Text>
+          </Pressable>
+        ) : null}
+      </View>
+
+      <EventGridHorizontal
+        events={item.events}
+        savedIds={favoriteIds}
+        onPressEvent={openEvent}
+        onToggleSave={(event) => handleToggleFavorite(event.id)}
+      />
     </View>
   );
 
-  // Mientras se carga o si la peticion fallo, la lista va vacia: el aviso
-  // correspondiente vive en la cabecera.
-  const showContent = !loading && !loadError;
-  // Lo decide la API, no el rol: un organizador pendiente de revision todavia
-  // no puede publicar y no debe ver el boton.
-  const puedePublicar = user?.canPublish ?? false;
-
   return (
-    <SafeAreaView style={styles.container}>
-      {/* Va detras de la lista: se descubre al separar el contenido del borde. */}
-      <TypographicRefresh scrollY={scrollY} refreshing={refreshing} />
+    // `edges` sin «top»: la franja tiene que llegar hasta el borde superior de
+    // la pantalla. Con el margen de seguridad puesto aqui quedaba una banda del
+    // color de fondo sobre el degradado.
+    <SafeAreaView style={styles.container} edges={["left", "right"]}>
+      {/* La fotografia marca donde estas, no por donde pasas. */}
+      <PhotoBand variante="inicio" />
+
+      {/* Va detras de la lista: se descubre en el hueco que abre el spacer. */}
+      <CustomRefresh scrollY={scrollY} refreshing={refreshing} />
 
       <Animated.FlatList
         contentContainerStyle={styles.content}
-        data={showContent ? events : []}
-        initialNumToRender={8}
+        data={mostrarSecciones ? sections : []}
         keyExtractor={(item) => item.id}
         onScroll={scrollHandler}
         scrollEventThrottle={16}
+        renderItem={renderSection}
+        showsVerticalScrollIndicator={false}
+        initialNumToRender={3}
         refreshControl={
           // El gesto lo sigue aportando RefreshControl, que es lo que permite
           // arrastrar mas alla del borde en Android; su rueda se hace
@@ -253,152 +250,99 @@ export function HomeScreen() {
             progressBackgroundColor="transparent"
           />
         }
-        renderItem={renderEvent}
-        showsVerticalScrollIndicator={false}
-        onEndReached={loadMore}
-        onEndReachedThreshold={0.5}
-        ListFooterComponent={
-          loadingMore ? (
-            <ActivityIndicator
-              color={colors.primaryStrong}
-              style={styles.footerLoader}
-            />
-          ) : null
-        }
         ListEmptyComponent={
-          showContent ? (
-            <View style={styles.listRow}>
+          mostrarSecciones ? (
+            <View style={styles.section}>
               <EmptyState
-                title="Sin resultados"
-                description="Prueba otra búsqueda o explora por género."
-                actionLabel="Ver todos"
-                onAction={() => setQuery("")}
+                title="Todavía no hay eventos"
+                description="En cuanto los organizadores publiquen, aparecerán aquí."
+                actionLabel="Explorar"
+                onAction={() => openExplore()}
               />
             </View>
           ) : null
         }
         ListHeaderComponent={
           // Elemento, no componente: pasar una funcion aqui remontaria la
-          // cabecera en cada render y el buscador perderia el foco al teclear.
+          // cabecera en cada render.
           <View>
-            <LinearGradient
-              colors={[colors.headerStart, colors.headerEnd]}
-              style={styles.hero}
-            >
-              <View style={styles.headerRow}>
-                <Logo variant="sobreColor" />
-                {/*
-                  Solo se ofrece publicar a quien la API deja publicar. Antes se
-                  mostraba a cualquier usuario con sesion y un cliente acababa
-                  en un 403 despues de rellenar el formulario entero.
-                */}
-                {user && puedePublicar ? (
-                  <Pressable
-                    onPress={() => router.push("/create-event")}
-                    style={styles.publishButton}
-                  >
-                    <Text style={styles.publishButtonText}>+ Publicar</Text>
-                  </Pressable>
-                ) : null}
-                {!user ? (
-                  <Pressable onPress={handleOpenLogin} style={styles.loginButton}>
-                    <Text style={styles.loginButtonText}>Iniciar sesión</Text>
-                  </Pressable>
-                ) : null}
+            {/* Abre el hueco del indicador y lo mantiene abierto durante la
+                carga, sin que el usuario tenga que sostener la pantalla. */}
+            <Animated.View style={espacioRefresco} />
+
+            <View style={{ paddingTop: insets.top + Space.sm }}>
+              <HomeHeader
+                ciudad="Manta, EC"
+                onPressUbicacion={() => openExplore()}
+                onPressBuscar={() => openExplore()}
+              />
+
+              {/* Cambio entre las dos caras de la aplicacion. Solo aparece
+                  para quien la API deja publicar. */}
+              <View style={styles.interruptor}>
+                <ModeSwitch mode="asistir" />
               </View>
 
-              <Text style={styles.greeting}>
-                Hola, {user?.name ?? "Cliente"}
-              </Text>
-              <Text style={styles.heroTitle}>Descubre eventos en Manta</Text>
-              <Text style={styles.heroDescription}>
-                Vive experiencias únicas con una app clara, cálida y fácil de usar.
-              </Text>
-              <TextInput
-                autoCapitalize="none"
-                autoCorrect={false}
-                onChangeText={setQuery}
-                placeholder="Busca evento, ciudad o categoría"
-                placeholderTextColor={colors.secondaryText}
-                style={styles.searchInput}
-                value={query}
-              />
-            </LinearGradient>
+              {!user ? (
+                <View style={styles.accionFila}>
+                  <Pressable
+                    onPress={() => router.push("/login")}
+                    style={styles.accion}
+                  >
+                    <Text style={styles.accionTexto}>Iniciar sesión</Text>
+                  </Pressable>
+                </View>
+              ) : null}
 
+              {/* El destacado es el primer evento de la seccion «Destacados».
+                  Si esa seccion no existe todavia, no se pinta hueco. */}
+              {destacado ? (
+                <View style={styles.destacadoWrapper}>
+                  <FeaturedEventCard
+                    event={destacado}
+                    onPress={() => openEvent(destacado)}
+                  />
+                </View>
+              ) : null}
+            </View>
             {loading ? <LoadingState message="Cargando eventos..." /> : null}
 
-            {loadError ? (
+            {error ? (
               <View style={styles.section}>
-                <NetworkErrorState message={loadError} onRetry={load} />
+                <NetworkErrorState message={error} onRetry={load} />
               </View>
             ) : null}
 
-            {showContent ? (
-              <>
-                <View style={styles.sectionBleed}>
-                  <View style={styles.section}>
-                    <View style={styles.sectionHeader}>
-                      <Text style={styles.sectionTitle}>Eventos destacados</Text>
-                      <Text style={styles.sectionHint}>
-                        {featuredEvents.length} seleccionados
-                      </Text>
-                    </View>
-                  </View>
-
-                  {/*
-                    Cuadricula horizontal: cada columna apila tres tarjetas y el
-                    desplazamiento se ajusta a la columna. Convive con la lista
-                    vertical de abajo, que es la que pagina el catalogo completo.
-                  */}
-                  <EventGridHorizontal
-                    events={featuredEvents}
-                    savedIds={favoriteIds}
-                    onPressEvent={(event) =>
-                      router.push({
-                        pathname: "/event-detail",
-                        params: { id: event.id },
-                      })
-                    }
-                    onToggleSave={(event) => handleToggleFavorite(event.id)}
-                  />
+            {mostrarSecciones ? (
+              <View style={styles.section}>
+                <View style={styles.sectionHeader}>
+                  <Text style={styles.sectionTitle}>Explorar por género</Text>
                 </View>
 
-                <View style={styles.section}>
-                  <View style={styles.sectionHeader}>
-                    <Text style={styles.sectionTitle}>Explorar por género</Text>
-                    <Text style={styles.sectionHint}>Toca para ver eventos</Text>
-                  </View>
-
-                  <ScrollView horizontal showsHorizontalScrollIndicator={false}>
-                    {GENRE_CARDS.map((genre) => (
-                      <Pressable
-                        key={genre.category}
-                        style={styles.genreCard}
-                        onPress={() => openCategorySearch(genre.category)}
+                <ScrollView
+                  horizontal
+                  showsHorizontalScrollIndicator={false}
+                  contentContainerStyle={styles.genreRow}
+                >
+                  {GENRE_CARDS.map((genre) => (
+                    <Pressable
+                      key={genre.category}
+                      style={styles.genreCard}
+                      onPress={() => openExplore({ category: genre.category })}
+                    >
+                      <ImageBackground
+                        source={{ uri: genre.image }}
+                        style={styles.genreImage}
+                        imageStyle={styles.genreImageRadius}
                       >
-                        <ImageBackground
-                          source={{ uri: genre.image }}
-                          style={styles.genreImage}
-                          imageStyle={styles.genreImageRadius}
-                        >
-                          <View style={styles.genreOverlay}>
-                            <Text style={styles.genreLabel}>{genre.label}</Text>
-                          </View>
-                        </ImageBackground>
-                      </Pressable>
-                    ))}
-                  </ScrollView>
-                </View>
-
-                <View style={styles.listHeaderSection}>
-                  <View style={styles.sectionHeader}>
-                    <Text style={styles.sectionTitle}>Últimos eventos</Text>
-                    <Text style={styles.sectionHint}>
-                      {total} próximos
-                    </Text>
-                  </View>
-                </View>
-              </>
+                        <View style={styles.genreOverlay}>
+                          <Text style={styles.genreLabel}>{genre.label}</Text>
+                        </View>
+                      </ImageBackground>
+                    </Pressable>
+                  ))}
+                </ScrollView>
+              </View>
             ) : null}
           </View>
         }
@@ -413,267 +357,76 @@ export function HomeScreen() {
   );
 }
 
-// `EventCard` se retiro al sustituir el carrusel por `EventGridHorizontal`,
-// que trae su propia tarjeta en `components/event-card-horizontal.tsx`.
-
-function EventListItem({
-  event,
-  styles,
-  isFavorite,
-  onToggleFavorite,
-}: {
-  event: EventItem;
-  styles: ReturnType<typeof getStyles>;
-  isFavorite: boolean;
-  onToggleFavorite: () => void;
-}) {
-  return (
-    <View style={styles.listItem}>
-      <Image source={{ uri: event.image }} style={styles.listImage} />
-      <View style={styles.listInfo}>
-        <Text style={styles.listTitle}>{event.title}</Text>
-        <Text style={styles.listMeta}>
-          {event.category} • {event.city}
-        </Text>
-        <Text style={styles.listMeta}>{event.time}</Text>
-        <View style={styles.priceRow}>
-          <Text style={styles.listPrice}>
-            {event.price === 0 ? "Gratis" : `$${event.price}`}
-          </Text>
-          <Pressable onPress={onToggleFavorite} hitSlop={8}>
-            <Text style={styles.favoriteText}>{isFavorite ? "♥" : "♡"}</Text>
-          </Pressable>
-        </View>
-      </View>
-    </View>
-  );
-}
-
-const getStyles = (colors: typeof import("@/constants/theme").AppThemeColors.light) =>
+const getStyles = (
+  colors: typeof import("@/constants/theme").AppThemeColors.light,
+) =>
   StyleSheet.create({
-    container: {
-      flex: 1,
-      backgroundColor: colors.background,
+    container: { flex: 1, backgroundColor: "transparent" },
+    // Deja sitio a la barra flotante para que la ultima seccion no quede
+    // atrapada debajo del cristal.
+    content: { paddingBottom: 120 },
+    interruptor: { paddingHorizontal: Space.lg },
+    accionFila: {
+      paddingHorizontal: Space.lg,
+      paddingBottom: Space.md,
     },
-    content: {
-      paddingBottom: 100,
-    },
-    hero: {
-      paddingHorizontal: 20,
-      paddingTop: 20,
-      paddingBottom: 28,
-      borderBottomLeftRadius: 28,
-      borderBottomRightRadius: 28,
-    },
-    greeting: {
-      color: "#fff",
-      fontSize: 16,
-      marginBottom: 4,
-    },
-    headerRow: {
-      flexDirection: "row",
-      justifyContent: "space-between",
-      alignItems: "center",
-      width: "100%",
-      marginBottom: 8,
-      flexWrap: "wrap",
-      gap: 10,
-    },
-    loginButton: {
-      backgroundColor: "rgba(255,255,255,0.12)",
-      paddingHorizontal: 12,
-      paddingVertical: 8,
-      borderRadius: 999,
-    },
-    loginButtonText: {
-      color: "#fff",
-      fontWeight: "700",
-    },
-    publishButton: {
-      backgroundColor: colors.accent,
-      paddingHorizontal: 12,
-      paddingVertical: 8,
-      borderRadius: 999,
-    },
-    publishButtonText: {
-      color: "#fff",
-      fontWeight: "700",
-      fontSize: 13,
-    },
-    heroTitle: {
-      color: "#fff",
-      fontSize: 22,
-      fontWeight: "800",
-      marginBottom: 6,
-      maxWidth: "100%",
-    },
-    heroDescription: {
-      color: "#fff",
-      fontSize: 14,
-      marginBottom: 18,
-      lineHeight: 20,
-      opacity: 0.9,
-      maxWidth: "100%",
-    },
-    searchInput: {
-      backgroundColor: colors.inputBackground,
-      borderColor: colors.border,
+    accion: {
+      alignSelf: "flex-start",
       borderRadius: 999,
       borderWidth: 1,
-      color: colors.text,
-      paddingHorizontal: 16,
-      paddingVertical: 12,
+      borderColor: colors.accent,
+      paddingHorizontal: Space.md,
+      paddingVertical: Space.sm,
     },
-    section: {
-      paddingHorizontal: 20,
-      paddingTop: 20,
-      paddingBottom: 4,
+    accionTexto: {
+      ...Type.caption,
+      fontFamily: Fuente.negrita,
+      color: colors.accent,
     },
-    // Cabecera de la lista virtualizada: sin `paddingBottom` porque las filas
-    // van justo despues y `sectionHeader` ya aporta su propio margen.
-    listHeaderSection: {
-      paddingHorizontal: 20,
-      paddingTop: 20,
+    destacadoWrapper: {
+      paddingHorizontal: Space.lg,
+      paddingBottom: Space.xs,
     },
-    // La cuadricula horizontal lleva su propio margen lateral para poder
-    // sangrar hasta el borde de la pantalla al desplazarse.
-    sectionBleed: {
-      paddingBottom: 4,
-    },
-    // El margen lateral que antes daba `section` a las filas, ahora que cada
-    // una es un elemento suelto del FlatList.
-    listRow: {
-      paddingHorizontal: 20,
-    },
-    footerLoader: {
-      marginVertical: 20,
-    },
+    section: { paddingTop: Space.lg },
     sectionHeader: {
-      alignItems: "flex-start",
       flexDirection: "row",
+      alignItems: "flex-end",
       justifyContent: "space-between",
-      marginBottom: 12,
-      flexWrap: "wrap",
-      gap: 8,
+      gap: Space.sm,
+      paddingHorizontal: Space.lg,
+      marginBottom: Space.md,
     },
     sectionTitle: {
+      ...Type.heading,
+      fontSize: 19,
+      lineHeight: 24,
+      fontFamily: Fuente.extra,
       color: colors.heading,
-      fontSize: 18,
-      fontWeight: "700",
+      letterSpacing: -0.3,
       flexShrink: 1,
-      minWidth: 0,
     },
-    sectionHint: {
-      color: colors.secondaryText,
-      fontSize: 12,
+    sectionLink: {
+      ...Type.caption,
+      // Va sobre la fotografia, sin tarjeta debajo: el coral se queda en
+      // 2.4:1 contra el punto mas oscuro del fondo tratado.
+      color: colors.secondaryOnPhoto,
+      fontWeight: "800",
+      fontFamily: Fuente.extra,
     },
-    horizontalList: {
-      marginBottom: 4,
-    },
-    card: {
-      backgroundColor: colors.surface,
-      borderRadius: 18,
-      marginRight: 14,
-      overflow: "hidden",
-      width: 240,
-      minWidth: 220,
-      maxWidth: 240,
-      shadowColor: colors.cardShadow,
-      shadowOffset: { width: 0, height: 6 },
-      shadowOpacity: 0.06,
-      shadowRadius: 12,
-      elevation: 4,
-    },
-    cardImage: {
-      height: 120,
-      width: "100%",
-    },
-    cardContent: {
-      padding: 12,
-    },
-    cardTitle: {
-      color: colors.heading,
-      fontSize: 15,
-      fontWeight: "700",
-      marginBottom: 4,
-    },
-    cardMeta: {
-      color: colors.secondaryText,
-      fontSize: 12,
-      marginBottom: 8,
-    },
-    priceRow: {
-      alignItems: "center",
-      flexDirection: "row",
-      justifyContent: "space-between",
-    },
-    priceText: {
-      color: colors.accentText,
-      fontSize: 13,
-      fontWeight: "700",
-    },
-    favoriteText: {
-      color: colors.accentText,
-      fontSize: 18,
-    },
-    genreCard: {
-      marginRight: 12,
-      width: 130,
-    },
-    genreImage: {
-      height: 150,
-      justifyContent: "flex-end",
-    },
-    genreImageRadius: {
-      borderRadius: 16,
-    },
+    genreRow: { paddingHorizontal: Space.lg, gap: Space.sm + 4 },
+    genreCard: { width: 130 },
+    genreImage: { height: 150, justifyContent: "flex-end" },
+    genreImageRadius: { borderRadius: 16 },
     genreOverlay: {
       backgroundColor: "rgba(0,0,0,0.35)",
       borderBottomLeftRadius: 16,
       borderBottomRightRadius: 16,
-      padding: 10,
+      padding: Space.sm + 2,
     },
     genreLabel: {
-      color: "#fff",
-      fontSize: 14,
+      ...Type.bodyStrong,
+      color: "#FFFFFF",
       fontWeight: "800",
-    },
-    listItem: {
-      alignItems: "center",
-      backgroundColor: colors.surface,
-      borderRadius: 16,
-      flexDirection: "row",
-      marginBottom: 12,
-      overflow: "hidden",
-      padding: 10,
-      borderWidth: 1,
-      borderColor: colors.border,
-    },
-    listImage: {
-      borderRadius: 12,
-      height: 78,
-      width: 78,
-    },
-    listInfo: {
-      flex: 1,
-      marginLeft: 12,
-      minWidth: 0,
-    },
-    listTitle: {
-      color: colors.heading,
-      fontSize: 15,
-      fontWeight: "700",
-      marginBottom: 2,
-    },
-    listMeta: {
-      color: colors.secondaryText,
-      fontSize: 12,
-      marginBottom: 2,
-    },
-    listPrice: {
-      color: colors.accentText,
-      fontSize: 13,
-      fontWeight: "700",
-      marginTop: 4,
+      fontFamily: Fuente.extra,
     },
   });

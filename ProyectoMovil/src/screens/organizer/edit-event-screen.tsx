@@ -37,6 +37,7 @@ import {
   hasFormErrors,
   validateEventForm,
 } from "@/src/utils/event-form-validation";
+import { Fuente } from "@/constants/theme";
 
 function parseDate(value: string) {
   const parsed = new Date(value);
@@ -380,12 +381,12 @@ const getStyles = (
   mode: "light" | "dark",
 ) =>
   StyleSheet.create({
-    container: { flex: 1, backgroundColor: colors.background },
+    container: { flex: 1, backgroundColor: "transparent", },
     content: { paddingHorizontal: 20, paddingBottom: 32 },
     title: {
       color: colors.heading,
       fontSize: 22,
-      fontWeight: "800",
+      fontWeight: "800", fontFamily: Fuente.extra,
       marginBottom: 12,
       padding: 20,
     },
@@ -397,7 +398,7 @@ const getStyles = (
       padding: 14,
       marginBottom: 14,
     },
-    summaryTitle: { color: colors.danger, fontWeight: "800", fontSize: 14 },
+    summaryTitle: { color: colors.danger, fontWeight: "800", fontFamily: Fuente.extra, fontSize: 14 },
     summaryText: { color: colors.heading, fontSize: 12, marginTop: 4, lineHeight: 18 },
     imageBox: {
       borderRadius: 16,
@@ -407,11 +408,11 @@ const getStyles = (
       borderColor: colors.border,
     },
     previewImage: { width: "100%", height: 160 },
-    label: { color: colors.heading, fontWeight: "700", marginBottom: 6 },
+    label: { color: colors.heading, fontWeight: "700", fontFamily: Fuente.negrita, marginBottom: 6 },
     sectionLabel: {
       color: colors.heading,
       fontSize: 15,
-      fontWeight: "800",
+      fontWeight: "800", fontFamily: Fuente.extra,
       marginBottom: 10,
     },
     input: {
@@ -452,5 +453,5 @@ const getStyles = (
       alignItems: "center",
       marginTop: 8,
     },
-    saveText: { color: "#fff", fontWeight: "800" },
+    saveText: { color: "#fff", fontWeight: "800", fontFamily: Fuente.extra },
   });

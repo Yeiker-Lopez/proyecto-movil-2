@@ -27,6 +27,7 @@ import {
   hasFieldErrors,
   validateReviewForm,
 } from "@/src/utils/form-validation-helpers";
+import { Fuente } from "@/constants/theme";
 
 export function ReviewsScreen() {
   const colors = useAppColors();
@@ -203,12 +204,12 @@ const getStyles = (
   colors: typeof import("@/constants/theme").AppThemeColors.light,
 ) =>
   StyleSheet.create({
-    container: { flex: 1, backgroundColor: colors.background },
+    container: { flex: 1, backgroundColor: "transparent", },
     content: { padding: 20, paddingBottom: 32 },
     title: {
       color: colors.heading,
       fontSize: 22,
-      fontWeight: "800",
+      fontWeight: "800", fontFamily: Fuente.extra,
       marginBottom: 6,
     },
     subtitle: { color: colors.secondaryText, marginBottom: 12 },
@@ -237,5 +238,5 @@ const getStyles = (
     submitButtonDisabled: {
       opacity: 0.6,
     },
-    submitText: { color: "#fff", fontWeight: "800" },
+    submitText: { color: "#fff", fontWeight: "800", fontFamily: Fuente.extra },
   });

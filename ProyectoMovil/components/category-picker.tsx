@@ -7,6 +7,7 @@ import {
   EVENT_CATEGORIES,
   OTHER_CATEGORY,
 } from "@/src/utils/event-helpers";
+import { Fuente } from "@/constants/theme";
 
 const predefined = EVENT_CATEGORIES.filter((item) => item !== OTHER_CATEGORY);
 
@@ -83,7 +84,7 @@ const getStyles = (
     label: {
       color: colors.heading,
       fontSize: 14,
-      fontWeight: "700",
+      fontWeight: "700", fontFamily: Fuente.negrita,
       marginBottom: 6,
       marginTop: 4,
     },
@@ -110,7 +111,7 @@ const getStyles = (
     },
     chipSelected: { backgroundColor: colors.primaryStrong, borderColor: colors.primaryStrong },
     chipText: { color: colors.heading, fontSize: 13 },
-    chipTextSelected: { color: "#fff" },
+    chipTextSelected: { color: colors.onPrimaryStrong },
     customInput: {
       backgroundColor: colors.surface,
       borderColor: hasError ? colors.danger : colors.border,

@@ -2,6 +2,7 @@ import React from "react";
 import { Pressable, StyleSheet, Text, View } from "react-native";
 
 import { useAppColors } from "@/src/context/theme-context";
+import { Fuente } from "@/constants/theme";
 
 interface NetworkErrorStateProps {
   message?: string;
@@ -41,7 +42,7 @@ const getStyles = (
     title: {
       color: colors.heading,
       fontSize: 17,
-      fontWeight: "800",
+      fontWeight: "800", fontFamily: Fuente.extra,
       marginBottom: 8,
     },
     message: {
@@ -59,7 +60,7 @@ const getStyles = (
     },
     buttonText: {
       color: "#fff",
-      fontWeight: "800",
+      fontWeight: "800", fontFamily: Fuente.extra,
       fontSize: 14,
     },
   });

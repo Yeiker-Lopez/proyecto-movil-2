@@ -1,15 +1,11 @@
 import { getEventById } from "@/src/services/events-service";
 import { createTicket } from "@/src/services/tickets-service";
 import { useAuth } from "@/src/context/auth-context";
+import { usePreferences } from "@/src/context/preferences-context";
 import { useAppColors } from "@/src/context/theme-context";
 import { useLocalSearchParams, useRouter } from "expo-router";
 import React, { useEffect, useState } from "react";
-import {
-  Pressable,
-  StyleSheet,
-  Text,
-  View,
-} from "react-native";
+import { Alert, Pressable, StyleSheet, Text, View } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
 
 import type { EventItem } from "@/src/types";
@@ -24,14 +20,20 @@ import {
   hasFieldErrors,
   validatePurchaseForm,
 } from "@/src/utils/form-validation-helpers";
+import { Fuente } from "@/constants/theme";
 
-export function BuyTicketScreen({ route }: { route?: { params?: { id?: string } } }) {
+export function BuyTicketScreen({
+  route,
+}: {
+  route?: { params?: { id?: string } };
+}) {
   const router = useRouter();
   const params = useLocalSearchParams();
   const colors = useAppColors();
   const styles = getStyles(colors);
   const { user } = useAuth();
   const { showToast } = useToast();
+  const { confirmarCompra } = usePreferences();
   // Sin identificador no se compra nada. Antes caia en "1", asi que entrar sin
   // parametro abria la compra de un evento arbitrario.
   const eventId = (params.id as string) ?? route?.params?.id ?? null;
@@ -130,6 +132,35 @@ export function BuyTicketScreen({ route }: { route?: { params?: { id?: string } 
       return;
     }
 
+    /*
+      Emitir una entrada no se puede deshacer: no hay cancelacion ni
+      devolucion en la aplicacion. Por eso la confirmacion viene encendida de
+      fabrica, y quien la apaga lo hace a sabiendas desde Preferencias.
+    */
+    if (confirmarCompra) {
+      const sigue = await new Promise<boolean>((resolver) => {
+        Alert.alert(
+          "Confirmar compra",
+          `${quantity} ${quantity === 1 ? "entrada" : "entradas"} para «${
+            event.title
+          }». Total: ${total > 0 ? `$${total}` : "Gratis"}.`,
+          [
+            {
+              text: "Cancelar",
+              style: "cancel",
+              onPress: () => resolver(false),
+            },
+            { text: "Comprar", onPress: () => resolver(true) },
+          ],
+          { onDismiss: () => resolver(false) },
+        );
+      });
+
+      if (!sigue) {
+        return;
+      }
+    }
+
     setSubmitting(true);
 
     const result = await createTicket({
@@ -172,7 +203,9 @@ export function BuyTicketScreen({ route }: { route?: { params?: { id?: string } 
         ) : null}
         {errors.form ? <FormFieldError message={errors.form} /> : null}
         {errors.session ? <FormFieldError message={errors.session} /> : null}
-        {errors.availability ? <FormFieldError message={errors.availability} /> : null}
+        {errors.availability ? (
+          <FormFieldError message={errors.availability} />
+        ) : null}
 
         <View style={styles.infoRow}>
           <View style={styles.infoBlock}>
@@ -237,12 +270,19 @@ export function BuyTicketScreen({ route }: { route?: { params?: { id?: string } 
         </View>
 
         <Pressable
-          style={[styles.confirmButton, (soldOut || submitting) && styles.confirmButtonDisabled]}
+          style={[
+            styles.confirmButton,
+            (soldOut || submitting) && styles.confirmButtonDisabled,
+          ]}
           onPress={onConfirm}
           disabled={soldOut || submitting}
         >
           <Text style={styles.confirmText}>
-            {submitting ? "Procesando..." : soldOut ? "Agotado" : "Comprar ahora"}
+            {submitting
+              ? "Procesando..."
+              : soldOut
+                ? "Agotado"
+                : "Comprar ahora"}
           </Text>
         </Pressable>
       </View>
@@ -270,7 +310,7 @@ const getStyles = (
   colors: typeof import("@/constants/theme").AppThemeColors.light,
 ) =>
   StyleSheet.create({
-    container: { flex: 1, backgroundColor: colors.background, padding: 20 },
+    container: { flex: 1, backgroundColor: "transparent", padding: 20 },
     card: {
       backgroundColor: colors.surface,
       borderRadius: 20,
@@ -281,7 +321,12 @@ const getStyles = (
       shadowRadius: 20,
       elevation: 6,
     },
-    title: { color: colors.heading, fontSize: 18, fontWeight: "800" },
+    title: {
+      color: colors.heading,
+      fontSize: 18,
+      fontWeight: "800",
+      fontFamily: Fuente.extra,
+    },
     meta: { color: colors.secondaryText, marginTop: 6, marginBottom: 14 },
     infoRow: {
       flexDirection: "row",
@@ -297,9 +342,19 @@ const getStyles = (
       marginBottom: 10,
     },
     infoLabel: { color: colors.secondaryText, fontSize: 12, marginBottom: 4 },
-    infoValue: { color: colors.heading, fontSize: 14, fontWeight: "700" },
+    infoValue: {
+      color: colors.heading,
+      fontSize: 14,
+      fontWeight: "700",
+      fontFamily: Fuente.negrita,
+    },
     row: { marginTop: 12 },
-    label: { color: colors.heading, fontWeight: "700", marginBottom: 8 },
+    label: {
+      color: colors.heading,
+      fontWeight: "700",
+      fontFamily: Fuente.negrita,
+      marginBottom: 8,
+    },
     qtyRow: {
       flexDirection: "row",
       alignItems: "center",
@@ -318,11 +373,17 @@ const getStyles = (
     qtyButtonDisabled: {
       opacity: 0.45,
     },
-    qtyButtonText: { color: colors.heading, fontSize: 22, fontWeight: "700" },
+    qtyButtonText: {
+      color: colors.heading,
+      fontSize: 22,
+      fontWeight: "700",
+      fontFamily: Fuente.negrita,
+    },
     qtyValue: {
       color: colors.heading,
       fontSize: 20,
       fontWeight: "800",
+      fontFamily: Fuente.extra,
       minWidth: 32,
       textAlign: "center",
     },
@@ -344,9 +405,18 @@ const getStyles = (
       marginTop: 8,
     },
     breakdownLabel: { color: colors.secondaryText, fontSize: 13 },
-    breakdownValue: { color: colors.heading, fontWeight: "600" },
+    breakdownValue: {
+      color: colors.heading,
+      fontWeight: "600",
+      fontFamily: Fuente.semi,
+    },
     totalLabel: { color: colors.secondaryText, fontSize: 14 },
-    totalValue: { color: colors.accentText, fontWeight: "900", fontSize: 20 },
+    totalValue: {
+      color: colors.accentText,
+      fontWeight: "900",
+      fontFamily: Fuente.extra,
+      fontSize: 20,
+    },
     confirmButton: {
       marginTop: 20,
       backgroundColor: colors.accent,
@@ -357,5 +427,5 @@ const getStyles = (
     confirmButtonDisabled: {
       opacity: 0.55,
     },
-    confirmText: { color: "#fff", fontWeight: "800" },
+    confirmText: { color: "#fff", fontWeight: "800", fontFamily: Fuente.extra },
   });

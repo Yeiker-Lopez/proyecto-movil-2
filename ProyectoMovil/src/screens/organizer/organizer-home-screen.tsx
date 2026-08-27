@@ -14,15 +14,20 @@ import { SafeAreaView } from "react-native-safe-area-context";
 
 import { OrganizerHeroHeader } from "@/components/organizer-hero-header";
 import { OrganizerStatusBanner } from "@/components/organizer-status-banner";
+import { PhotoBand, useBandaAltura } from "@/components/photo-band";
 import { useAppColors } from "@/src/context/theme-context";
 import { useAuth } from "@/src/context/auth-context";
 import { getAllMyEvents } from "@/src/services/events-service";
 import { getSalesByEvent } from "@/src/services/organizer-service";
 import type { EventItem } from "@/src/types";
+import { Fuente } from "@/constants/theme";
 
 const categories = ["Música", "Arte", "Deporte", "Gastronomía", "Educación"];
 
 export function OrganizerHomeScreen() {
+  // La cabecera arranca donde la banda ya se fundio con el fondo.
+  const alturaBanda = useBandaAltura("organizador");
+
   const router = useRouter();
   const colors = useAppColors();
   const styles = getStyles(colors);
@@ -89,9 +94,12 @@ export function OrganizerHomeScreen() {
   );
 
   return (
-    <SafeAreaView style={styles.container} edges={["top"]}>
+    <SafeAreaView style={styles.container} edges={["left", "right"]}>
+      {/* La fotografia marca donde estas, no por donde pasas. */}
+      <PhotoBand variante="organizador" />
+
       <FlatList
-        contentContainerStyle={styles.content}
+        contentContainerStyle={[styles.content, { paddingTop: alturaBanda }]}
         data={filteredEvents}
         initialNumToRender={8}
         keyExtractor={(item) => item.id}
@@ -210,7 +218,7 @@ const getStyles = (
   colors: typeof import("@/constants/theme").AppThemeColors.light,
 ) =>
   StyleSheet.create({
-    container: { flex: 1, backgroundColor: colors.background },
+    container: { flex: 1, backgroundColor: "transparent" },
     content: { paddingBottom: 100 },
     searchInput: {
       backgroundColor: colors.inputBackground,
@@ -246,6 +254,7 @@ const getStyles = (
       color: colors.heading,
       fontSize: 18,
       fontWeight: "700",
+      fontFamily: Fuente.negrita,
     },
     sectionHint: {
       color: colors.secondaryText,
@@ -269,6 +278,7 @@ const getStyles = (
       color: colors.heading,
       fontSize: 15,
       fontWeight: "700",
+      fontFamily: Fuente.negrita,
       marginBottom: 4,
     },
     cardMeta: {
@@ -280,6 +290,7 @@ const getStyles = (
       color: colors.accentText,
       fontSize: 13,
       fontWeight: "700",
+      fontFamily: Fuente.negrita,
     },
     chipsRow: {
       flexDirection: "row",
@@ -300,7 +311,7 @@ const getStyles = (
       borderColor: colors.primaryStrong,
     },
     chipText: { color: colors.heading, fontSize: 13 },
-    chipTextSelected: { color: "#fff" },
+    chipTextSelected: { color: colors.onPrimaryStrong },
     listItem: {
       alignItems: "center",
       backgroundColor: colors.surface,
@@ -316,6 +327,7 @@ const getStyles = (
       color: colors.heading,
       fontSize: 15,
       fontWeight: "700",
+      fontFamily: Fuente.negrita,
       marginBottom: 2,
     },
     listMeta: {
@@ -327,6 +339,7 @@ const getStyles = (
       color: colors.accentText,
       fontSize: 13,
       fontWeight: "700",
+      fontFamily: Fuente.negrita,
       marginTop: 4,
     },
   });

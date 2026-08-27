@@ -3,6 +3,7 @@ import React from "react";
 import { Modal, Pressable, StyleSheet, Text } from "react-native";
 
 import { useAppColors } from "@/src/context/theme-context";
+import { Fuente } from "@/constants/theme";
 
 interface Props {
   visible: boolean;
@@ -39,6 +40,7 @@ export function AuthRequiredModal({ visible, onClose, action }: Props) {
       {/* Tocar fuera cierra: un modal sin salida visible frustra. */}
       <Pressable style={styles.backdrop} onPress={onClose}>
         <Pressable style={styles.card} onPress={() => {}}>
+          <Text style={styles.icon}></Text>
           <Text style={styles.kicker}>CUENTA REQUERIDA</Text>
           <Text style={styles.title}>Necesitas una cuenta</Text>
           <Text style={styles.description}>
@@ -99,14 +101,16 @@ const getStyles = (
       borderColor: colors.border,
       shadowColor: colors.cardShadow,
       shadowOffset: { width: 0, height: 12 },
-      shadowOpacity: 0.18,
+      shadowOpacity: 0.09,
       shadowRadius: 24,
-      elevation: 12,
+      elevation: 6,
     },
     /** Rotulo en versalitas: sustituye al icono que encabezaba el aviso. */
+    icon: { fontSize: 38, lineHeight: 44, marginBottom: 8 },
     kicker: {
       fontSize: 11,
       fontWeight: "800",
+      fontFamily: Fuente.extra,
       letterSpacing: 2,
       color: colors.accentText,
       marginBottom: 10,
@@ -115,6 +119,7 @@ const getStyles = (
       color: colors.heading,
       fontSize: 20,
       fontWeight: "800",
+      fontFamily: Fuente.extra,
       marginBottom: 8,
       textAlign: "center",
     },
@@ -133,7 +138,12 @@ const getStyles = (
       alignItems: "center",
       marginBottom: 10,
     },
-    primaryButtonText: { color: "#fff", fontSize: 15, fontWeight: "800" },
+    primaryButtonText: {
+      color: "#fff",
+      fontSize: 15,
+      fontWeight: "800",
+      fontFamily: Fuente.extra,
+    },
     secondaryButton: {
       width: "100%",
       backgroundColor: "transparent",
@@ -147,7 +157,13 @@ const getStyles = (
       color: colors.primaryStrong,
       fontSize: 15,
       fontWeight: "700",
+      fontFamily: Fuente.negrita,
     },
     dismiss: { marginTop: 18, paddingVertical: 4 },
-    dismissText: { color: colors.secondaryText, fontSize: 13, fontWeight: "600" },
+    dismissText: {
+      color: colors.secondaryText,
+      fontSize: 13,
+      fontWeight: "600",
+      fontFamily: Fuente.semi,
+    },
   });

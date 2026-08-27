@@ -13,7 +13,7 @@ import { SafeAreaView } from "react-native-safe-area-context";
 
 import { EmptyState } from "@/components/empty-state";
 import { StackBackHeader } from "@/components/stack-back-header";
-import { Glyph, Space, Type } from "@/constants/theme";
+import { Glyph, Space, Type, Fuente } from "@/constants/theme";
 import { useAppColors } from "@/src/context/theme-context";
 import {
   getAdminSummary,
@@ -191,7 +191,7 @@ const getStyles = (
   colors: typeof import("@/constants/theme").AppThemeColors.light,
 ) =>
   StyleSheet.create({
-    container: { flex: 1, backgroundColor: colors.background },
+    container: { flex: 1, backgroundColor: "transparent", },
     content: { paddingHorizontal: Space.lg, paddingBottom: 100 },
     loader: { marginTop: Space.xl },
     summaryRow: { flexDirection: "row", gap: Space.sm, marginBottom: Space.md },
@@ -222,7 +222,7 @@ const getStyles = (
       borderColor: colors.primaryStrong,
     },
     tabText: { ...Type.caption, color: colors.text },
-    tabTextActive: { color: "#fff", fontWeight: "800" },
+    tabTextActive: { color: colors.onPrimaryStrong, fontWeight: "800", fontFamily: Fuente.extra },
     card: {
       flexDirection: "row",
       alignItems: "center",
@@ -234,7 +234,7 @@ const getStyles = (
       borderColor: colors.border,
     },
     cardBody: { flex: 1, minWidth: 0 },
-    venue: { ...Type.bodyStrong, color: colors.heading, fontWeight: "800" },
+    venue: { ...Type.bodyStrong, color: colors.heading, fontWeight: "800", fontFamily: Fuente.extra },
     name: { ...Type.body, color: colors.text, marginTop: 2 },
     meta: { ...Type.caption, color: colors.secondaryText, marginTop: 2 },
     chevron: {

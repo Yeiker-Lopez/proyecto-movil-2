@@ -71,6 +71,27 @@ export function formatDisplayDate(date: Date) {
   });
 }
 
+/**
+ * Fecha corta a partir de un `YYYY-MM-DD`, como «15 nov».
+ *
+ * Recibe la cadena y no un `Date` a proposito: construir el objeto con
+ * `new Date("2026-11-15")` lo interpreta como medianoche UTC y en Ecuador
+ * (UTC-5) devuelve el dia anterior. Se parte la cadena y se construye la fecha
+ * en horario local.
+ */
+export function formatShortDate(fechaISO: string) {
+  const [ano, mes, dia] = fechaISO.split("-").map(Number);
+
+  if (!ano || !mes || !dia) {
+    return fechaISO;
+  }
+
+  return new Date(ano, mes - 1, dia).toLocaleDateString("es-EC", {
+    day: "numeric",
+    month: "short",
+  });
+}
+
 export function formatDisplayTime(date: Date) {
   return date.toLocaleTimeString("es-EC", {
     hour: "2-digit",
@@ -124,6 +145,30 @@ export function dateFilterToParam(filter: DateFilter | null): string | undefined
 
 export function priceFilterToParam(filter: PriceFilter | null): string | undefined {
   return filter ? PRICE_FILTER_PARAMS[filter] : undefined;
+}
+
+/**
+ * Traduccion inversa: del valor de la API a la etiqueta visible.
+ *
+ * La necesita «Explorar» cuando llega desde una seccion de la portada con un
+ * filtro ya aplicado. Devuelve `null` ante cualquier valor desconocido, de
+ * modo que un enlace mal formado deja la pantalla sin filtrar en vez de en un
+ * estado imposible.
+ */
+export function paramToDateFilter(value?: string | null): DateFilter | null {
+  const encontrado = DATE_FILTERS.find(
+    (filtro) => DATE_FILTER_PARAMS[filtro] === value,
+  );
+
+  return encontrado ?? null;
+}
+
+export function paramToPriceFilter(value?: string | null): PriceFilter | null {
+  const encontrado = PRICE_FILTERS.find(
+    (filtro) => PRICE_FILTER_PARAMS[filtro] === value,
+  );
+
+  return encontrado ?? null;
 }
 
 /**

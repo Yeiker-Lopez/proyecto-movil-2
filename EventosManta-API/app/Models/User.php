@@ -37,8 +37,13 @@ class User extends Authenticatable
         'role',
         'cedula',
         'celular',
+        'fecha_nacimiento',
+        'ciudad',
         'terminos_aceptados_at',
         'nombre_local',
+        'ruc',
+        'direccion_local',
+        'web_o_red',
         'tipo_eventos',
         'fotos_local',
         'estado_organizador',
@@ -66,6 +71,7 @@ class User extends Authenticatable
             'terminos_aceptados_at' => 'datetime',
             'revisado_at' => 'datetime',
             'fotos_local' => 'array',
+            'fecha_nacimiento' => 'date',
         ];
     }
 

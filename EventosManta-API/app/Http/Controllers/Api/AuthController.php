@@ -34,12 +34,21 @@ class AuthController extends Controller
             'role' => $rol,
             'cedula' => $request->string('cedula')->trim()->value(),
             'celular' => $request->string('celular')->trim()->value(),
+            'fecha_nacimiento' => $request->date('fecha_nacimiento'),
+            'ciudad' => $request->string('ciudad')->trim()->value(),
             'terminos_aceptados_at' => now(),
             'estado_organizador' => $estado,
         ];
         if ($rol === User::ROLE_ORGANIZADOR) {
             $datos['nombre_local'] = $request->string('nombre_local')->trim()->value();
             $datos['tipo_eventos'] = $request->string('tipo_eventos')->trim()->value();
+            $datos['ruc'] = $request->string('ruc')->trim()->value();
+            $datos['direccion_local'] = $request->string('direccion_local')->trim()->value();
+            // Opcional: se guarda null en vez de cadena vacia para que la
+            // ausencia del dato se distinga de un valor en blanco.
+            $datos['web_o_red'] = $request->filled('web_o_red')
+                ? $request->string('web_o_red')->trim()->value()
+                : null;
             $datos['fotos_local'] = $this->guardarFotosLocal($request);
         }
         $user = User::query()->create($datos);

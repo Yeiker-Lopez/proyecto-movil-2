@@ -1,4 +1,3 @@
-import { LinearGradient } from "expo-linear-gradient";
 import { useFocusEffect, useRouter } from "expo-router";
 import React, { useCallback, useState } from "react";
 import {
@@ -17,12 +16,14 @@ import QRCode from "react-native-qrcode-svg";
 
 import { EmptyState } from "@/components/empty-state";
 import { LoadingState } from "@/components/loading-state";
+import { PhotoBand, useBandaAltura } from "@/components/photo-band";
 import { useAppColors } from "@/src/context/theme-context";
 import { useAuth } from "@/src/context/auth-context";
 import { getEventById } from "@/src/services/events-service";
 import { getMyTickets } from "@/src/services/tickets-service";
 import type { EventItem, Ticket } from "@/src/types";
 import { buildGoogleCalendarUrl } from "@/src/utils/maps";
+import { Fuente, Space, Type } from "@/constants/theme";
 
 type TicketWithEvent = Ticket & { event?: EventItem | null };
 
@@ -30,6 +31,9 @@ export function TicketsScreen() {
   const colors = useAppColors();
   const styles = getStyles(colors);
   const router = useRouter();
+  // La cabecera arranca donde la banda ya se fundio con el fondo: sobre la
+  // fotografia no va texto.
+  const alturaBanda = useBandaAltura("entradas");
   const { user } = useAuth();
   const [tickets, setTickets] = useState<TicketWithEvent[]>([]);
   const [refreshing, setRefreshing] = useState(false);
@@ -104,7 +108,10 @@ export function TicketsScreen() {
     <View style={styles.row}>
       <View style={styles.ticketCard}>
         {item.event?.image ? (
-          <Image source={{ uri: item.event.image }} style={styles.ticketBanner} />
+          <Image
+            source={{ uri: item.event.image }}
+            style={styles.ticketBanner}
+          />
         ) : null}
 
         <View style={styles.ticketContent}>
@@ -176,9 +183,12 @@ export function TicketsScreen() {
   );
 
   return (
-    <SafeAreaView style={styles.container}>
+    <SafeAreaView style={styles.container} edges={["left", "right"]}>
+      {/* La fotografia marca donde estas, no por donde pasas. */}
+      <PhotoBand variante="entradas" />
+
       <FlatList
-        contentContainerStyle={styles.content}
+        contentContainerStyle={[styles.content, { paddingTop: alturaBanda }]}
         data={loading ? [] : tickets}
         initialNumToRender={4}
         keyExtractor={(item) => item.id}
@@ -193,6 +203,7 @@ export function TicketsScreen() {
               <LoadingState message="Cargando entradas..." />
             ) : (
               <EmptyState
+                icon="ticket-outline"
                 title="No tienes entradas aún"
                 description="Explora eventos en Manta y compra tu primera entrada."
                 actionLabel="Explorar eventos"
@@ -202,16 +213,13 @@ export function TicketsScreen() {
           </View>
         }
         ListHeaderComponent={
-          <LinearGradient
-            colors={[colors.headerStart, colors.headerEnd]}
-            style={styles.hero}
-          >
+          <View style={styles.hero}>
             <Text style={styles.title}>Mis entradas</Text>
             <Text style={styles.subtitle}>
               {tickets.length} ticket{tickets.length === 1 ? "" : "s"} activo
               {tickets.length === 1 ? "" : "s"}
             </Text>
-          </LinearGradient>
+          </View>
         }
       />
     </SafeAreaView>
@@ -222,20 +230,34 @@ const getStyles = (
   colors: typeof import("@/constants/theme").AppThemeColors.light,
 ) =>
   StyleSheet.create({
-    container: { flex: 1, backgroundColor: colors.background },
+    container: { flex: 1, backgroundColor: "transparent" },
     content: { paddingBottom: 100 },
+    /**
+     * Mismo patron que «Explorar» y «Asistente»: titulo grande directamente
+     * sobre el fondo, sin banda blanca propia. La franja opaca partia la
+     * pantalla en dos y hacia que lo de abajo pareciera desconectado.
+     */
     hero: {
-      paddingHorizontal: 20,
-      paddingTop: 16,
-      paddingBottom: 24,
-      borderBottomLeftRadius: 24,
-      borderBottomRightRadius: 24,
+      paddingHorizontal: Space.lg,
+      // El hueco superior lo pone la banda; ver `alturaBanda`.
+      paddingBottom: Space.md,
     },
-    title: { color: "#fff", fontSize: 26, fontWeight: "900" },
-    subtitle: { color: "#fff", fontSize: 14, marginTop: 6, opacity: 0.92 },
+    title: {
+      ...Type.display,
+      fontSize: 30,
+      lineHeight: 35,
+      letterSpacing: -0.9,
+      fontFamily: Fuente.extra,
+      color: colors.heading,
+    },
+    subtitle: {
+      ...Type.caption,
+      color: colors.secondaryOnPhoto,
+      marginTop: 2,
+    },
     // El margen que antes daba `body`, ahora que cada entrada es un elemento
     // suelto del FlatList.
-    row: { paddingHorizontal: 20, paddingTop: 16 },
+    row: { paddingHorizontal: Space.lg, paddingTop: Space.md },
     ticketHeading: { flex: 1 },
     ticketCard: {
       backgroundColor: colors.surface,
@@ -246,7 +268,7 @@ const getStyles = (
       borderColor: colors.border,
       shadowColor: colors.cardShadow,
       shadowOffset: { width: 0, height: 8 },
-      shadowOpacity: 0.1,
+      shadowOpacity: 0.09,
       shadowRadius: 14,
       elevation: 5,
     },
@@ -258,7 +280,12 @@ const getStyles = (
       alignItems: "center",
       marginBottom: 12,
     },
-    ticketEvent: { color: colors.heading, fontSize: 18, fontWeight: "800" },
+    ticketEvent: {
+      color: colors.heading,
+      fontSize: 18,
+      fontWeight: "800",
+      fontFamily: Fuente.extra,
+    },
     ticketMeta: { color: colors.secondaryText, fontSize: 12, marginTop: 4 },
     badge: {
       backgroundColor: colors.accent,
@@ -269,7 +296,12 @@ const getStyles = (
     badgeUsed: {
       backgroundColor: colors.border,
     },
-    badgeText: { color: "#fff", fontSize: 11, fontWeight: "700" },
+    badgeText: {
+      color: "#fff",
+      fontSize: 11,
+      fontWeight: "700",
+      fontFamily: Fuente.negrita,
+    },
     badgeTextUsed: { color: colors.secondaryText },
     ticketBody: {
       flexDirection: "row",
@@ -278,8 +310,18 @@ const getStyles = (
     },
     infoColumn: { width: "48%", marginBottom: 10 },
     infoLabel: { color: colors.secondaryText, fontSize: 11, marginBottom: 2 },
-    infoValue: { color: colors.heading, fontSize: 14, fontWeight: "700" },
-    infoPrice: { color: colors.accentText, fontSize: 14, fontWeight: "800" },
+    infoValue: {
+      color: colors.heading,
+      fontSize: 14,
+      fontWeight: "700",
+      fontFamily: Fuente.negrita,
+    },
+    infoPrice: {
+      color: colors.accentText,
+      fontSize: 14,
+      fontWeight: "800",
+      fontFamily: Fuente.extra,
+    },
     qrBox: {
       alignItems: "center",
       backgroundColor: colors.background,
@@ -297,6 +339,7 @@ const getStyles = (
       color: colors.secondaryText,
       fontSize: 13,
       fontWeight: "700",
+      fontFamily: Fuente.negrita,
       textAlign: "center",
       paddingHorizontal: 20,
     },
@@ -318,7 +361,11 @@ const getStyles = (
       paddingVertical: 12,
       alignItems: "center",
     },
-    actionPrimaryText: { color: "#fff", fontWeight: "800" },
+    actionPrimaryText: {
+      color: "#fff",
+      fontWeight: "800",
+      fontFamily: Fuente.extra,
+    },
     actionSecondary: {
       flex: 1,
       backgroundColor: colors.background,
@@ -328,5 +375,9 @@ const getStyles = (
       paddingVertical: 12,
       alignItems: "center",
     },
-    actionSecondaryText: { color: colors.heading, fontWeight: "700" },
+    actionSecondaryText: {
+      color: colors.heading,
+      fontWeight: "700",
+      fontFamily: Fuente.negrita,
+    },
   });

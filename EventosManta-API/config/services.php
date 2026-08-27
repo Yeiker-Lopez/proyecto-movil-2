@@ -3,6 +3,21 @@
 return [
 
     /*
+     * Asistente de eventos, sobre la API de Gemini de Google.
+     *
+     * La clave vive aqui y no en el movil a proposito: incrustada en la
+     * aplicacion, cualquiera podria extraerla del paquete instalado.
+     *
+     * Se obtiene gratis en https://aistudio.google.com/apikey
+     */
+    'gemini' => [
+        'key' => env('GEMINI_API_KEY'),
+        // Flash-Lite es el mas rapido y el que mas margen deja en la capa
+        // gratuita. Para buscar eventos no hace falta mas.
+        'model' => env('GEMINI_MODEL', 'gemini-3.5-flash-lite'),
+    ],
+
+    /*
     |--------------------------------------------------------------------------
     | Third Party Services
     |--------------------------------------------------------------------------

@@ -25,6 +25,8 @@ class RegistroYResenasTest extends TestCase
             'password_confirmation' => 'clave12345',
             'cedula' => $cedula,
             'celular' => '0991234567',
+            'fecha_nacimiento' => '1998-05-14',
+            'ciudad' => 'Manta',
             'acepta_terminos' => true,
         ];
     }
@@ -52,6 +54,8 @@ class RegistroYResenasTest extends TestCase
             'perfil' => 'organizador',
             'nombre_local' => 'Bar Prueba',
             'tipo_eventos' => 'Conciertos',
+            'ruc' => '1311111111001',
+            'direccion_local' => 'Malecon de Manta, local 12',
         ])->assertStatus(422)->assertJsonValidationErrors('fotos_local');
 
         // Con fotos, la cuenta se crea pero queda pendiente de revision.
@@ -60,6 +64,8 @@ class RegistroYResenasTest extends TestCase
             'perfil' => 'organizador',
             'nombre_local' => 'Bar Prueba',
             'tipo_eventos' => 'Conciertos',
+            'ruc' => '1311111111001',
+            'direccion_local' => 'Malecon de Manta, local 12',
             'fotos_local' => [UploadedFile::fake()->image('local.jpg')],
         ], ['Accept' => 'application/json']);
 
@@ -230,5 +236,39 @@ class RegistroYResenasTest extends TestCase
             ->assertCreated();
 
         $this->assertSame(1, Review::query()->count());
+    }
+
+    public function test_no_se_puede_registrar_un_menor_de_edad(): void
+    {
+        $ayerCumplio17 = now()->subYears(17)->toDateString();
+
+        $this->postJson('/api/register', [
+            ...$this->datosComunes('menor@test.com', '1355555555'),
+            'perfil' => 'cliente',
+            'fecha_nacimiento' => $ayerCumplio17,
+        ])->assertStatus(422)->assertJsonValidationErrors('fecha_nacimiento');
+
+        // Justo en el limite: quien cumple 18 hoy si puede registrarse.
+        $this->postJson('/api/register', [
+            ...$this->datosComunes('justo18@test.com', '1366666666'),
+            'perfil' => 'cliente',
+            'fecha_nacimiento' => now()->subYears(18)->toDateString(),
+        ])->assertCreated();
+    }
+
+    public function test_el_organizador_necesita_un_ruc_valido(): void
+    {
+        Storage::fake('public');
+
+        $this->postJson('/api/register', [
+            ...$this->datosComunes('ruc.malo@test.com', '1377777777'),
+            'perfil' => 'organizador',
+            'nombre_local' => 'Bar Prueba',
+            'tipo_eventos' => 'Conciertos',
+            // Un RUC ecuatoriano son 13 digitos y termina en 001.
+            'ruc' => '1377777777',
+            'direccion_local' => 'Malecon de Manta, local 12',
+            'fotos_local' => [UploadedFile::fake()->image('local.jpg')],
+        ])->assertStatus(422)->assertJsonValidationErrors('ruc');
     }
 }

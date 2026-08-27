@@ -11,6 +11,7 @@ import {
   View,
 } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
+import { Fuente } from "@/constants/theme";
 
 interface AttendeeRow {
   id: string;
@@ -114,9 +115,9 @@ const getStyles = (
   colors: typeof import("@/constants/theme").AppThemeColors.light,
 ) =>
   StyleSheet.create({
-    container: { flex: 1, backgroundColor: colors.background },
+    container: { flex: 1, backgroundColor: "transparent", },
     content: { paddingHorizontal: 20, paddingBottom: 32 },
-    eventTitle: { color: colors.accent, fontWeight: "700", marginBottom: 4 },
+    eventTitle: { color: colors.accent, fontWeight: "700", fontFamily: Fuente.negrita, marginBottom: 4 },
     counter: { color: colors.secondaryText, marginBottom: 12 },
     search: {
       backgroundColor: colors.surface,
@@ -148,8 +149,8 @@ const getStyles = (
       justifyContent: "center",
       marginRight: 12,
     },
-    avatarText: { color: "#fff", fontWeight: "800" },
-    name: { color: colors.heading, fontWeight: "700" },
+    avatarText: { color: "#fff", fontWeight: "800", fontFamily: Fuente.extra },
+    name: { color: colors.heading, fontWeight: "700", fontFamily: Fuente.negrita },
     meta: { color: colors.secondaryText, fontSize: 12, marginTop: 4 },
     badge: {
       borderRadius: 999,
@@ -159,5 +160,5 @@ const getStyles = (
     },
     badgeConfirmed: { backgroundColor: colors.success },
     badgeScanned: { backgroundColor: colors.secondaryText },
-    badgeText: { color: "#fff", fontSize: 10, fontWeight: "700" },
+    badgeText: { color: "#fff", fontSize: 10, fontWeight: "700", fontFamily: Fuente.negrita },
   });

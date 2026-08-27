@@ -3,8 +3,9 @@
   "main": "expo-router/entry",
   "version": "1.0.0",
   "scripts": {
-    "start": "node ./scripts/liberar-puerto.js 8081 && expo start --port 8081",
-    "start:limpio": "node ./scripts/liberar-puerto.js 8081 && expo start --port 8081 --clear",
+    "start": "node ./scripts/preparar-arranque.js && expo start --port 8081",
+    "start:limpio": "node ./scripts/preparar-arranque.js && expo start --port 8081 --clear",
+    "start:tunel": "node ./scripts/preparar-arranque.js && expo start --port 8081 --tunnel",
     "reset-project": "node ./scripts/reset-project.js",
     "android": "expo start --android",
     "ios": "expo start --ios",
@@ -12,6 +13,8 @@
     "lint": "expo lint"
   },
   "dependencies": {
+    "@expo-google-fonts/plus-jakarta-sans": "^0.4.2",
+    "@expo/vector-icons": "^15.1.1",
     "@react-native-async-storage/async-storage": "2.2.0",
     "@react-native-community/datetimepicker": "8.4.4",
     "@react-navigation/bottom-tabs": "^7.4.0",
