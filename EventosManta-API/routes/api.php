@@ -1,6 +1,7 @@
 <?php
 
 use App\Http\Controllers\Api\AdminController;
+use App\Http\Controllers\Api\AiChatController;
 use App\Http\Controllers\Api\AuthController;
 use App\Http\Controllers\Api\EventController;
 use App\Http\Controllers\Api\FavoriteController;
@@ -81,6 +82,12 @@ Route::middleware('auth:sanctum')->group(function () {
         Route::post('/solicitudes/{usuario}/rechazar', [AdminController::class, 'rechazar']);
         Route::delete('/events/{event}', [AdminController::class, 'eliminarEvento']);
     });
+
+    /*
+     * Asistente de eventos. Requiere sesion: cada peticion cuesta dinero en la
+     * API del modelo, asi que no puede quedar abierta a cualquiera.
+     */
+    Route::post('/ai/chat', [AiChatController::class, 'chat']);
 
     Route::get('/favorites', [FavoriteController::class, 'index']);
     Route::post('/favorites', [FavoriteController::class, 'store']);
