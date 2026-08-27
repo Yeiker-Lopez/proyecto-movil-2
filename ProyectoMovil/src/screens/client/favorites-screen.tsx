@@ -17,6 +17,7 @@ import { useAppColors } from "@/src/context/theme-context";
 import { useAuth } from "@/src/context/auth-context";
 import { getFavoriteEvents } from "@/src/services/favorites-service";
 import type { EventItem } from "@/src/types";
+import { Fuente } from "@/constants/theme";
 
 export function FavoritesScreen() {
   const colors = useAppColors();
@@ -100,7 +101,7 @@ const getStyles = (
   colors: typeof import("@/constants/theme").AppThemeColors.light,
 ) =>
   StyleSheet.create({
-    container: { flex: 1, backgroundColor: colors.background },
+    container: { flex: 1, backgroundColor: "transparent", },
     content: { paddingHorizontal: 20, paddingBottom: 32 },
     card: {
       flexDirection: "row",
@@ -113,7 +114,7 @@ const getStyles = (
     },
     image: { width: 78, height: 78, borderRadius: 12 },
     info: { flex: 1, marginLeft: 12 },
-    title: { color: colors.heading, fontWeight: "800" },
+    title: { color: colors.heading, fontWeight: "800", fontFamily: Fuente.extra },
     meta: { color: colors.secondaryText, fontSize: 12, marginTop: 4 },
-    price: { color: colors.accentText, fontWeight: "800", marginTop: 8 },
+    price: { color: colors.accentText, fontWeight: "800", fontFamily: Fuente.extra, marginTop: 8 },
   });

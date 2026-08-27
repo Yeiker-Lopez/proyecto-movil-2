@@ -71,6 +71,27 @@ export function formatDisplayDate(date: Date) {
   });
 }
 
+/**
+ * Fecha corta a partir de un `YYYY-MM-DD`, como «15 nov».
+ *
+ * Recibe la cadena y no un `Date` a proposito: construir el objeto con
+ * `new Date("2026-11-15")` lo interpreta como medianoche UTC y en Ecuador
+ * (UTC-5) devuelve el dia anterior. Se parte la cadena y se construye la fecha
+ * en horario local.
+ */
+export function formatShortDate(fechaISO: string) {
+  const [ano, mes, dia] = fechaISO.split("-").map(Number);
+
+  if (!ano || !mes || !dia) {
+    return fechaISO;
+  }
+
+  return new Date(ano, mes - 1, dia).toLocaleDateString("es-EC", {
+    day: "numeric",
+    month: "short",
+  });
+}
+
 export function formatDisplayTime(date: Date) {
   return date.toLocaleTimeString("es-EC", {
     hour: "2-digit",

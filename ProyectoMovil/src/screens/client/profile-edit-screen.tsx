@@ -23,6 +23,7 @@ import {
   getFirstErrorMessage,
   hasFieldErrors,
 } from "@/src/utils/form-validation-helpers";
+import { Fuente } from "@/constants/theme";
 
 export function ProfileEditScreen() {
   const colors = useAppColors();
@@ -148,11 +149,11 @@ const getStyles = (
   colors: typeof import("@/constants/theme").AppThemeColors.light,
 ) =>
   StyleSheet.create({
-    container: { flex: 1, backgroundColor: colors.background },
+    container: { flex: 1, backgroundColor: "transparent", },
     content: { padding: 20, paddingBottom: 32 },
     backButton: { marginBottom: 12 },
-    backText: { color: colors.primaryStrong, fontSize: 15, fontWeight: "600" },
-    title: { color: colors.heading, fontSize: 24, fontWeight: "800" },
+    backText: { color: colors.primaryStrong, fontSize: 15, fontWeight: "600", fontFamily: Fuente.semi },
+    title: { color: colors.heading, fontSize: 24, fontWeight: "800", fontFamily: Fuente.extra },
     subtitle: {
       color: colors.secondaryText,
       fontSize: 14,
@@ -162,7 +163,7 @@ const getStyles = (
     label: {
       color: colors.heading,
       fontSize: 14,
-      fontWeight: "700",
+      fontWeight: "700", fontFamily: Fuente.negrita,
       marginBottom: 6,
     },
     input: {
@@ -191,7 +192,7 @@ const getStyles = (
     infoValue: {
       color: colors.heading,
       fontSize: 15,
-      fontWeight: "700",
+      fontWeight: "700", fontFamily: Fuente.negrita,
       marginTop: 4,
     },
     saveButton: {
@@ -200,5 +201,5 @@ const getStyles = (
       paddingVertical: 14,
       alignItems: "center",
     },
-    saveText: { color: "#fff", fontWeight: "800", fontSize: 15 },
+    saveText: { color: "#fff", fontWeight: "800", fontFamily: Fuente.extra, fontSize: 15 },
   });

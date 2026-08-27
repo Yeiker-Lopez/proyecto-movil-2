@@ -1,30 +1,47 @@
+import { Ionicons } from "@expo/vector-icons";
 import React from "react";
 import { Pressable, StyleSheet, Text, View } from "react-native";
 
+import { Fuente, Space, Type } from "@/constants/theme";
 import { useAppColors } from "@/src/context/theme-context";
+
+type NombreIcono = React.ComponentProps<typeof Ionicons>["name"];
 
 interface EmptyStateProps {
   title: string;
   description: string;
   actionLabel?: string;
   onAction?: () => void;
+  /** Icono del disco superior. Por defecto, uno neutro de búsqueda. */
+  icon?: NombreIcono;
 }
 
+/**
+ * Estado vacio de una lista.
+ *
+ * Compacto a proposito: se cine a su contenido en lugar de reservar una caja
+ * alta. Una tarjeta grande y medio vacia hace que la pantalla parezca rota, y
+ * era justo el efecto que daba la version anterior.
+ */
 export function EmptyState({
   title,
   description,
   actionLabel,
   onAction,
+  icon = "search-outline",
 }: EmptyStateProps) {
   const colors = useAppColors();
   const styles = getStyles(colors);
 
   return (
     <View style={styles.container}>
-      {/* Regla tipografica en lugar de ilustracion: marca el vacio sin dibujo. */}
-      <View style={styles.rule} />
+      <View style={styles.disco}>
+        <Ionicons name={icon} size={22} color={colors.primaryStrong} />
+      </View>
+
       <Text style={styles.title}>{title}</Text>
       <Text style={styles.description}>{description}</Text>
+
       {actionLabel && onAction ? (
         <Pressable style={styles.button} onPress={onAction}>
           <Text style={styles.buttonText}>{actionLabel}</Text>
@@ -41,37 +58,49 @@ const getStyles = (
     container: {
       alignItems: "center",
       backgroundColor: colors.surface,
-      borderRadius: 18,
-      padding: 24,
+      borderRadius: 20,
+      paddingHorizontal: Space.lg,
+      paddingVertical: Space.xl,
       borderWidth: 1,
       borderColor: colors.border,
     },
-    rule: {
-      width: 32,
-      height: 2,
-      borderRadius: 1,
-      backgroundColor: colors.borderStrong,
-      marginBottom: 14,
+    /** Disco suave que ancla la composicion sin pesar. */
+    disco: {
+      width: 52,
+      height: 52,
+      borderRadius: 26,
+      alignItems: "center",
+      justifyContent: "center",
+      backgroundColor: colors.primarySoft,
+      marginBottom: Space.md,
     },
     title: {
-      color: colors.heading,
+      ...Type.bodyStrong,
       fontSize: 17,
-      fontWeight: "800",
+      fontFamily: Fuente.extra,
+      color: colors.heading,
       textAlign: "center",
     },
     description: {
+      ...Type.body,
       color: colors.secondaryText,
-      fontSize: 13,
-      lineHeight: 20,
       textAlign: "center",
-      marginTop: 8,
+      marginTop: Space.xs,
+      // Limita el ancho para que la frase no se estire de borde a borde: una
+      // linea muy larga cuesta mas de leer que dos cortas.
+      maxWidth: 280,
     },
     button: {
-      marginTop: 16,
       backgroundColor: colors.accent,
       borderRadius: 999,
-      paddingHorizontal: 18,
-      paddingVertical: 12,
+      paddingHorizontal: Space.xl,
+      paddingVertical: Space.sm + 4,
+      marginTop: Space.lg,
     },
-    buttonText: { color: "#fff", fontWeight: "800" },
+    buttonText: {
+      ...Type.caption,
+      fontSize: 14,
+      color: "#FFFFFF",
+      fontFamily: Fuente.extra,
+    },
   });

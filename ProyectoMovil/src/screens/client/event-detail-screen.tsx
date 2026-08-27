@@ -20,11 +20,9 @@ import { useAppColors } from "@/src/context/theme-context";
 import { useAuth } from "@/src/context/auth-context";
 import { useToast } from "@/src/context/toast-context";
 import { getEventById } from "@/src/services/events-service";
-import {
-  isFavorite,
-  toggleFavorite,
-} from "@/src/services/favorites-service";
+import { isFavorite, toggleFavorite } from "@/src/services/favorites-service";
 import type { EventItem } from "@/src/types";
+import { Fuente } from "@/constants/theme";
 
 const DESCRIPTION_LIMIT = 140;
 
@@ -150,7 +148,11 @@ export function EventDetailScreen({ id }: { id?: string }) {
             <Pressable onPress={handleToggleFavorite} hitSlop={8}>
               <Text style={styles.favorite}>{favorite ? "♥" : "♡"}</Text>
             </Pressable>
-            <Pressable onPress={handleShare} hitSlop={8} style={styles.shareIcon}>
+            <Pressable
+              onPress={handleShare}
+              hitSlop={8}
+              style={styles.shareIcon}
+            >
               <Text style={styles.shareIconText}>Compartir</Text>
             </Pressable>
             <View style={styles.priceBadge}>
@@ -167,7 +169,9 @@ export function EventDetailScreen({ id }: { id?: string }) {
           <Text style={styles.sectionTitle}>Descripción</Text>
           <Text style={styles.description}>{descriptionText}</Text>
           {needsReadMore ? (
-            <Pressable onPress={() => setExpandedDescription((value) => !value)}>
+            <Pressable
+              onPress={() => setExpandedDescription((value) => !value)}
+            >
               <Text style={styles.readMore}>
                 {expandedDescription ? "Leer menos" : "Leer más"}
               </Text>
@@ -177,15 +181,15 @@ export function EventDetailScreen({ id }: { id?: string }) {
           <EventMapPreview event={event} />
 
           <View style={styles.infoCard}>
-            <Text style={styles.infoTitle}>Fecha</Text>
+            <Text style={styles.infoTitle}> Fecha</Text>
             <Text style={styles.infoValue}>{event.date}</Text>
           </View>
           <View style={styles.infoCard}>
-            <Text style={styles.infoTitle}>Horario</Text>
+            <Text style={styles.infoTitle}> Horario</Text>
             <Text style={styles.infoValue}>{event.time}</Text>
           </View>
           <View style={styles.infoCard}>
-            <Text style={styles.infoTitle}>Disponibles</Text>
+            <Text style={styles.infoTitle}> Disponibles</Text>
             <Text style={styles.infoValue}>
               {event.available}/{event.capacity}
             </Text>
@@ -220,7 +224,7 @@ const getStyles = (
   colors: typeof import("@/constants/theme").AppThemeColors.light,
 ) =>
   StyleSheet.create({
-    container: { flex: 1, backgroundColor: colors.background },
+    container: { flex: 1, backgroundColor: "transparent", },
     content: { paddingBottom: 100 },
     loadingText: { padding: 20, color: colors.heading },
     image: { height: 260, width: "100%" },
@@ -236,18 +240,34 @@ const getStyles = (
       alignItems: "center",
       justifyContent: "space-between",
     },
-    title: { color: colors.heading, fontSize: 24, fontWeight: "800", flex: 1 },
+    title: {
+      color: colors.heading,
+      fontSize: 24,
+      fontWeight: "800",
+      fontFamily: Fuente.extra,
+      flex: 1,
+    },
     meta: { color: colors.secondaryText, fontSize: 13, marginTop: 6 },
     favorite: { color: colors.accentText, fontSize: 22, marginHorizontal: 8 },
     shareIcon: { marginRight: 8 },
-    shareIconText: { color: colors.primaryStrong, fontSize: 20, fontWeight: "700" },
+    shareIconText: {
+      color: colors.primaryStrong,
+      fontSize: 20,
+      fontWeight: "700",
+      fontFamily: Fuente.negrita,
+    },
     priceBadge: {
       backgroundColor: colors.accent,
       borderRadius: 999,
       paddingHorizontal: 12,
       paddingVertical: 8,
     },
-    priceText: { color: "#fff", fontSize: 13, fontWeight: "700" },
+    priceText: {
+      color: "#fff",
+      fontSize: 13,
+      fontWeight: "700",
+      fontFamily: Fuente.negrita,
+    },
     peopleRow: {
       alignItems: "center",
       flexDirection: "row",
@@ -255,11 +275,17 @@ const getStyles = (
       marginTop: 16,
       marginBottom: 8,
     },
-    peopleText: { color: colors.heading, fontSize: 14, fontWeight: "600" },
+    peopleText: {
+      color: colors.heading,
+      fontSize: 14,
+      fontWeight: "600",
+      fontFamily: Fuente.semi,
+    },
     sectionTitle: {
       color: colors.heading,
       fontSize: 16,
       fontWeight: "700",
+      fontFamily: Fuente.negrita,
       marginTop: 12,
     },
     description: {
@@ -271,6 +297,7 @@ const getStyles = (
     readMore: {
       color: colors.primaryStrong,
       fontWeight: "700",
+      fontFamily: Fuente.negrita,
       marginTop: 6,
       fontSize: 13,
     },
@@ -280,7 +307,12 @@ const getStyles = (
       marginTop: 12,
       padding: 14,
     },
-    infoTitle: { color: colors.heading, fontSize: 14, fontWeight: "700" },
+    infoTitle: {
+      color: colors.heading,
+      fontSize: 14,
+      fontWeight: "700",
+      fontFamily: Fuente.negrita,
+    },
     infoValue: { color: colors.secondaryText, fontSize: 13, marginTop: 4 },
     footer: {
       position: "absolute",
@@ -298,6 +330,10 @@ const getStyles = (
       paddingVertical: 14,
       alignItems: "center",
     },
-    buyButtonText: { color: "#fff", fontSize: 16, fontWeight: "700" },
+    buyButtonText: {
+      color: colors.onHeading,
+      fontSize: 16,
+      fontWeight: "700",
+      fontFamily: Fuente.negrita,
+    },
   });
-

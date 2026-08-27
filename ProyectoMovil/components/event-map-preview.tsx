@@ -4,6 +4,7 @@ import { Platform, Pressable, StyleSheet, Text, View } from "react-native";
 import { useAppColors } from "@/src/context/theme-context";
 import { openInGoogleMaps } from "@/src/utils/maps";
 import type { EventItem } from "@/src/types";
+import { Fuente } from "@/constants/theme";
 
 interface EventMapPreviewProps {
   event: EventItem;
@@ -129,7 +130,7 @@ const getStyles = (
       marginTop: 12,
       padding: 14,
     },
-    infoTitle: { color: colors.heading, fontSize: 14, fontWeight: "700" },
+    infoTitle: { color: colors.heading, fontSize: 14, fontWeight: "700", fontFamily: Fuente.negrita },
     infoValue: { color: colors.secondaryText, fontSize: 13, marginTop: 4 },
     map: {
       height: 160,
@@ -146,5 +147,5 @@ const getStyles = (
       paddingVertical: 12,
       alignItems: "center",
     },
-    mapsButtonText: { color: "#fff", fontWeight: "800", fontSize: 14 },
+    mapsButtonText: { color: "#fff", fontWeight: "800", fontFamily: Fuente.extra, fontSize: 14 },
   });

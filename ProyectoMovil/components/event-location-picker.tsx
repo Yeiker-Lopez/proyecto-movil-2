@@ -4,6 +4,7 @@ import { Alert, Platform, Pressable, StyleSheet, Text, View } from "react-native
 
 import { useAppColors } from "@/src/context/theme-context";
 import { MANTA_DEFAULT } from "@/src/utils/maps";
+import { Fuente } from "@/constants/theme";
 
 type NativeMapComponent = React.ComponentType<any>;
 
@@ -185,7 +186,7 @@ const getStyles = (
       paddingVertical: 12,
       alignItems: "center",
     },
-    actionText: { color: colors.accent, fontWeight: "700" },
+    actionText: { color: colors.accent, fontWeight: "700", fontFamily: Fuente.negrita },
     map: {
       height: 200,
       borderRadius: 16,
@@ -202,7 +203,7 @@ const getStyles = (
     address: {
       color: colors.heading,
       fontSize: 13,
-      fontWeight: "600",
+      fontWeight: "600", fontFamily: Fuente.semi,
       marginTop: 6,
     },
   });

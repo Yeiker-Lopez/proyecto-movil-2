@@ -2,6 +2,7 @@ import React from "react";
 import { ActivityIndicator, StyleSheet, Text, View } from "react-native";
 
 import { useAppColors } from "@/src/context/theme-context";
+import { Fuente } from "@/constants/theme";
 
 interface LoadingStateProps {
   message?: string;
@@ -40,6 +41,6 @@ const getStyles = (
     message: {
       color: colors.secondaryText,
       fontSize: 14,
-      fontWeight: "600",
+      fontWeight: "600", fontFamily: Fuente.semi,
     },
   });

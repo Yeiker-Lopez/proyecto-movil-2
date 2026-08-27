@@ -3,6 +3,7 @@ import React from "react";
 import { Pressable, StyleSheet, Text, View } from "react-native";
 
 import { useAppColors } from "@/src/context/theme-context";
+import { Fuente } from "@/constants/theme";
 
 export function StackBackHeader({ title }: { title?: string }) {
   const router = useRouter();
@@ -27,13 +28,13 @@ const getStyles = (
       paddingHorizontal: 20,
       paddingTop: 8,
       paddingBottom: 12,
-      backgroundColor: colors.background,
+      backgroundColor: "transparent",
     },
-    backText: { color: colors.primaryStrong, fontSize: 15, fontWeight: "700" },
+    backText: { color: colors.primaryStrong, fontSize: 15, fontWeight: "700", fontFamily: Fuente.negrita },
     title: {
       color: colors.heading,
       fontSize: 22,
-      fontWeight: "800",
+      fontWeight: "800", fontFamily: Fuente.extra,
       marginTop: 8,
     },
   });

@@ -14,6 +14,7 @@ import { useAppColors } from "@/src/context/theme-context";
 import { useAuth } from "@/src/context/auth-context";
 import { getMyTickets } from "@/src/services/tickets-service";
 import type { Ticket } from "@/src/types";
+import { Fuente } from "@/constants/theme";
 
 function formatDate(iso: string) {
   const date = new Date(iso);
@@ -114,11 +115,11 @@ const getStyles = (
   colors: typeof import("@/constants/theme").AppThemeColors.light,
 ) =>
   StyleSheet.create({
-    container: { flex: 1, backgroundColor: colors.background },
+    container: { flex: 1, backgroundColor: "transparent", },
     content: { padding: 20, paddingBottom: 32 },
     backButton: { marginBottom: 12 },
-    backText: { color: colors.primaryStrong, fontSize: 15, fontWeight: "600" },
-    title: { color: colors.heading, fontSize: 24, fontWeight: "800" },
+    backText: { color: colors.primaryStrong, fontSize: 15, fontWeight: "600", fontFamily: Fuente.semi },
+    title: { color: colors.heading, fontSize: 24, fontWeight: "800", fontFamily: Fuente.extra },
     subtitle: { color: colors.secondaryText, fontSize: 14, marginTop: 6, marginBottom: 20 },
     card: {
       backgroundColor: colors.surface,
@@ -136,14 +137,14 @@ const getStyles = (
     eventTitle: {
       color: colors.heading,
       fontSize: 16,
-      fontWeight: "800",
+      fontWeight: "800", fontFamily: Fuente.extra,
       flex: 1,
       marginRight: 12,
     },
-    total: { color: colors.accentText, fontSize: 16, fontWeight: "800" },
+    total: { color: colors.accentText, fontSize: 16, fontWeight: "800", fontFamily: Fuente.extra },
     meta: { color: colors.secondaryText, fontSize: 12, marginTop: 6 },
-    code: { color: colors.heading, fontSize: 13, fontWeight: "700", marginTop: 10 },
-    status: { color: colors.success, fontSize: 12, fontWeight: "700", marginTop: 6 },
+    code: { color: colors.heading, fontSize: 13, fontWeight: "700", fontFamily: Fuente.negrita, marginTop: 10 },
+    status: { color: colors.success, fontSize: 12, fontWeight: "700", fontFamily: Fuente.negrita, marginTop: 6 },
     viewTicketButton: {
       marginTop: 12,
       backgroundColor: colors.accent,
@@ -151,6 +152,6 @@ const getStyles = (
       paddingVertical: 10,
       alignItems: "center",
     },
-    viewTicketText: { color: "#fff", fontWeight: "800" },
+    viewTicketText: { color: "#fff", fontWeight: "800", fontFamily: Fuente.extra },
   });
 

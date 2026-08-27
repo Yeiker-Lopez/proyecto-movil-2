@@ -17,6 +17,7 @@ import {
   formatDisplayDate,
   formatDisplayTime,
 } from "@/src/utils/event-helpers";
+import { Fuente } from "@/constants/theme";
 
 type PickerMode = "date" | "time";
 
@@ -26,6 +27,8 @@ interface EventDateTimeFieldProps {
   value: Date;
   onChange: (date: Date) => void;
   minimumDate?: Date;
+  /** Tope superior. Lo usa la fecha de nacimiento para exigir 18 anos. */
+  maximumDate?: Date;
   error?: string;
   icon?: string;
 }
@@ -36,6 +39,7 @@ export function EventDateTimeField({
   value,
   onChange,
   minimumDate,
+  maximumDate,
   error,
   icon = mode === "date" ? "Fecha" : "Hora",
 }: EventDateTimeFieldProps) {
@@ -103,6 +107,7 @@ export function EventDateTimeField({
                 mode={mode}
                 display="spinner"
                 minimumDate={minimumDate}
+                maximumDate={maximumDate}
                 onChange={handleChange}
                 locale="es-EC"
                 themeVariant={effectiveMode}
@@ -119,6 +124,7 @@ export function EventDateTimeField({
             value={draft}
             mode={mode}
             minimumDate={minimumDate}
+            maximumDate={maximumDate}
             onChange={handleChange}
             accentColor={colors.accent}
           />
@@ -138,6 +144,7 @@ const getStyles = (
       color: colors.heading,
       fontSize: 13,
       fontWeight: "700",
+      fontFamily: Fuente.negrita,
       marginBottom: 6,
     },
     input: {
@@ -156,12 +163,14 @@ const getStyles = (
       color: colors.heading,
       fontSize: 15,
       fontWeight: "700",
+      fontFamily: Fuente.negrita,
       flex: 1,
     },
     chevron: {
       color: colors.accent,
       fontSize: 10,
       fontWeight: "800",
+      fontFamily: Fuente.extra,
     },
     overlay: {
       flex: 1,
@@ -187,9 +196,22 @@ const getStyles = (
       borderTopLeftRadius: 20,
       borderTopRightRadius: 20,
     },
-    sheetTitle: { color: colors.heading, fontWeight: "800", fontSize: 15 },
-    cancelText: { color: colors.secondaryText, fontWeight: "700" },
-    doneText: { color: colors.primaryStrong, fontWeight: "800" },
+    sheetTitle: {
+      color: colors.heading,
+      fontWeight: "800",
+      fontFamily: Fuente.extra,
+      fontSize: 15,
+    },
+    cancelText: {
+      color: colors.secondaryText,
+      fontWeight: "700",
+      fontFamily: Fuente.negrita,
+    },
+    doneText: {
+      color: colors.primaryStrong,
+      fontWeight: "800",
+      fontFamily: Fuente.extra,
+    },
     pickerBox: {
       backgroundColor: colors.background,
       paddingVertical: 8,
