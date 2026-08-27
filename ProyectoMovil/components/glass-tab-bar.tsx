@@ -1,5 +1,6 @@
+import { Ionicons } from "@expo/vector-icons";
 import { BlurView } from "expo-blur";
-import React, { useEffect, useState } from "react";
+import React, { useEffect } from "react";
 import { Platform, Pressable, StyleSheet, Text, View } from "react-native";
 import Animated, {
   Easing,
@@ -10,16 +11,116 @@ import Animated, {
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import type { BottomTabBarProps } from "@react-navigation/bottom-tabs";
 
-import { Space, Type } from "@/constants/theme";
+import { Fuente, Space, Type } from "@/constants/theme";
 import { useAppColors, useAppTheme } from "@/src/context/theme-context";
 
+type NombreIcono = React.ComponentProps<typeof Ionicons>["name"];
+
 /**
- * Barra de pestanas flotante, de cristal esmerilado y sin iconos.
+ * Alto de la barra sin contar el margen de seguridad inferior.
  *
- * Ya no ocupa todo el ancho pegada al borde: es una pastilla separada de los
- * lados y del suelo, con el contenido de la pantalla desplazandose por debajo.
- * La pestana activa se marca con un realce que **se desliza** de una a otra en
- * lugar de aparecer y desaparecer, que es lo que da continuidad al cambio.
+ * Se exporta porque la barra esta posicionada en absoluto y flota sobre el
+ * contenido: una pantalla con algo fijo abajo —el campo del asistente, por
+ * ejemplo— necesita saber cuanto espacio dejarle o queda tapado.
+ *
+ * Suma: relleno superior (10) + icono (23) + hueco (3) + etiqueta (14) +
+ * relleno inferior (4).
+ */
+export const TAB_BAR_HEIGHT = 54;
+
+/**
+ * Icono de cada pestana, por nombre de ruta.
+ *
+ * Cliente y organizador comparten el nombre `index` para pantallas distintas,
+ * pero en ambos casos es la portada de su area, asi que el mismo icono sirve.
+ */
+const ICONOS: Record<string, { activo: NombreIcono; inactivo: NombreIcono }> = {
+  index: { activo: "home", inactivo: "home-outline" },
+  search: { activo: "search", inactivo: "search-outline" },
+  assistant: { activo: "sparkles", inactivo: "sparkles-outline" },
+  tickets: { activo: "ticket", inactivo: "ticket-outline" },
+  profile: { activo: "person", inactivo: "person-outline" },
+  dashboard: { activo: "stats-chart", inactivo: "stats-chart-outline" },
+  "create-event": { activo: "add-circle", inactivo: "add-circle-outline" },
+  settings: { activo: "settings", inactivo: "settings-outline" },
+};
+
+function iconoDe(ruta: string, activa: boolean): NombreIcono {
+  const par = ICONOS[ruta];
+
+  if (!par) {
+    return activa ? "ellipse" : "ellipse-outline";
+  }
+
+  return activa ? par.activo : par.inactivo;
+}
+
+interface ItemProps {
+  etiqueta: string;
+  icono: NombreIcono;
+  activa: boolean;
+  onPress: () => void;
+}
+
+/**
+ * Una pestana: icono, etiqueta y, si esta activa, una barra corta encima.
+ *
+ * Va en un componente aparte porque necesita su propio valor animado, y los
+ * hooks no pueden crearse dentro de un `map`.
+ */
+function TabItem({ etiqueta, icono, activa, onPress }: ItemProps) {
+  const colors = useAppColors();
+  const styles = getStyles(colors);
+  const marca = useSharedValue(activa ? 1 : 0);
+
+  useEffect(() => {
+    marca.value = withTiming(activa ? 1 : 0, {
+      duration: 200,
+      easing: Easing.bezier(0.22, 1, 0.36, 1),
+    });
+  }, [activa, marca]);
+
+  const barraStyle = useAnimatedStyle(() => ({
+    opacity: marca.value,
+    transform: [{ scaleX: 0.3 + marca.value * 0.7 }],
+  }));
+
+  return (
+    <Pressable
+      onPress={onPress}
+      style={styles.item}
+      accessibilityRole="button"
+      accessibilityState={{ selected: activa }}
+      accessibilityLabel={etiqueta}
+    >
+      {/* La barra se dibuja siempre y se revela con opacidad: montarla solo al
+          activarse desplazaria el icono un pixel en cada cambio. */}
+      <Animated.View style={[styles.barra, barraStyle]} />
+
+      <Ionicons
+        name={icono}
+        size={23}
+        color={activa ? colors.accent : colors.secondaryText}
+      />
+
+      <Text
+        numberOfLines={1}
+        style={[styles.label, activa && styles.labelActiva]}
+      >
+        {etiqueta}
+      </Text>
+    </Pressable>
+  );
+}
+
+/**
+ * Barra de navegacion inferior.
+ *
+ * Fija al borde, de cristal esmerilado sobre el paisaje de fondo y separada
+ * del contenido por una linea de un pixel. La pestana activa se marca por
+ * triple via —color coral,
+ * icono relleno y una barra corta encima—, de modo que no depende solo del
+ * color y sigue siendo distinguible sin percibirlo.
  */
 export function GlassTabBar({
   state,
@@ -31,13 +132,8 @@ export function GlassTabBar({
   const insets = useSafeAreaInsets();
   const styles = getStyles(colors);
 
-  // Ancho medido de la fila. Hasta que se mide no se dibuja el realce: con
-  // ancho cero apareceria en el borde izquierdo y saltaria a su sitio.
-  const [anchoFila, setAnchoFila] = useState(0);
-
-  // Respeta el mismo mecanismo con el que se ocultan pestanas al invitado:
-  // `tabBarItemStyle: { display: "none" }`. El realce se posiciona sobre las
-  // visibles, asi que hay que filtrarlas antes de repartir el ancho.
+  // Respeta el mecanismo con el que se ocultan pestanas al invitado:
+  // `tabBarItemStyle: { display: "none" }`.
   const visibles = state.routes.filter((route) => {
     const itemStyle = descriptors[route.key].options.tabBarItemStyle as
       | { display?: string }
@@ -47,103 +143,51 @@ export function GlassTabBar({
   });
 
   const rutaActiva = state.routes[state.index];
-  const indiceVisible = visibles.findIndex(
-    (route) => route.key === rutaActiva?.key,
-  );
-
-  const anchoItem = visibles.length > 0 ? anchoFila / visibles.length : 0;
-  const desplazamiento = useSharedValue(0);
-
-  useEffect(() => {
-    if (anchoItem <= 0 || indiceVisible < 0) {
-      return;
-    }
-
-    const destino = indiceVisible * anchoItem;
-
-    // La primera colocacion es instantanea; los cambios posteriores se animan.
-    // Sin esto el realce entraria deslizandose desde la izquierda al abrir la
-    // aplicacion, como si el usuario hubiera cambiado de pestana.
-    desplazamiento.value =
-      desplazamiento.value === 0 && indiceVisible === 0
-        ? destino
-        : withTiming(destino, {
-            duration: 260,
-            easing: Easing.bezier(0.22, 1, 0.36, 1),
-          });
-  }, [indiceVisible, anchoItem, desplazamiento]);
-
-  const realceStyle = useAnimatedStyle(() => ({
-    width: anchoItem,
-    transform: [{ translateX: desplazamiento.value }],
-  }));
 
   return (
     <View
       style={[
         styles.wrapper,
-        { paddingBottom: Math.max(insets.bottom, Space.md) },
+        { paddingBottom: Math.max(insets.bottom, Space.sm) },
       ]}
-      pointerEvents="box-none"
     >
-      <View style={styles.pill}>
-        <BlurView
-          intensity={Platform.OS === "android" ? 70 : 90}
-          tint={effectiveMode === "dark" ? "dark" : "light"}
-          style={StyleSheet.absoluteFill}
-        />
-        {/* Velo sobre el desenfoque: sin el, el texto pierde contraste cuando
-            pasa una imagen clara por debajo. */}
-        <View style={styles.veil} />
+      {/* Cristal real: aqui si compensa el desenfoque, porque es un unico
+          componente fijo y no una lista de tarjetas. */}
+      <BlurView
+        intensity={Platform.OS === "android" ? 60 : 40}
+        tint={effectiveMode === "dark" ? "dark" : "light"}
+        style={StyleSheet.absoluteFill}
+      />
 
-        <View
-          style={styles.row}
-          onLayout={(evento) => setAnchoFila(evento.nativeEvent.layout.width)}
-        >
-          {anchoItem > 0 && indiceVisible >= 0 ? (
-            <Animated.View
-              pointerEvents="none"
-              style={[styles.realce, realceStyle]}
+      <View style={styles.fila}>
+        {visibles.map((route) => {
+          const { options } = descriptors[route.key];
+          const activa = route.key === rutaActiva?.key;
+          const etiqueta =
+            typeof options.title === "string" ? options.title : route.name;
+
+          const onPress = () => {
+            const evento = navigation.emit({
+              type: "tabPress",
+              target: route.key,
+              canPreventDefault: true,
+            });
+
+            if (!activa && !evento.defaultPrevented) {
+              navigation.navigate(route.name);
+            }
+          };
+
+          return (
+            <TabItem
+              key={route.key}
+              etiqueta={etiqueta}
+              icono={iconoDe(route.name, activa)}
+              activa={activa}
+              onPress={onPress}
             />
-          ) : null}
-
-          {visibles.map((route) => {
-            const { options } = descriptors[route.key];
-            const activa = route.key === rutaActiva?.key;
-            const etiqueta =
-              typeof options.title === "string" ? options.title : route.name;
-
-            const onPress = () => {
-              const evento = navigation.emit({
-                type: "tabPress",
-                target: route.key,
-                canPreventDefault: true,
-              });
-
-              if (!activa && !evento.defaultPrevented) {
-                navigation.navigate(route.name);
-              }
-            };
-
-            return (
-              <Pressable
-                key={route.key}
-                onPress={onPress}
-                style={styles.item}
-                accessibilityRole="button"
-                accessibilityState={{ selected: activa }}
-                accessibilityLabel={etiqueta}
-              >
-                <Text
-                  numberOfLines={1}
-                  style={[styles.label, activa && styles.labelActive]}
-                >
-                  {etiqueta}
-                </Text>
-              </Pressable>
-            );
-          })}
-        </View>
+          );
+        })}
       </View>
     </View>
   );
@@ -158,53 +202,42 @@ const getStyles = (
       left: 0,
       right: 0,
       bottom: 0,
-      paddingHorizontal: Space.lg,
-    },
-    /** La pastilla flotante. El recorte redondeado contiene al desenfoque. */
-    pill: {
-      borderRadius: 999,
-      overflow: "hidden",
-      borderWidth: StyleSheet.hairlineWidth,
-      borderColor: colors.border,
-      // La sombra es lo que separa la barra del contenido; sin ella el
-      // cristal se confunde con la pantalla al pasar una zona clara.
-      shadowColor: "#000",
-      shadowOffset: { width: 0, height: 8 },
-      shadowOpacity: 0.14,
-      shadowRadius: 18,
-      elevation: 12,
-    },
-    veil: {
-      ...StyleSheet.absoluteFillObject,
       backgroundColor: colors.surface,
-      opacity: 0.72,
+      borderTopWidth: StyleSheet.hairlineWidth,
+      borderTopColor: colors.border,
+      overflow: "hidden",
     },
-    row: {
+    fila: {
       flexDirection: "row",
-      padding: Space.xs + 2,
-    },
-    /** Realce que se desliza bajo la pestana activa. Sustituye al icono. */
-    realce: {
-      position: "absolute",
-      top: Space.xs + 2,
-      bottom: Space.xs + 2,
-      left: 0,
-      borderRadius: 999,
-      backgroundColor: colors.primarySoft,
+      paddingTop: Space.sm + 2,
     },
     item: {
       flex: 1,
       alignItems: "center",
       justifyContent: "center",
-      paddingVertical: Space.sm + 2,
+      gap: 3,
+      paddingBottom: Space.xs,
+    },
+    /** Barra corta sobre la pestana activa. */
+    barra: {
+      position: "absolute",
+      top: -(Space.sm + 2),
+      width: 26,
+      height: 3,
+      borderRadius: 2,
+      backgroundColor: colors.accent,
     },
     label: {
       ...Type.caption,
+      fontSize: 11,
+      fontFamily: Fuente.media,
+      fontWeight: "500",
       color: colors.secondaryText,
-      letterSpacing: 0.3,
+      letterSpacing: 0,
     },
-    labelActive: {
-      color: colors.primaryStrong,
-      fontWeight: "800",
+    labelActiva: {
+      color: colors.accent,
+      fontFamily: Fuente.negrita,
+      fontWeight: "700",
     },
   });

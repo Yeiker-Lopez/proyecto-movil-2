@@ -19,6 +19,13 @@ export default function TabLayout() {
       <Tabs.Screen name="search" options={{ title: "Explorar" }} />
 
       {/*
+        El asistente va en el centro por dos motivos: es la accion mas
+        destacada y cae bajo el pulgar. El orden de estas declaraciones es el
+        orden de la barra.
+      */}
+      <Tabs.Screen name="assistant" options={{ title: "Asistente" }} />
+
+      {/*
         Entradas y Perfil solo existen con sesion. El invitado explora, busca y
         abre el detalle de cualquier evento; lo demas se le oculta en vez de
         llevarle a una pantalla vacia o a un 401.
