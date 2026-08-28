@@ -16,6 +16,10 @@ import { Fuente } from "@/constants/theme";
 
 const menuItems = [
   { label: "Mi perfil", action: "profile" },
+  // El muro va arriba del todo: es lo que se hace a menudo, y hasta ahora no
+  // habia ninguna forma de llegar a el.
+  { label: "Publicar en mi muro", action: "publicar" },
+  { label: "Ver mi página pública", action: "pagina" },
   { label: "Estadísticas", action: "stats" },
   { label: "Escanear QR", action: "scan" },
   { label: "Asistentes", action: "attendees" },
@@ -32,6 +36,24 @@ export function OrganizerSettingsScreen() {
     switch (action) {
       case "profile":
         router.push("/profile-edit");
+        break;
+      case "publicar":
+        router.push("/organizer/create-publication");
+        break;
+      case "pagina":
+        /*
+          Su propia pagina, la misma que ve cualquiera.
+
+          Se abre la publica y no una version «mia» a proposito: asi el
+          organizador ve exactamente lo que ve su gente, en vez de una
+          aproximacion que puede mentirle.
+        */
+        if (user) {
+          router.push({
+            pathname: "/organizer-profile",
+            params: { id: user.id },
+          });
+        }
         break;
       case "stats":
         router.push("/organizer/stats");

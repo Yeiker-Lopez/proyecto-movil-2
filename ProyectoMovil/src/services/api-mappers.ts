@@ -13,7 +13,7 @@ function getApiOrigin(): string {
 }
 
 /** Convierte URLs del servidor (localhost o relativas) para que carguen en el teléfono. */
-function resolveMediaUrl(url: string | null | undefined): string {
+export function resolveMediaUrl(url: string | null | undefined): string {
   if (!url) {
     return DEFAULT_EVENT_IMAGE;
   }

@@ -1,15 +1,10 @@
 import { useFocusEffect, useRouter } from "expo-router";
 import React, { useCallback, useState } from "react";
-import {
-  FlatList,
-  Pressable,
-  StyleSheet,
-  Text,
-  View,
-} from "react-native";
+import { FlatList, Pressable, StyleSheet, Text, View } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
 
 import { EmptyState } from "@/components/empty-state";
+import { StackBackHeader } from "@/components/stack-back-header";
 import { useAppColors } from "@/src/context/theme-context";
 import { useAuth } from "@/src/context/auth-context";
 import { getMyTickets } from "@/src/services/tickets-service";
@@ -95,11 +90,8 @@ export function PurchaseHistoryScreen() {
         }
         ListHeaderComponent={
           <View>
-            <Pressable onPress={() => router.back()} style={styles.backButton}>
-              <Text style={styles.backText}>← Volver</Text>
-            </Pressable>
+            <StackBackHeader title="Historial de compras" />
 
-            <Text style={styles.title}>Historial de compras</Text>
             <Text style={styles.subtitle}>
               {purchases.length} compra{purchases.length === 1 ? "" : "s"}{" "}
               registrada{purchases.length === 1 ? "" : "s"}
@@ -115,12 +107,14 @@ const getStyles = (
   colors: typeof import("@/constants/theme").AppThemeColors.light,
 ) =>
   StyleSheet.create({
-    container: { flex: 1, backgroundColor: "transparent", },
+    container: { flex: 1, backgroundColor: "transparent" },
     content: { padding: 20, paddingBottom: 32 },
-    backButton: { marginBottom: 12 },
-    backText: { color: colors.primaryStrong, fontSize: 15, fontWeight: "600", fontFamily: Fuente.semi },
-    title: { color: colors.heading, fontSize: 24, fontWeight: "800", fontFamily: Fuente.extra },
-    subtitle: { color: colors.secondaryText, fontSize: 14, marginTop: 6, marginBottom: 20 },
+    subtitle: {
+      color: colors.secondaryText,
+      fontSize: 14,
+      marginTop: 6,
+      marginBottom: 20,
+    },
     card: {
       backgroundColor: colors.surface,
       borderRadius: 16,
@@ -137,14 +131,32 @@ const getStyles = (
     eventTitle: {
       color: colors.heading,
       fontSize: 16,
-      fontWeight: "800", fontFamily: Fuente.extra,
+      fontWeight: "800",
+      fontFamily: Fuente.extra,
       flex: 1,
       marginRight: 12,
     },
-    total: { color: colors.accentText, fontSize: 16, fontWeight: "800", fontFamily: Fuente.extra },
+    total: {
+      color: colors.accentText,
+      fontSize: 16,
+      fontWeight: "800",
+      fontFamily: Fuente.extra,
+    },
     meta: { color: colors.secondaryText, fontSize: 12, marginTop: 6 },
-    code: { color: colors.heading, fontSize: 13, fontWeight: "700", fontFamily: Fuente.negrita, marginTop: 10 },
-    status: { color: colors.success, fontSize: 12, fontWeight: "700", fontFamily: Fuente.negrita, marginTop: 6 },
+    code: {
+      color: colors.heading,
+      fontSize: 13,
+      fontWeight: "700",
+      fontFamily: Fuente.negrita,
+      marginTop: 10,
+    },
+    status: {
+      color: colors.success,
+      fontSize: 12,
+      fontWeight: "700",
+      fontFamily: Fuente.negrita,
+      marginTop: 6,
+    },
     viewTicketButton: {
       marginTop: 12,
       backgroundColor: colors.accent,
@@ -152,6 +164,9 @@ const getStyles = (
       paddingVertical: 10,
       alignItems: "center",
     },
-    viewTicketText: { color: "#fff", fontWeight: "800", fontFamily: Fuente.extra },
+    viewTicketText: {
+      color: "#fff",
+      fontWeight: "800",
+      fontFamily: Fuente.extra,
+    },
   });
-

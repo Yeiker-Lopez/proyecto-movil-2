@@ -7,6 +7,8 @@ use App\Http\Controllers\Api\EventController;
 use App\Http\Controllers\Api\FavoriteController;
 use App\Http\Controllers\Api\ImageController;
 use App\Http\Controllers\Api\OrganizerController;
+use App\Http\Controllers\Api\PublicationController;
+use App\Http\Controllers\Api\PublicOrganizerController;
 use App\Http\Controllers\Api\ReviewController;
 use App\Http\Controllers\Api\ScanLogController;
 use App\Http\Controllers\Api\TicketController;
@@ -32,6 +34,24 @@ Route::get('/events/mine', [EventController::class, 'mine'])
 
 Route::get('/events/{event}', [EventController::class, 'show']);
 Route::get('/events/{event}/reviews', [ReviewController::class, 'index']);
+
+/*
+ * Perfil publico de un organizador. Se ve sin cuenta, igual que la ficha de un
+ * evento: es la pagina que el organizador ensena para que le sigan.
+ */
+Route::get('/organizers/{organizador}', [PublicOrganizerController::class, 'show']);
+Route::get('/organizers/{organizador}/events', [PublicOrganizerController::class, 'events']);
+Route::get('/organizers/{organizador}/reviews', [PublicOrganizerController::class, 'reviews']);
+
+/*
+ * Muro del organizador.
+ *
+ * Se lee sin cuenta, igual que su perfil. Escribir —publicar o comentar— vive
+ * mas abajo, dentro del grupo con sesion.
+ */
+Route::get('/organizers/{organizador}/publications', [PublicationController::class, 'index']);
+Route::get('/publications/{publicacion}', [PublicationController::class, 'show']);
+Route::get('/publications/{publicacion}/comments', [PublicationController::class, 'comments']);
 
 Route::middleware('auth:sanctum')->group(function () {
     Route::post('/logout', [AuthController::class, 'logout']);
@@ -67,6 +87,15 @@ Route::middleware('auth:sanctum')->group(function () {
             Route::put('/events/{event}', [EventController::class, 'update']);
             Route::delete('/events/{event}', [EventController::class, 'destroy']);
             Route::post('/events/{event}/images', [ImageController::class, 'store']);
+
+            /*
+             * Publicaciones. Comparten grupo con los eventos porque exigen lo
+             * mismo: rol de organizador y local aprobado.
+             */
+            Route::get('/organizer/linkable-events', [PublicationController::class, 'linkableEvents']);
+            Route::post('/publications/photos', [PublicationController::class, 'photo']);
+            Route::post('/publications', [PublicationController::class, 'store']);
+            Route::delete('/publications/{publicacion}', [PublicationController::class, 'destroy']);
         });
     });
 
@@ -89,9 +118,17 @@ Route::middleware('auth:sanctum')->group(function () {
      */
     Route::post('/ai/chat', [AiChatController::class, 'chat']);
 
+    // Seguir exige sesion: hay que saber quien sigue.
+    Route::post('/organizers/{organizador}/follow', [PublicOrganizerController::class, 'follow']);
+    Route::delete('/organizers/{organizador}/follow', [PublicOrganizerController::class, 'unfollow']);
+    Route::get('/me/following', [PublicOrganizerController::class, 'following']);
+
     Route::get('/favorites', [FavoriteController::class, 'index']);
     Route::post('/favorites', [FavoriteController::class, 'store']);
     Route::delete('/favorites/{eventoId}', [FavoriteController::class, 'destroy']);
+
+    Route::post('/publications/{publicacion}/comments', [PublicationController::class, 'comment']);
+    Route::delete('/publication-comments/{comentario}', [PublicationController::class, 'deleteComment']);
 
     Route::post('/reviews', [ReviewController::class, 'store']);
 });
