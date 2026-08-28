@@ -1,8 +1,23 @@
-import { Tabs } from "expo-router";
+import { type Href, Tabs } from "expo-router";
 import React from "react";
 
 import { GlassTabBar } from "@/components/glass-tab-bar";
 import { useAuth } from "@/src/context/auth-context";
+
+/**
+ * A donde lleva cada pestana.
+ *
+ * Son las mismas direcciones que usa cualquier `router.push` de la aplicacion,
+ * y se declaran aqui —al lado de los `Tabs.Screen`— para que anadir una
+ * pestana sin decir a donde va sea imposible de pasar por alto.
+ */
+const RUTAS: Record<string, Href> = {
+  index: "/(tabs)",
+  search: "/(tabs)/search",
+  assistant: "/(tabs)/assistant",
+  tickets: "/(tabs)/tickets",
+  profile: "/(tabs)/profile",
+};
 
 export default function TabLayout() {
   const { isAuthenticated } = useAuth();
@@ -13,7 +28,7 @@ export default function TabLayout() {
       // Barra propia: cristal esmerilado y sin iconos. La interfaz es
       // puramente tipografica, asi que no se importa ninguna libreria de
       // iconos y la pestana activa se distingue por peso y color.
-      tabBar={(props) => <GlassTabBar {...props} />}
+      tabBar={(props) => <GlassTabBar {...props} rutas={RUTAS} />}
     >
       <Tabs.Screen name="index" options={{ title: "Inicio" }} />
       <Tabs.Screen name="search" options={{ title: "Explorar" }} />

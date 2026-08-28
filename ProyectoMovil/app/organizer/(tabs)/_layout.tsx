@@ -1,8 +1,16 @@
-import { Tabs } from "expo-router";
+import { type Href, Tabs } from "expo-router";
 import React from "react";
 
 import { GlassTabBar } from "@/components/glass-tab-bar";
 import { useAuth } from "@/src/context/auth-context";
+
+/** A donde lleva cada pestana del area de organizador. */
+const RUTAS: Record<string, Href> = {
+  index: "/organizer/(tabs)",
+  dashboard: "/organizer/(tabs)/dashboard",
+  "create-event": "/organizer/(tabs)/create-event",
+  settings: "/organizer/(tabs)/settings",
+};
 
 export default function OrganizerTabLayout() {
   const { user } = useAuth();
@@ -19,7 +27,7 @@ export default function OrganizerTabLayout() {
         // area del organizador.
         sceneStyle: { backgroundColor: "transparent" },
       }}
-      tabBar={(props) => <GlassTabBar {...props} />}
+      tabBar={(props) => <GlassTabBar {...props} rutas={RUTAS} />}
     >
       <Tabs.Screen name="index" options={{ title: "Inicio" }} />
       <Tabs.Screen name="dashboard" options={{ title: "Panel" }} />

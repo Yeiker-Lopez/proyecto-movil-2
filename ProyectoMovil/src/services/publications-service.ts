@@ -5,8 +5,8 @@ import {
   apiUpload,
 } from "@/src/services/api-client";
 import {
-  buildImageFormData,
   resolveMediaUrl,
+  resolveOptionalMediaUrl,
 } from "@/src/services/api-mappers";
 
 /**
@@ -25,13 +25,25 @@ export interface PublicationEvent {
   proximo: boolean;
 }
 
+/**
+ * Una pieza del carrete.
+ *
+ * El tipo lo manda el servidor, que es quien vio el archivo. Deducirlo de la
+ * extension aqui es fragil: una URL firmada o con parametros deja de terminar
+ * en `.mp4` y el reproductor no aparece.
+ */
+export interface PublicationMedia {
+  tipo: "foto" | "video";
+  url: string;
+}
+
 export interface Publication {
   id: string;
   texto: string | null;
-  fotos: string[];
+  medios: PublicationMedia[];
   creada: string | null;
   totalComentarios: number;
-  organizador: { id: string; nombre: string };
+  organizador: { id: string; nombre: string; foto: string | null };
   evento: PublicationEvent | null;
 }
 
@@ -39,17 +51,21 @@ export interface PublicationComment {
   id: string;
   texto: string;
   creado: string | null;
-  autor: { id: string; nombre: string };
+  autor: { id: string; nombre: string; foto: string | null };
   esMio: boolean;
 }
 
 interface ApiPublication {
   id: string;
   texto: string | null;
-  fotos: string[];
+  medios: { tipo: "foto" | "video"; url: string }[];
   creada: string | null;
   total_comentarios: number;
-  organizador: { id: string; nombre: string | null };
+  organizador: {
+    id: string;
+    nombre: string | null;
+    foto_perfil: string | null;
+  };
   evento: {
     id: string;
     titulo: string;
@@ -64,7 +80,7 @@ interface ApiComment {
   id: string;
   texto: string;
   creado: string | null;
-  autor: { id: string; nombre: string };
+  autor: { id: string; nombre: string; foto_perfil: string | null };
   es_mio: boolean;
 }
 
@@ -73,12 +89,16 @@ function mapPublication(publicacion: ApiPublication): Publication {
     id: publicacion.id,
     texto: publicacion.texto,
     // Las rutas llegan relativas, igual que las portadas de los eventos.
-    fotos: (publicacion.fotos ?? []).map(resolveMediaUrl),
+    medios: (publicacion.medios ?? []).map((medio) => ({
+      tipo: medio.tipo,
+      url: resolveMediaUrl(medio.url),
+    })),
     creada: publicacion.creada,
     totalComentarios: publicacion.total_comentarios ?? 0,
     organizador: {
       id: publicacion.organizador.id,
       nombre: publicacion.organizador.nombre ?? "Organizador",
+      foto: resolveOptionalMediaUrl(publicacion.organizador.foto_perfil),
     },
     evento: publicacion.evento
       ? {
@@ -100,7 +120,11 @@ function mapComment(comentario: ApiComment): PublicationComment {
     id: comentario.id,
     texto: comentario.texto,
     creado: comentario.creado,
-    autor: comentario.autor,
+    autor: {
+      id: comentario.autor.id,
+      nombre: comentario.autor.nombre,
+      foto: resolveOptionalMediaUrl(comentario.autor.foto_perfil),
+    },
     esMio: comentario.es_mio,
   };
 }
@@ -169,7 +193,7 @@ export async function deletePublicationComment(id: string): Promise<void> {
 }
 
 export interface CreatePublicationInput {
-  fotos: string[];
+  medios: PublicationMedia[];
   texto?: string | null;
   eventoId?: string | null;
 }
@@ -180,7 +204,7 @@ export async function createPublication(
   const respuesta = await apiPost<{ data: { publicacion: ApiPublication } }>(
     "/publications",
     {
-      fotos: datos.fotos,
+      medios: datos.medios,
       texto: datos.texto ?? null,
       evento_id: datos.eventoId ?? null,
     },
@@ -228,17 +252,42 @@ export async function getLinkableEvents(): Promise<LinkableEvent[]> {
 }
 
 /**
- * Sube una foto del carrete y devuelve su URL definitiva.
+ * Sube una pieza del carrete —foto o video— y devuelve su URL y su tipo.
  *
- * Se sube antes de crear la publicacion, no despues: asi se puede quitar una
- * foto del montaje sin haber creado nada, y la publicacion nace ya completa en
- * una sola escritura.
+ * Se sube antes de crear la publicacion, no despues: asi se puede quitar algo
+ * del montaje sin haber creado nada, y la publicacion nace ya completa en una
+ * sola escritura.
+ *
+ * **El tipo lo dice el servidor**, no se deduce aqui del nombre del archivo.
  */
-export async function uploadPublicationPhoto(uri: string): Promise<string> {
-  const respuesta = await apiUpload<{ data: { url: string } }>(
-    "/publications/photos",
-    buildImageFormData(uri),
-  );
+export async function uploadPublicationMedia(
+  uri: string,
+  esVideo: boolean,
+): Promise<PublicationMedia> {
+  const extension = uri.split(".").pop()?.toLowerCase() ?? (esVideo ? "mp4" : "jpg");
+  const tipoMime = esVideo
+    ? extension === "mov"
+      ? "video/quicktime"
+      : "video/mp4"
+    : extension === "png"
+      ? "image/png"
+      : extension === "webp"
+        ? "image/webp"
+        : "image/jpeg";
 
-  return respuesta.data.url;
+  const datos = new FormData();
+  datos.append("archivo", {
+    uri,
+    name: `medio-${Date.now()}.${extension}`,
+    type: tipoMime,
+  } as unknown as Blob);
+
+  const respuesta = await apiUpload<{
+    data: { url: string; tipo: "foto" | "video" };
+  }>("/publications/media", datos);
+
+  return {
+    tipo: respuesta.data.tipo,
+    url: resolveMediaUrl(respuesta.data.url),
+  };
 }

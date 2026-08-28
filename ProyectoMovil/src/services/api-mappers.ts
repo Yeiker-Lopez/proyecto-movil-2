@@ -13,6 +13,20 @@ function getApiOrigin(): string {
 }
 
 /** Convierte URLs del servidor (localhost o relativas) para que carguen en el teléfono. */
+/**
+ * Como `resolveMediaUrl`, pero nulo sigue siendo nulo.
+ *
+ * `resolveMediaUrl` devuelve una foto de relleno cuando no hay nada, que es lo
+ * correcto para el cartel de un evento —una tarjeta sin imagen queda rota— y
+ * lo contrario de lo correcto para un avatar: ahi «no hay foto» significa
+ * «pinta sus iniciales», no «pinta un paisaje».
+ */
+export function resolveOptionalMediaUrl(
+  url: string | null | undefined,
+): string | null {
+  return url ? resolveMediaUrl(url) : null;
+}
+
 export function resolveMediaUrl(url: string | null | undefined): string {
   if (!url) {
     return DEFAULT_EVENT_IMAGE;
@@ -46,6 +60,9 @@ export function resolveMediaUrl(url: string | null | undefined): string {
 export interface ApiUser {
   id: number;
   nombre: string;
+  foto_perfil?: string | null;
+  galeria?: string[];
+  fotos_local?: string[];
   email: string;
   role: string;
   /** `pendiente` | `aprobado` | `rechazado`. Nulo para clientes y admin. */
@@ -135,6 +152,12 @@ export function mapApiUserToAuthUser(user: ApiUser) {
     // Datos de perfil que la API ya devolvia y este mapeador tiraba. Hacen
     // falta para saber cuanto queda por rellenar y desde cuando existe la
     // cuenta.
+    // Sin foto se queda en nulo, **no** en una imagen por defecto: quien no
+    // tiene cara sigue teniendo sus iniciales, que es mejor que el paisaje de
+    // relleno que devuelve `resolveMediaUrl`.
+    photo: resolveOptionalMediaUrl(user.foto_perfil),
+    gallery: (user.galeria ?? []).map(resolveMediaUrl),
+    venuePhotos: (user.fotos_local ?? []).map(resolveMediaUrl),
     ciudad: user.ciudad ?? null,
     celular: user.celular ?? null,
     cedula: user.cedula ?? null,

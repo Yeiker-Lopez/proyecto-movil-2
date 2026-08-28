@@ -30,6 +30,9 @@ class PublicationCommentResource extends JsonResource
             'autor' => [
                 'id' => (string) $this->usuario_id,
                 'nombre' => $this->usuario?->nombre ?? 'Usuario',
+                // Nada mas del autor: un comentario lo lee cualquiera, con
+                // cuenta o sin ella.
+                'foto_perfil' => $this->usuario?->foto_perfil,
             ],
             // Para saber a cual pintarle el boton de borrar sin adivinar.
             'es_mio' => $yo !== null && $yo->id === $this->usuario_id,

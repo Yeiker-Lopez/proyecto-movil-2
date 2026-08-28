@@ -17,6 +17,8 @@ class UserResource extends JsonResource
         return [
             'id' => $this->id,
             'nombre' => $this->nombre,
+            'foto_perfil' => $this->foto_perfil,
+            'galeria' => array_values($this->galeria ?? []),
             'email' => $this->email,
             'role' => $this->role,
             'celular' => $this->celular,
@@ -32,6 +34,14 @@ class UserResource extends JsonResource
             'nombre_local' => $this->nombre_local,
             'tipo_eventos' => $this->tipo_eventos,
             'direccion_local' => $this->direccion_local,
+            /*
+             * Las fotos del local, para que su dueno pueda gestionarlas.
+             *
+             * Se pedian al registrarse y no aparecian en ningun recurso propio,
+             * asi que la aplicacion no tenia forma de ensenarle al organizador
+             * cuales tenia ni de dejarle cambiarlas.
+             */
+            'fotos_local' => array_values($this->fotos_local ?? []),
             'web_o_red' => $this->web_o_red,
             // El RUC es un dato fiscal publico de un negocio, pero se enmascara
             // igual que la cedula: los diez primeros digitos son la cedula del

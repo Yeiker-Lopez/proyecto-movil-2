@@ -9,7 +9,7 @@ use Illuminate\Database\Eloquent\Relations\HasMany;
 /**
  * Una publicacion del muro de un organizador.
  *
- * @property list<string> $fotos
+ * @property list<array{tipo: string, url: string}> $medios
  */
 class Publication extends Model
 {
@@ -22,7 +22,7 @@ class Publication extends Model
         'organizador_id',
         'evento_id',
         'texto',
-        'fotos',
+        'medios',
     ];
 
     /**
@@ -31,7 +31,7 @@ class Publication extends Model
     protected function casts(): array
     {
         return [
-            'fotos' => 'array',
+            'medios' => 'array',
         ];
     }
 

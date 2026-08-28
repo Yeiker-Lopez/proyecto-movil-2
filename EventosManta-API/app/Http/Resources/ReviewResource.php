@@ -25,6 +25,7 @@ class ReviewResource extends JsonResource
             'usuario' => $this->whenLoaded('usuario', fn () => [
                 'id' => $this->usuario?->id,
                 'nombre' => $this->usuario?->nombre,
+                'foto_perfil' => $this->usuario?->foto_perfil,
             ]),
         ];
 

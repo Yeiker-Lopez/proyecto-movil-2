@@ -1,5 +1,6 @@
 import { Ionicons } from "@expo/vector-icons";
 import { useLocalSearchParams, useRouter } from "expo-router";
+import { useVideoPlayer, VideoView } from "expo-video";
 import React, { useCallback, useEffect, useRef, useState } from "react";
 import {
   ActivityIndicator,
@@ -20,6 +21,7 @@ import {
 import { SafeAreaView } from "react-native-safe-area-context";
 
 import { AuthRequiredModal } from "@/components/auth-required-modal";
+import { Avatar } from "@/components/avatar";
 import { LoadingState } from "@/components/loading-state";
 import { NetworkErrorState } from "@/components/network-error-state";
 import { StackBackHeader } from "@/components/stack-back-header";
@@ -36,6 +38,7 @@ import {
   getPublicationComments,
   type Publication,
   type PublicationComment,
+  type PublicationMedia,
 } from "@/src/services/publications-service";
 import { formatShortDate } from "@/src/utils/event-helpers";
 
@@ -70,6 +73,52 @@ function haceCuanto(iso: string | null): string {
     day: "numeric",
     month: "long",
   });
+}
+
+interface PiezaProps {
+  medio: PublicationMedia;
+  ancho: number;
+  alto: number;
+}
+
+/**
+ * Una pieza del carrete: foto o video.
+ *
+ * Va en su propio componente porque un video necesita su reproductor, y los
+ * hooks no pueden crearse dentro de un `map`.
+ *
+ * **No arranca solo.** Un carrete con tres videos que empiezan a la vez es
+ * ruido, gasta datos de quien solo queria ver las fotos y en Ecuador eso se
+ * paga. Se ve el primer fotograma con los controles nativos encima, y quien
+ * quiera verlo lo pulsa.
+ */
+function PiezaDelCarrete({ medio, ancho, alto }: PiezaProps) {
+  const reproductor = useVideoPlayer(
+    medio.tipo === "video" ? medio.url : null,
+    (instancia) => {
+      instancia.loop = true;
+    },
+  );
+
+  if (medio.tipo === "video") {
+    return (
+      <VideoView
+        player={reproductor}
+        style={{ width: ancho, height: alto }}
+        contentFit="cover"
+        nativeControls
+        allowsFullscreen
+      />
+    );
+  }
+
+  return (
+    <Image
+      source={{ uri: medio.url }}
+      style={{ width: ancho, height: alto }}
+      resizeMode="cover"
+    />
+  );
 }
 
 /**
@@ -258,17 +307,17 @@ export function PublicationScreen() {
         >
           <View style={{ height: altoFoto }}>
             <FlatList
-              data={publicacion.fotos}
-              keyExtractor={(uri, indice) => `${indice}-${uri}`}
+              data={publicacion.medios}
+              keyExtractor={(medio, indice) => `${indice}-${medio.url}`}
               horizontal
               pagingEnabled
               showsHorizontalScrollIndicator={false}
               onMomentumScrollEnd={alDesplazar}
               renderItem={({ item }) => (
-                <Image
-                  source={{ uri: item }}
-                  style={{ width, height: altoFoto }}
-                  resizeMode="cover"
+                <PiezaDelCarrete
+                  medio={item}
+                  ancho={width}
+                  alto={altoFoto}
                 />
               )}
             />
@@ -297,18 +346,18 @@ export function PublicationScreen() {
 
             {/* El contador solo aparece si hay mas de una: con una sola seria
                 un adorno que dice «1/1». */}
-            {publicacion.fotos.length > 1 ? (
+            {publicacion.medios.length > 1 ? (
               <>
                 <View style={styles.contador}>
                   <Text style={styles.contadorTexto}>
-                    {foto + 1}/{publicacion.fotos.length}
+                    {foto + 1}/{publicacion.medios.length}
                   </Text>
                 </View>
 
-                <View style={styles.puntos}>
-                  {publicacion.fotos.map((uri, indice) => (
+                <View style={styles.puntos} pointerEvents="none">
+                  {publicacion.medios.map((medio, indice) => (
                     <View
-                      key={uri}
+                      key={`${indice}-${medio.url}`}
                       style={[
                         styles.punto,
                         indice === foto && styles.puntoActivo,
@@ -331,11 +380,11 @@ export function PublicationScreen() {
             accessibilityRole="button"
             accessibilityLabel={`Ver la página de ${publicacion.organizador.nombre}`}
           >
-            <View style={styles.avatar}>
-              <Text style={styles.avatarTexto}>
-                {publicacion.organizador.nombre.slice(0, 2).toUpperCase()}
-              </Text>
-            </View>
+            <Avatar
+              nombre={publicacion.organizador.nombre}
+              foto={publicacion.organizador.foto}
+              tamano={42}
+            />
 
             <View style={styles.flex}>
               <Text style={styles.autorNombre} numberOfLines={1}>
@@ -442,11 +491,14 @@ export function PublicationScreen() {
           ) : (
             comentarios.map((comentario) => (
               <View key={comentario.id} style={styles.comentario}>
-                <View style={styles.avatarPeque}>
-                  <Text style={styles.avatarPequeTexto}>
-                    {comentario.autor.nombre.slice(0, 1).toUpperCase()}
-                  </Text>
-                </View>
+                <Avatar
+                  nombre={comentario.autor.nombre}
+                  foto={comentario.autor.foto}
+                  tamano={30}
+                  letras={1}
+                  fondo={colors.surfaceAlt}
+                  colorTexto={colors.heading}
+                />
 
                 <View style={styles.flex}>
                   <Text style={styles.comentarioAutor}>
@@ -545,7 +597,9 @@ const getStyles = (
     borrar: {
       width: 40,
       height: 40,
-      borderRadius: 20,
+      // Mismo radio que el boton de volver: son dos controles de la misma
+      // cabecera y a distinto radio se leerian como piezas de sitios distintos.
+      borderRadius: 13,
       alignItems: "center",
       justifyContent: "center",
       backgroundColor: "rgba(10,16,26,0.30)",

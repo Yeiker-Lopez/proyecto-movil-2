@@ -23,6 +23,10 @@ export default function OrganizerLayout() {
         name="create-publication"
         options={{ headerShown: false }}
       />
+      <Stack.Screen
+        name="venue-photos"
+        options={{ headerShown: false }}
+      />
     </Stack>
   );
 }

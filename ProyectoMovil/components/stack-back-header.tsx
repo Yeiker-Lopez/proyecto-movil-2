@@ -27,10 +27,10 @@ interface Props {
 /**
  * Cabecera con retroceso.
  *
- * El botón es un **círculo con la flecha**, no un enlace de texto. Un enlace
- * de quince píxeles es un blanco difícil de acertar con el pulgar y no se lee
- * como algo pulsable; el círculo mide 40 puntos, que es el mínimo cómodo, y se
- * reconoce sin leerlo.
+ * El botón es un **cuadrado de esquinas suaves con la flecha**, no un enlace
+ * de texto. Un enlace de quince píxeles es un blanco difícil de acertar con
+ * el pulgar y no se lee como algo pulsable; este mide 40 puntos, que es el
+ * mínimo cómodo, y se reconoce sin leerlo.
  *
  * El título va debajo y grande, igual que en Explorar o Mis entradas, para que
  * las pantallas de dentro no parezcan de otra aplicación.
@@ -50,7 +50,7 @@ export function StackBackHeader({
       <View style={styles.fila}>
         <Pressable
           onPress={onBack ?? (() => router.back())}
-          // El circulo mide 40; el area sensible, 56. La diferencia se nota al
+          // El dibujo mide 40; el area sensible, 56. La diferencia se nota al
           // usarlo con una mano.
           hitSlop={8}
           style={({ pressed }) => [
@@ -96,7 +96,15 @@ const getStyles = (
     boton: {
       width: 40,
       height: 40,
-      borderRadius: 20,
+      /*
+        Radio 13, no 20.
+
+        Todo lo demas de la interfaz esta redondeado a familia —las tarjetas de
+        evento a 18, la pildora de pestanas a 28, los campos a 16— y el circulo
+        perfecto era la unica forma que no pertenecia a ella. A 13 el boton
+        sigue leyendose como boton y ademas rima con lo que tiene al lado.
+      */
+      borderRadius: 13,
       alignItems: "center",
       justifyContent: "center",
       backgroundColor: colors.surfaceAlt,

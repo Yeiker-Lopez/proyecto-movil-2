@@ -29,7 +29,12 @@ class PublicationResource extends JsonResource
         return [
             'id' => (string) $this->id,
             'texto' => $this->texto,
-            'fotos' => array_values($this->fotos ?? []),
+            /*
+             * Cada pieza lleva su tipo. La pantalla no adivina por la
+             * extension: una URL firmada o con parametros deja de terminar en
+             * `.mp4` y el reproductor no aparecería.
+             */
+            'medios' => array_values($this->medios ?? []),
             'creada' => $this->created_at?->toIso8601String(),
             'total_comentarios' => (int) ($this->comentarios_count ?? 0),
 
@@ -37,6 +42,7 @@ class PublicationResource extends JsonResource
                 'id' => (string) $this->organizador_id,
                 'nombre' => $this->organizador?->nombre_local
                     ?? $this->organizador?->nombre,
+                'foto_perfil' => $this->organizador?->foto_perfil,
             ],
 
             'evento' => $evento && $this->evento !== null ? [
