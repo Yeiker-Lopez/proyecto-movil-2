@@ -1,11 +1,11 @@
 # Plan de acción — EventosManta
 
-**Estado:** ✅ **CERRADO** (queda solo CORS) · **Última actualización:** 28 de agosto de 2026
+**Estado:** ✅ **CERRADO** · **Última actualización:** 28 de agosto de 2026
 **Origen:** auditoría de código sobre el commit `14702aa`.
 **Reverificado** fase por fase el 28 de agosto de 2026 sobre `46655ee`, ya con el
 backend en ejecución. El detalle de esa comprobación está en *Estado actual verificado*.
 
-> ## Casi todas las fases de este plan están completadas
+> ## Todas las fases de este plan están completadas
 >
 > El trabajo se fusionó a `main` y está en el remoto. La rama
 > `trabajo/rediseno-y-roles` ya no existe.
@@ -18,7 +18,7 @@ backend en ejecución. El detalle de esa comprobación está en *Estado actual v
 > | 4 · Formato con Pint | ✅ | 10.3 · Favoritos | ✅ |
 > | 5 · Roles y acceso | ✅ | 11 · Validaciones | ✅ |
 > | 6 · Paginación | ✅ | 12 · Pruebas (61) | ✅ backend |
-> | 7 · Contrato del QR | ✅ | 13 · Empaquetado | ⚠️ CORS |
+> | 7 · Contrato del QR | ✅ | 13 · Empaquetado | ✅ |
 > | 8 · Endpoints organizador | ✅ | 14 · SafeAreaView | ✅ |
 >
 > ### Los tres cabos sueltos que quedaban, cerrados el 28 de agosto
@@ -28,9 +28,10 @@ backend en ejecución. El detalle de esa comprobación está en *Estado actual v
 >    `ListHeaderComponent` **como elemento**, según la regla 4 de más abajo.
 > 2. **Fase 9.3 hecha.** El formateo de horas, que estaba por triplicado, vive en
 >    `Event::formatearHora`.
-> 3. **`config/cors.php` con `allowed_origins => ['*']`**, sin variante para
->    producción. **Sigue sin tocar**: es lo que permite desarrollar, y cerrarlo exige
->    saber el dominio de producción. Es el único punto abierto de la Fase 13.
+> 3. **`config/cors.php`** fijaba `allowed_origins` a `['*']` en el código. Ahora se
+>    lee de `CORS_ALLOWED_ORIGINS`, que acepta varios dominios separados por comas.
+>    El valor por defecto sigue siendo `*`, así que en desarrollo nada cambia; en
+>    producción basta ponerlo en el `.env`, sin tocar código.
 >
 > Al cerrar el primero se auditó la cobertura del compilador de React en los 106
 > archivos, no solo en los 36 de la Fase 10.2: **quedaban 6 archivos fuera sin querer,
