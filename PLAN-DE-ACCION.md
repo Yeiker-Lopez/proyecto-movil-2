@@ -1,30 +1,48 @@
 # Plan de acción — EventosManta
 
-**Estado:** ✅ **CERRADO** · **Última actualización:** 13 de agosto de 2026
+**Estado:** ✅ **CERRADO** (con tres cabos sueltos) · **Última actualización:** 28 de agosto de 2026
 **Origen:** auditoría de código sobre el commit `14702aa`.
+**Reverificado** fase por fase el 28 de agosto de 2026 sobre `46655ee`, ya con el
+backend en ejecución. El detalle de esa comprobación está en *Estado actual verificado*.
 
-> ## Todas las fases de este plan están completadas
+> ## Casi todas las fases de este plan están completadas
 >
-> El trabajo vive en la rama **`trabajo/rediseno-y-roles`**, 9 commits por delante de
-> `main` y **sin subir al remoto**.
+> El trabajo se fusionó a `main` y está en el remoto. La rama
+> `trabajo/rediseno-y-roles` ya no existe.
 >
 > | Fase | | Fase | |
 > |---|---|---|---|
-> | 1 · Entorno | ✅ | 9 · N+1 y Policy | ✅ |
-> | 2 · Filtros de fecha | ✅ | 10.1 · Virtualizar (9/9) | ✅ |
+> | 1 · Entorno | ✅ | 9 · N+1 y Policy | ⚠️ 9.3 |
+> | 2 · Filtros de fecha | ✅ | 10.1 · Virtualizar (8/9) | ⚠️ |
 > | 3 · Código muerto | ✅ | 10.2 · Compilador | ✅ |
 > | 4 · Formato con Pint | ✅ | 10.3 · Favoritos | ✅ |
 > | 5 · Roles y acceso | ✅ | 11 · Validaciones | ✅ |
-> | 6 · Paginación | ✅ | 12 · Pruebas (31) | ✅ backend |
-> | 7 · Contrato del QR | ✅ | 13 · Empaquetado | ✅ |
+> | 6 · Paginación | ✅ | 12 · Pruebas (61) | ✅ backend |
+> | 7 · Contrato del QR | ✅ | 13 · Empaquetado | ⚠️ CORS |
 > | 8 · Endpoints organizador | ✅ | 14 · SafeAreaView | ✅ |
+>
+> ### Los tres cabos sueltos, verificados el 28 de agosto
+>
+> 1. **`search-screen.tsx` es la única de las nueve listas sin virtualizar.** La
+>    cabecera anterior de este documento cantaba 9/9; son 8/9. La pantalla sigue con
+>    `ScrollView` + `.map()` sobre `events` (línea 326), justo el patrón que la
+>    Fase 10.1 vino a eliminar. Las otras ocho sí usan `FlatList`.
+> 2. **Fase 9.3 sin hacer.** El formateo de horas sigue triplicado:
+>    `EventResource::formatearHora`, `TicketController::formatearHorario` —que además
+>    lo repite dos veces en su cuerpo— y `Event::haFinalizado()`.
+> 3. **`config/cors.php` con `allowed_origins => ['*']`**, sin variante para
+>    producción. Ya figuraba abajo; sigue sin tocar.
+>
+> El resto de la Fase 13 sí se cerró: el `README` apunta al remoto correcto,
+> `package.json` se llama `eventsmanta`, el icono es PNG y `usesCleartextTraffic`
+> desapareció de `app.json`. `API.md` fue eliminado del repositorio.
 >
 > **Lo que este plan no cubría y sigue pendiente:**
 >
 > 1. **Pasarela de pagos** — bloquea cualquier ingreso
 > 2. **El móvil no tiene ninguna prueba**: la Fase 12 solo cubrió el backend
 > 3. Notificaciones push · enlaces profundos · QR a pantalla completa · entradas sin conexión
-> 4. `config/cors.php` con `['*']` · compilación web rota por `react-native-maps`
+> 4. Compilación web rota por `react-native-maps`
 >
 > El trabajo restante está en [`PLAN-DE-PRODUCTO.md`](PLAN-DE-PRODUCTO.md) (negocio) y
 > [`PLAN-DE-MEJORAS-UX.md`](PLAN-DE-MEJORAS-UX.md) (~100 mejoras de uso, de las que se
@@ -41,21 +59,33 @@ con su criterio de verificación.
 
 ## Estado actual verificado
 
-Lo siguiente **se ejecutó** sobre el commit `bd53189`, no se dedujo:
+Lo siguiente **se ejecutó** sobre el commit `46655ee` el 28 de agosto de 2026, no se
+dedujo:
 
 | Comprobación | Comando | Resultado |
 |---|---|---|
-| Tipos del móvil | `node node_modules/typescript/bin/tsc --noEmit` | **0 errores** (`strict: true`) |
-| Lint del móvil | `npx expo lint` | **0 problemas** |
-| Memoización | auditoría con `babel-plugin-react-compiler` | **32/36** automáticos + 4 manuales |
-| Listas virtualizadas | `grep -rn FlatList src components app` | **0** ← pendiente |
-| PHP en PATH | `php -v` | ❌ `command not found` |
-| Composer en PATH | `composer -V` | ❌ `command not found` |
-| `vendor/` del backend | `ls EventosManta-API/vendor` | ❌ no existe |
+| Suite del backend | `php artisan test` | **61 de 61 en verde** |
+| Formato del backend | `./vendor/bin/pint --test` | **passed** |
+| Retornos de carro sueltos | `perl` sobre `app/Http/Controllers/Api/*.php` | **0** en los 12 archivos |
+| Listas virtualizadas | `grep -c FlatList` en las 9 pantallas | **8 de 9** ← falta `search-screen` |
+| PHP en PATH | `php -v` | ✅ 8.4.25 |
+| Composer en PATH | `composer -V` | ✅ 2.10.3 |
+| `vendor/` del backend | `ls EventosManta-API/vendor` | ✅ existe |
+| API en marcha | `curl /api/events` | ✅ HTTP 200, 60 eventos |
 
-> **El backend no se ha tocado ni ejecutado.** Todo hallazgo de la API proviene de
-> lectura de código con números de línea verificados por `grep -n`. Nada de eso está
-> confirmado en ejecución. La **Fase 1** desbloquea el resto.
+> **El backend ya se ejecuta.** La Fase 1 está cerrada: la clave `config.cafile` que
+> rompía `composer install` desapareció de `composer.json`, y el entorno arranca de
+> punta a punta. Los hallazgos de la API dejan de ser lectura de código: la suite los
+> ejercita.
+
+Dos avisos para quien monte el entorno en una máquina nueva:
+
+- El README fija PostgreSQL en el **puerto 5433**. Es el puerto de una instalación
+  concreta, no una constante del proyecto: `.env` manda, y ahí va el puerto real.
+- `phpunit.xml` **hereda** host, puerto y credenciales del `.env`; solo fija
+  `DB_DATABASE=eventosmanta_testing`. Esa base debe existir antes del primer
+  `php artisan test`, y ha de ser distinta de la de desarrollo, porque
+  `RefreshDatabase` ejecuta `migrate:fresh`.
 
 ### Cómo levantar el proyecto
 
@@ -367,9 +397,13 @@ intentos ilimitados.
 `config/sanctum.php:53` → `'expiration' => null`. `AuthController::login` crea un
 token nuevo sin revocar los anteriores.
 
-**5.4 · Código muerto en el arranque.**
-`bootstrap/app.php:23-31`: el callback de `redirectGuestsTo` devuelve `null` en ambas
-ramas. El bloque no tiene efecto.
+**5.4 · ~~Código muerto en el arranque.~~ Diagnóstico erróneo, no ejecutar.**
+El plan original daba por muerto el callback de `redirectGuestsTo` de
+`bootstrap/app.php` porque devuelve `null`. **No lo está.** Devolver `null` significa
+«no redirijas nunca», que es justo lo que necesita una API sin vistas: sin ese
+callback, Laravel intenta redirigir al invitado a la ruta `login` —inexistente aquí— y
+una petición sin sesión responde **500 en vez de 401**. El bloque está en su sitio, hoy
+con un comentario que lo explica. Borrarlo, como pedía este plan, sería una regresión.
 
 ### Tareas
 
