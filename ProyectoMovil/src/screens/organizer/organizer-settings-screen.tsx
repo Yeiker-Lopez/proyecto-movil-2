@@ -20,6 +20,7 @@ const menuItems = [
   // habia ninguna forma de llegar a el.
   { label: "Publicar en mi muro", action: "publicar" },
   { label: "Ver mi página pública", action: "pagina" },
+  { label: "Fotos de mi local", action: "local" },
   { label: "Estadísticas", action: "stats" },
   { label: "Escanear QR", action: "scan" },
   { label: "Asistentes", action: "attendees" },
@@ -39,6 +40,9 @@ export function OrganizerSettingsScreen() {
         break;
       case "publicar":
         router.push("/organizer/create-publication");
+        break;
+      case "local":
+        router.push("/organizer/venue-photos");
         break;
       case "pagina":
         /*

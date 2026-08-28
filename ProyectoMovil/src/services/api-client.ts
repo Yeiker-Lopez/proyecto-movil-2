@@ -134,8 +134,20 @@ export async function apiPut<T>(path: string, body: unknown): Promise<T> {
   });
 }
 
-export async function apiDelete<T>(path: string): Promise<T> {
-  return apiRequest<T>(path, { method: "DELETE" });
+/**
+ * DELETE, con cuerpo opcional.
+ *
+ * Lo necesita quitar una foto de una lista: la identifica su URL, que es
+ * demasiado larga y con demasiados caracteres raros para ir en la ruta.
+ */
+export async function apiDelete<T>(
+  path: string,
+  body?: unknown,
+): Promise<T> {
+  return apiRequest<T>(path, {
+    method: "DELETE",
+    ...(body === undefined ? null : { body: JSON.stringify(body) }),
+  });
 }
 
 export async function apiUpload<T>(path: string, formData: FormData): Promise<T> {

@@ -15,6 +15,7 @@ import {
 import { SafeAreaView } from "react-native-safe-area-context";
 
 import { AuthRequiredModal } from "@/components/auth-required-modal";
+import { Avatar } from "@/components/avatar";
 import { EmptyState } from "@/components/empty-state";
 import { LoadingState } from "@/components/loading-state";
 import { NetworkErrorState } from "@/components/network-error-state";
@@ -275,11 +276,11 @@ export function OrganizerProfileScreen() {
         </View>
 
         <View style={styles.identidad}>
-          <View style={styles.avatar}>
-            <Text style={styles.avatarTexto}>
-              {perfil.nombre.slice(0, 2).toUpperCase()}
-            </Text>
-          </View>
+          <Avatar
+            nombre={perfil.nombre}
+            foto={perfil.foto}
+            tamano={76}
+          />
 
           <View style={styles.cifras}>
             <View style={styles.cifra}>
@@ -543,7 +544,7 @@ export function OrganizerProfileScreen() {
                   }
                 >
                   <Image
-                    source={{ uri: publicacion.fotos[0] }}
+                    source={{ uri: publicacion.medios[0]?.url }}
                     style={styles.cartel}
                   />
 
@@ -551,9 +552,15 @@ export function OrganizerProfileScreen() {
                       ellas la cuadricula no distingue una foto suelta de un
                       carrete de ocho, ni una publicacion muerta de una con
                       conversacion. */}
-                  {publicacion.fotos.length > 1 ? (
+                  {/* Un carrete de varias, o un video: dos cosas distintas que
+                      hay que poder distinguir sin entrar. */}
+                  {publicacion.medios.length > 1 ? (
                     <View style={styles.marcaVarias}>
                       <Ionicons name="copy" size={13} color="#FFFFFF" />
+                    </View>
+                  ) : publicacion.medios[0]?.tipo === "video" ? (
+                    <View style={styles.marcaVarias}>
+                      <Ionicons name="play" size={13} color="#FFFFFF" />
                     </View>
                   ) : null}
 

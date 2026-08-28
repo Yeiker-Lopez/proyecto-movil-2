@@ -1,7 +1,9 @@
 import { router, useFocusEffect } from "expo-router";
 import React, { useCallback, useState } from "react";
 import {
+  ActivityIndicator,
   Alert,
+  Image,
   Pressable,
   ScrollView,
   StyleSheet,
@@ -12,12 +14,24 @@ import {
 import QRCode from "react-native-qrcode-svg";
 import { SafeAreaView } from "react-native-safe-area-context";
 
+import { Avatar } from "@/components/avatar";
+import {
+  elegirFoto,
+  quitarFotoDeGaleria,
+  quitarFotoDePerfil,
+  subirFotoAGaleria,
+  subirFotoDePerfil,
+} from "@/src/services/profile-media-service";
+
+import { Ionicons } from "@expo/vector-icons";
+
 import { PhotoBand, useBandaAltura } from "@/components/photo-band";
 import { usePreferences } from "@/src/context/preferences-context";
 
 import { useAppColors, useAppTheme } from "@/src/context/theme-context";
-import { useAuth } from "@/src/context/auth-context";
+import { useAuth, type AuthUser } from "@/src/context/auth-context";
 import { useToast } from "@/src/context/toast-context";
+import { getValidationMessage } from "@/src/services/api-client";
 import { getFavoriteIds } from "@/src/services/favorites-service";
 import { getMyTickets } from "@/src/services/tickets-service";
 import { Fuente, Glyph, Space, Type } from "@/constants/theme";
@@ -166,9 +180,13 @@ export function ProfileScreen() {
   // Solo los dos interruptores que **funcionan hoy**. Los demas viven en
   // Preferencias, y los que aun no existen salen alli marcados.
   const { burbujaActiva, actualizar } = usePreferences();
-  const { user, logout } = useAuth();
+  const { user, logout, applyUser } = useAuth();
   const { showToast } = useToast();
   const styles = getStyles(colors, effectiveMode);
+  // Una sola bandera para las dos subidas: no se puede estar eligiendo la foto
+  // de perfil y una de galeria a la vez, y dos banderas serian dos estados que
+  // mantener en sincronia sin necesidad.
+  const [subiendo, setSubiendo] = useState(false);
   const [ticketCount, setTicketCount] = useState(0);
   const [favoriteCount, setFavoriteCount] = useState(0);
   // Lo decide la API, no el rol: un organizador pendiente de revision todavia
@@ -297,6 +315,88 @@ export function ProfileScreen() {
     mal: styles.tonoMal,
   };
 
+  /**
+   * Elige, sube y guarda. El error se ensena y no se traga.
+   *
+   * La API devuelve el usuario ya actualizado, asi que `applyUser` lo deja
+   * puesto en memoria y en disco de una vez: sin eso la foto nueva se veria
+   * aqui y en ninguna otra pantalla hasta reiniciar.
+   */
+  const conFoto = async (
+    cuadrada: boolean,
+    subir: (uri: string) => Promise<AuthUser>,
+  ) => {
+    if (subiendo) {
+      return;
+    }
+
+    try {
+      const uri = await elegirFoto(cuadrada);
+
+      if (!uri) {
+        return;
+      }
+
+      setSubiendo(true);
+      await applyUser(await subir(uri));
+    } catch (fallo) {
+      showToast(
+        getValidationMessage(fallo, "No pudimos subir la foto."),
+        "error",
+      );
+    }
+
+    setSubiendo(false);
+  };
+
+  const tocarAvatar = () => {
+    if (!user?.photo) {
+      conFoto(true, subirFotoDePerfil);
+      return;
+    }
+
+    // Con foto puesta hay dos cosas que se pueden querer, y un menu nativo las
+    // resuelve sin inventar una pantalla para dos botones.
+    Alert.alert("Tu foto de perfil", undefined, [
+      { text: "Cambiar la foto", onPress: () => conFoto(true, subirFotoDePerfil) },
+      {
+        text: "Quitarla",
+        style: "destructive",
+        onPress: async () => {
+          try {
+            await applyUser(await quitarFotoDePerfil());
+          } catch (fallo) {
+            showToast(
+              getValidationMessage(fallo, "No pudimos quitar la foto."),
+              "error",
+            );
+          }
+        },
+      },
+      { text: "Cancelar", style: "cancel" },
+    ]);
+  };
+
+  const quitarDeGaleria = (url: string) => {
+    Alert.alert("Quitar esta foto", "Se borra de tu galería.", [
+      {
+        text: "Quitar",
+        style: "destructive",
+        onPress: async () => {
+          try {
+            await applyUser(await quitarFotoDeGaleria(url));
+          } catch (fallo) {
+            showToast(
+              getValidationMessage(fallo, "No pudimos quitarla."),
+              "error",
+            );
+          }
+        },
+      },
+      { text: "Cancelar", style: "cancel" },
+    ]);
+  };
+
   const handleLogout = () => {
     Alert.alert("Cerrar sesión", "¿Quieres salir de tu cuenta?", [
       { text: "Cancelar", style: "cancel" },
@@ -364,11 +464,29 @@ export function ProfileScreen() {
         */}
         <View style={styles.carne}>
           <View style={styles.carneArriba}>
-            <View style={styles.avatar}>
-              <Text style={styles.avatarText}>
-                {user?.name?.slice(0, 2).toUpperCase() ?? "CL"}
-              </Text>
-            </View>
+            {/*
+              El avatar es el sitio donde la gente busca su foto, asi que es el
+              sitio donde se pone. Un ajuste llamado «foto de perfil» enterrado
+              en una lista no lo encuentra nadie.
+            */}
+            <Pressable
+              onPress={tocarAvatar}
+              disabled={subiendo}
+              accessibilityRole="button"
+              accessibilityLabel={
+                user?.photo ? "Cambiar tu foto de perfil" : "Poner tu foto de perfil"
+              }
+            >
+              <Avatar nombre={user?.name} foto={user?.photo} tamano={62} />
+
+              <View style={styles.insignia}>
+                {subiendo ? (
+                  <ActivityIndicator size="small" color="#FFFFFF" />
+                ) : (
+                  <Ionicons name="camera" size={13} color="#FFFFFF" />
+                )}
+              </View>
+            </Pressable>
 
             <View style={styles.identidadTexto}>
               {alta ? (
@@ -493,6 +611,60 @@ export function ProfileScreen() {
           </Pressable>
         </View>
 
+        {/*
+          Tus fotos.
+
+          Van despues de los accesos rapidos y antes de las listas de ajustes:
+          es contenido, no configuracion, y mezclarlo con «Lo tuyo» lo
+          convertiria en una fila de menu mas.
+        */}
+        <View style={styles.galeria}>
+          <Text style={styles.galeriaRotulo}>
+            TUS FOTOS{user?.gallery.length ? ` · ${user.gallery.length}` : ""}
+          </Text>
+
+          <ScrollView
+            horizontal
+            showsHorizontalScrollIndicator={false}
+            contentContainerStyle={styles.galeriaFila}
+          >
+            {(user?.gallery ?? []).map((url) => (
+              <Pressable
+                key={url}
+                onLongPress={() => quitarDeGaleria(url)}
+                delayLongPress={400}
+                accessibilityRole="imagebutton"
+                accessibilityLabel="Tu foto. Mantén pulsado para quitarla."
+              >
+                <Image source={{ uri: url }} style={styles.galeriaFoto} />
+              </Pressable>
+            ))}
+
+            <Pressable
+              onPress={() => conFoto(false, subirFotoAGaleria)}
+              disabled={subiendo}
+              style={styles.galeriaAnadir}
+              accessibilityRole="button"
+              accessibilityLabel="Añadir una foto a tu galería"
+            >
+              {subiendo ? (
+                <ActivityIndicator size="small" color={colors.primaryStrong} />
+              ) : (
+                <>
+                  <Ionicons name="add" size={22} color={colors.primaryStrong} />
+                  <Text style={styles.galeriaAnadirTexto}>Añadir</Text>
+                </>
+              )}
+            </Pressable>
+          </ScrollView>
+
+          {(user?.gallery.length ?? 0) > 0 ? (
+            <Text style={styles.galeriaAyuda}>
+              Mantén pulsada una foto para quitarla.
+            </Text>
+          ) : null}
+        </View>
+
         {renderSection("Lo tuyo", loTuyoItems)}
         {renderSection(
           "Ajustes",
@@ -535,6 +707,61 @@ const getStyles = (
       shadowOffset: { width: 0, height: 10 },
       elevation: 8,
     },
+    /** Disco de la camara, pegado a la esquina del avatar. */
+    insignia: {
+      position: "absolute",
+      right: -2,
+      bottom: -2,
+      width: 24,
+      height: 24,
+      borderRadius: 12,
+      alignItems: "center",
+      justifyContent: "center",
+      backgroundColor: colors.accent,
+      borderWidth: 2,
+      borderColor: colors.background,
+    },
+
+    /* --- Tus fotos --- */
+    galeria: { marginTop: Space.lg },
+    galeriaRotulo: {
+      ...Type.overline,
+      color: colors.secondaryText,
+      marginBottom: Space.sm + 2,
+      paddingHorizontal: Space.lg,
+    },
+    galeriaFila: { gap: Space.sm + 2, paddingHorizontal: Space.lg },
+    galeriaFoto: {
+      width: 96,
+      height: 120,
+      borderRadius: 16,
+      backgroundColor: colors.surfaceAlt,
+    },
+    galeriaAnadir: {
+      width: 96,
+      height: 120,
+      borderRadius: 16,
+      alignItems: "center",
+      justifyContent: "center",
+      gap: 2,
+      borderWidth: 1.5,
+      borderStyle: "dashed",
+      borderColor: colors.borderStrong,
+      backgroundColor: colors.surfaceAlt,
+    },
+    galeriaAnadirTexto: {
+      ...Type.caption,
+      fontSize: 11.5,
+      fontFamily: Fuente.negrita,
+      color: colors.primaryStrong,
+    },
+    galeriaAyuda: {
+      ...Type.caption,
+      color: colors.secondaryText,
+      paddingHorizontal: Space.lg,
+      marginTop: Space.sm,
+    },
+
     carneArriba: {
       flexDirection: "row",
       alignItems: "center",

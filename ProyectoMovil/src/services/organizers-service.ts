@@ -2,6 +2,7 @@ import { apiDelete, apiGet, apiPost } from "@/src/services/api-client";
 import {
   mapApiEventToEventItem,
   resolveMediaUrl,
+  resolveOptionalMediaUrl,
   type ApiEvent,
 } from "@/src/services/api-mappers";
 import type { EventItem } from "@/src/types";
@@ -15,6 +16,9 @@ import type { EventItem } from "@/src/types";
 export interface OrganizerProfile {
   id: string;
   nombre: string;
+  foto: string | null;
+  /** Suyas, distintas de las del local. */
+  galeria: string[];
   nombreLocal: string | null;
   tipoEventos: string | null;
   webORed: string | null;
@@ -33,6 +37,8 @@ export interface OrganizerProfile {
 interface ApiOrganizer {
   id: number;
   nombre: string;
+  foto_perfil: string | null;
+  galeria: string[];
   nombre_local: string | null;
   tipo_eventos: string | null;
   web_o_red: string | null;
@@ -51,6 +57,8 @@ function mapOrganizer(organizador: ApiOrganizer): OrganizerProfile {
   return {
     id: String(organizador.id),
     nombre: organizador.nombre,
+    foto: resolveOptionalMediaUrl(organizador.foto_perfil),
+    galeria: (organizador.galeria ?? []).map(resolveMediaUrl),
     nombreLocal: organizador.nombre_local,
     tipoEventos: organizador.tipo_eventos,
     webORed: organizador.web_o_red,

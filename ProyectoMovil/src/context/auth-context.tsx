@@ -36,6 +36,12 @@ export type { UserRole };
 export interface AuthUser {
   id: string;
   name: string;
+  /** Nulo cuando no ha puesto ninguna; entonces valen sus iniciales. */
+  photo: string | null;
+  /** Suyas, en su perfil. Distintas de las del local, que son del negocio. */
+  gallery: string[];
+  /** Solo organizadores. Se piden al registrarse y ahora se pueden cambiar. */
+  venuePhotos: string[];
   email: string;
   role: UserRole;
   /** Lo decide la API: tener el rol no basta, hay que estar aprobado. */
@@ -95,6 +101,15 @@ interface AuthContextValue {
     name: string,
     email: string,
   ) => Promise<{ success: boolean; error?: string }>;
+  /**
+   * Reemplaza el usuario en memoria y en disco con el que devuelve la API.
+   *
+   * Lo usan las subidas de fotos: el servidor responde con el usuario ya
+   * actualizado, asi que la pantalla no tiene que recomponerlo por su cuenta
+   * ni volver a pedirlo. Sin esto, la foto nueva se veria en la pantalla que
+   * la subio y en ninguna otra hasta reiniciar.
+   */
+  applyUser: (usuario: AuthUser) => Promise<void>;
   logout: () => Promise<void>;
 }
 
@@ -310,6 +325,12 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
     [user],
   );
 
+  /** Guarda el usuario que devuelve la API tras subir o quitar una foto. */
+  const applyUser = useCallback(async (usuario: AuthUser) => {
+    setUser(usuario);
+    await AsyncStorage.setItem(StorageKeys.USER, JSON.stringify(usuario));
+  }, []);
+
   const logout = useCallback(async () => {
     try {
       await apiPost("/logout");
@@ -330,9 +351,10 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
       login,
       register,
       updateProfile,
+      applyUser,
       logout,
     }),
-    [isLoading, login, logout, register, updateProfile, user],
+    [applyUser, isLoading, login, logout, register, updateProfile, user],
   );
 
   return <AuthContext.Provider value={value}>{children}</AuthContext.Provider>;

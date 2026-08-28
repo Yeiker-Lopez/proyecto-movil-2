@@ -24,13 +24,14 @@ import { getValidationMessage } from "@/src/services/api-client";
 import {
   createPublication,
   getLinkableEvents,
-  uploadPublicationPhoto,
+  uploadPublicationMedia,
   type LinkableEvent,
+  type PublicationMedia,
 } from "@/src/services/publications-service";
 import { formatShortDate } from "@/src/utils/event-helpers";
 
 /** Lo mismo que acepta la API. Se limita aqui para no subir de mas y fallar. */
-const MAX_FOTOS = 10;
+const MAX_MEDIOS = 10;
 
 /**
  * Publicar en el muro.
@@ -50,7 +51,7 @@ export function CreatePublicationScreen() {
   const router = useRouter();
   const { showToast } = useToast();
 
-  const [fotos, setFotos] = useState<string[]>([]);
+  const [medios, setMedios] = useState<PublicationMedia[]>([]);
   const [subiendo, setSubiendo] = useState(false);
   const [texto, setTexto] = useState("");
   const [eventos, setEventos] = useState<LinkableEvent[]>([]);
@@ -74,8 +75,8 @@ export function CreatePublicationScreen() {
     };
   }, []);
 
-  const anadirFotos = async () => {
-    if (fotos.length >= MAX_FOTOS || subiendo) {
+  const anadirMedios = async () => {
+    if (medios.length >= MAX_MEDIOS || subiendo) {
       return;
     }
 
@@ -87,9 +88,13 @@ export function CreatePublicationScreen() {
     }
 
     const resultado = await ImagePicker.launchImageLibraryAsync({
+      // Fotos y videos en el mismo selector: obligar a elegir el tipo antes de
+      // abrirlo seria un paso de mas para algo que el selector ya distingue.
+      mediaTypes: ["images", "videos"],
       quality: 0.8,
       allowsMultipleSelection: true,
-      selectionLimit: MAX_FOTOS - fotos.length,
+      selectionLimit: MAX_MEDIOS - medios.length,
+      videoMaxDuration: 60,
     });
 
     if (resultado.canceled) {
@@ -98,13 +103,16 @@ export function CreatePublicationScreen() {
 
     setSubiendo(true);
 
-    for (const elegida of resultado.assets) {
+    for (const elegido of resultado.assets) {
       try {
-        const url = await uploadPublicationPhoto(elegida.uri);
-        setFotos((previas) => [...previas, url]);
+        const medio = await uploadPublicationMedia(
+          elegido.uri,
+          elegido.type === "video",
+        );
+        setMedios((previos) => [...previos, medio]);
       } catch (caught) {
         showToast(
-          getValidationMessage(caught, "No pudimos subir una de las fotos."),
+          getValidationMessage(caught, "No pudimos subir uno de los archivos."),
           "error",
         );
       }
@@ -113,12 +121,12 @@ export function CreatePublicationScreen() {
     setSubiendo(false);
   };
 
-  const quitarFoto = (url: string) => {
-    setFotos((previas) => previas.filter((foto) => foto !== url));
+  const quitarMedio = (url: string) => {
+    setMedios((previos) => previos.filter((medio) => medio.url !== url));
   };
 
   const publicar = async () => {
-    if (fotos.length === 0 || publicando) {
+    if (medios.length === 0 || publicando) {
       return;
     }
 
@@ -130,7 +138,7 @@ export function CreatePublicationScreen() {
 
     try {
       const publicacion = await createPublication({
-        fotos,
+        medios,
         texto: limpio,
         eventoId,
       });
@@ -152,7 +160,7 @@ export function CreatePublicationScreen() {
     }
   };
 
-  const listo = fotos.length > 0 && !subiendo && !publicando;
+  const listo = medios.length > 0 && !subiendo && !publicando;
 
   return (
     <SafeAreaView style={styles.container} edges={["top"]}>
@@ -168,7 +176,7 @@ export function CreatePublicationScreen() {
           <StackBackHeader title="Nueva publicación" />
 
           <Text style={styles.rotulo}>
-            FOTOS · {fotos.length}/{MAX_FOTOS}
+            FOTOS Y VÍDEOS · {medios.length}/{MAX_MEDIOS}
           </Text>
 
           <ScrollView
@@ -176,28 +184,52 @@ export function CreatePublicationScreen() {
             showsHorizontalScrollIndicator={false}
             contentContainerStyle={styles.carrete}
           >
-            {fotos.map((url) => (
-              <View key={url} style={styles.miniatura}>
-                <Image source={{ uri: url }} style={styles.miniaturaFoto} />
+            {medios.map((medio) => (
+              <View key={medio.url} style={styles.miniatura}>
+                {/*
+                  El video se representa con su marca, no con un fotograma:
+                  sacar la miniatura obliga a descargar y decodificar el archivo
+                  entero, y aqui basta con saber cual es cual.
+                */}
+                {medio.tipo === "video" ? (
+                  <View style={[styles.miniaturaFoto, styles.miniaturaVideo]}>
+                    <Ionicons
+                      name="play-circle"
+                      size={30}
+                      color={colors.primaryStrong}
+                    />
+                    <Text style={styles.miniaturaTexto}>Vídeo</Text>
+                  </View>
+                ) : (
+                  <Image
+                    source={{ uri: medio.url }}
+                    style={styles.miniaturaFoto}
+                  />
+                )}
+
                 <Pressable
-                  onPress={() => quitarFoto(url)}
+                  onPress={() => quitarMedio(medio.url)}
                   hitSlop={8}
                   style={styles.quitar}
                   accessibilityRole="button"
-                  accessibilityLabel="Quitar esta foto"
+                  accessibilityLabel={
+                    medio.tipo === "video"
+                      ? "Quitar este vídeo"
+                      : "Quitar esta foto"
+                  }
                 >
                   <Ionicons name="close" size={14} color="#FFFFFF" />
                 </Pressable>
               </View>
             ))}
 
-            {fotos.length < MAX_FOTOS ? (
+            {medios.length < MAX_MEDIOS ? (
               <Pressable
-                onPress={anadirFotos}
+                onPress={anadirMedios}
                 disabled={subiendo}
                 style={styles.anadir}
                 accessibilityRole="button"
-                accessibilityLabel="Añadir fotos"
+                accessibilityLabel="Añadir fotos o vídeos"
               >
                 {subiendo ? (
                   <ActivityIndicator size="small" color={colors.primary} />
@@ -215,7 +247,7 @@ export function CreatePublicationScreen() {
           <TextInput
             value={texto}
             onChangeText={setTexto}
-            placeholder="Cuenta qué se ve en las fotos..."
+            placeholder="Cuenta qué se ve..."
             placeholderTextColor={colors.secondaryText}
             style={styles.entrada}
             multiline
@@ -291,7 +323,7 @@ export function CreatePublicationScreen() {
               <ActivityIndicator size="small" color="#FFFFFF" />
             ) : (
               <Text style={styles.publicarTexto}>
-                {fotos.length === 0 ? "Añade al menos una foto" : "Publicar"}
+                {medios.length === 0 ? "Añade una foto o un vídeo" : "Publicar"}
               </Text>
             )}
           </Pressable>
@@ -328,6 +360,18 @@ const getStyles = (
       height: 115,
       borderRadius: 14,
       backgroundColor: colors.border,
+    },
+    miniaturaVideo: {
+      alignItems: "center",
+      justifyContent: "center",
+      gap: 3,
+      backgroundColor: colors.primarySoft,
+    },
+    miniaturaTexto: {
+      ...Type.caption,
+      fontSize: 11,
+      fontFamily: Fuente.negrita,
+      color: colors.primaryStrong,
     },
     quitar: {
       position: "absolute",
