@@ -27,6 +27,7 @@ class PublicOrganizerResource extends JsonResource
         return [
             'id' => $this->id,
             'nombre' => $this->nombre,
+            'foto_perfil' => $this->foto_perfil,
             'nombre_local' => $this->nombre_local,
             'tipo_eventos' => $this->tipo_eventos,
             'web_o_red' => $this->web_o_red,
@@ -42,6 +43,8 @@ class PublicOrganizerResource extends JsonResource
              * corresponde ensenarlas: son del negocio, no de la persona.
              */
             'fotos_local' => array_values($this->fotos_local ?? []),
+            // La galeria personal tambien es publica: esta en su pagina.
+            'galeria' => array_values($this->galeria ?? []),
             'total_resenas' => (int) ($this->total_resenas ?? 0),
             'promedio_calificacion' => $this->promedio_calificacion !== null
                 ? round((float) $this->promedio_calificacion, 1)

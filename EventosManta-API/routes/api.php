@@ -7,6 +7,7 @@ use App\Http\Controllers\Api\EventController;
 use App\Http\Controllers\Api\FavoriteController;
 use App\Http\Controllers\Api\ImageController;
 use App\Http\Controllers\Api\OrganizerController;
+use App\Http\Controllers\Api\ProfileMediaController;
 use App\Http\Controllers\Api\PublicationController;
 use App\Http\Controllers\Api\PublicOrganizerController;
 use App\Http\Controllers\Api\ReviewController;
@@ -93,7 +94,9 @@ Route::middleware('auth:sanctum')->group(function () {
              * mismo: rol de organizador y local aprobado.
              */
             Route::get('/organizer/linkable-events', [PublicationController::class, 'linkableEvents']);
-            Route::post('/publications/photos', [PublicationController::class, 'photo']);
+            Route::post('/me/venue-photos', [ProfileMediaController::class, 'storeVenuePhoto']);
+            Route::delete('/me/venue-photos', [ProfileMediaController::class, 'destroyVenuePhoto']);
+            Route::post('/publications/media', [PublicationController::class, 'media']);
             Route::post('/publications', [PublicationController::class, 'store']);
             Route::delete('/publications/{publicacion}', [PublicationController::class, 'destroy']);
         });
@@ -126,6 +129,17 @@ Route::middleware('auth:sanctum')->group(function () {
     Route::get('/favorites', [FavoriteController::class, 'index']);
     Route::post('/favorites', [FavoriteController::class, 'store']);
     Route::delete('/favorites/{eventoId}', [FavoriteController::class, 'destroy']);
+
+    /*
+     * Lo que un usuario sube sobre si mismo.
+     *
+     * La foto y la galeria las tiene cualquiera; las del local viven mas abajo,
+     * en el grupo de organizador aprobado, porque son del negocio.
+     */
+    Route::post('/me/photo', [ProfileMediaController::class, 'storeAvatar']);
+    Route::delete('/me/photo', [ProfileMediaController::class, 'destroyAvatar']);
+    Route::post('/me/gallery', [ProfileMediaController::class, 'storeGalleryPhoto']);
+    Route::delete('/me/gallery', [ProfileMediaController::class, 'destroyGalleryPhoto']);
 
     Route::post('/publications/{publicacion}/comments', [PublicationController::class, 'comment']);
     Route::delete('/publication-comments/{comentario}', [PublicationController::class, 'deleteComment']);

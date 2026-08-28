@@ -70,9 +70,9 @@ class PublicacionesDeOrganizadorTest extends TestCase
             'organizador_id' => $organizador->id,
             'evento_id' => $evento?->id,
             'texto' => 'Así quedó la Concha Acústica anoche.',
-            'fotos' => [
-                'https://cdn.test/1.jpg',
-                'https://cdn.test/2.jpg',
+            'medios' => [
+                ['tipo' => 'foto', 'url' => 'https://cdn.test/1.jpg'],
+                ['tipo' => 'video', 'url' => 'https://cdn.test/2.mp4'],
             ],
         ]);
     }
@@ -85,7 +85,8 @@ class PublicacionesDeOrganizadorTest extends TestCase
         $this->getJson("/api/organizers/{$organizador->id}/publications")
             ->assertOk()
             ->assertJsonCount(1, 'data.publicaciones')
-            ->assertJsonPath('data.publicaciones.0.fotos.1', 'https://cdn.test/2.jpg')
+            ->assertJsonPath('data.publicaciones.0.medios.1.tipo', 'video')
+            ->assertJsonPath('data.publicaciones.0.medios.1.url', 'https://cdn.test/2.mp4')
             ->assertJsonPath('data.publicaciones.0.total_comentarios', 0);
     }
 
@@ -122,36 +123,47 @@ class PublicacionesDeOrganizadorTest extends TestCase
     {
         $this->actingAs($this->cliente())
             ->postJson('/api/publications', [
-                'fotos' => ['https://cdn.test/1.jpg'],
+                'medios' => [['tipo' => 'foto', 'url' => 'https://cdn.test/1.jpg']],
             ])
             ->assertForbidden();
     }
 
-    public function test_un_organizador_aprobado_publica_con_varias_fotos(): void
+    public function test_un_organizador_aprobado_publica_fotos_y_videos_mezclados(): void
     {
         $organizador = $this->organizador();
 
         $this->actingAs($organizador)
             ->postJson('/api/publications', [
                 'texto' => 'Fotos del sábado.',
-                'fotos' => [
-                    'https://cdn.test/a.jpg',
-                    'https://cdn.test/b.jpg',
-                    'https://cdn.test/c.jpg',
+                'medios' => [
+                    ['tipo' => 'foto', 'url' => 'https://cdn.test/a.jpg'],
+                    ['tipo' => 'video', 'url' => 'https://cdn.test/b.mp4'],
+                    ['tipo' => 'foto', 'url' => 'https://cdn.test/c.jpg'],
                 ],
             ])
             ->assertCreated()
-            ->assertJsonCount(3, 'data.publicacion.fotos');
+            ->assertJsonCount(3, 'data.publicacion.medios')
+            ->assertJsonPath('data.publicacion.medios.1.tipo', 'video');
 
         $this->assertDatabaseCount('publicaciones', 1);
     }
 
-    public function test_una_publicacion_necesita_al_menos_una_foto(): void
+    public function test_una_publicacion_necesita_al_menos_un_medio(): void
     {
         $this->actingAs($this->organizador())
-            ->postJson('/api/publications', ['texto' => 'Sin fotos'])
+            ->postJson('/api/publications', ['texto' => 'Sin nada'])
             ->assertStatus(422)
-            ->assertJsonValidationErrors('fotos');
+            ->assertJsonValidationErrors('medios');
+    }
+
+    public function test_un_medio_de_tipo_inventado_se_rechaza(): void
+    {
+        $this->actingAs($this->organizador())
+            ->postJson('/api/publications', [
+                'medios' => [['tipo' => 'gif', 'url' => 'https://cdn.test/a.gif']],
+            ])
+            ->assertStatus(422)
+            ->assertJsonValidationErrors('medios.0.tipo');
     }
 
     public function test_no_se_puede_enlazar_el_evento_de_otro_organizador(): void
@@ -162,7 +174,7 @@ class PublicacionesDeOrganizadorTest extends TestCase
 
         $this->actingAs($mio)
             ->postJson('/api/publications', [
-                'fotos' => ['https://cdn.test/a.jpg'],
+                'medios' => [['tipo' => 'foto', 'url' => 'https://cdn.test/a.jpg']],
                 'evento_id' => $suEvento->id,
             ])
             ->assertStatus(422)

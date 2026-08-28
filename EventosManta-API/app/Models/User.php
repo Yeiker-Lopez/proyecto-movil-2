@@ -33,6 +33,8 @@ class User extends Authenticatable
      */
     protected $fillable = [
         'nombre',
+        'foto_perfil',
+        'galeria',
         'email',
         'password',
         'role',
@@ -72,6 +74,7 @@ class User extends Authenticatable
             'terminos_aceptados_at' => 'datetime',
             'revisado_at' => 'datetime',
             'fotos_local' => 'array',
+            'galeria' => 'array',
             'fecha_nacimiento' => 'date',
         ];
     }

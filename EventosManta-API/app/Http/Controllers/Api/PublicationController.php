@@ -3,7 +3,6 @@
 namespace App\Http\Controllers\Api;
 
 use App\Http\Controllers\Controller;
-use App\Http\Requests\ImageUploadRequest;
 use App\Http\Resources\PublicationCommentResource;
 use App\Http\Resources\PublicationResource;
 use App\Models\Event;
@@ -26,8 +25,14 @@ class PublicationController extends Controller
 {
     private const POR_PAGINA = 12;
 
-    /** Maximo de fotos por publicacion. */
-    private const MAX_FOTOS = 10;
+    /** Maximo de piezas —fotos o videos— por publicacion. */
+    private const MAX_MEDIOS = 10;
+
+    /** Una foto: 5 MB, como el resto de la API. */
+    private const MAX_KB_FOTO = 5120;
+
+    /** Un video: 50 MB. Es lo que cabe en un clip de movil de medio minuto. */
+    private const MAX_KB_VIDEO = 51200;
 
     /**
      * Igual que en el perfil publico: un organizador no aprobado no existe de
@@ -81,20 +86,53 @@ class PublicationController extends Controller
     }
 
     /**
-     * Subir una foto suelta y quedarse con su URL.
+     * Subir una pieza suelta —foto o video— y quedarse con su URL y su tipo.
      *
-     * Va aparte de `store` porque una publicacion nace ya con sus fotos: no
-     * hay a que colgarlas todavia. La pantalla sube una a una, junta las URLs
-     * y solo entonces crea la publicacion. Asi, ademas, se puede quitar una
-     * foto del carrete antes de publicar sin haber creado nada.
+     * Va aparte de `store` porque una publicacion nace ya con sus medios: no
+     * hay a que colgarlos todavia. La pantalla sube uno a uno, junta lo que
+     * devuelve esto y solo entonces crea la publicacion. Asi, ademas, se puede
+     * quitar algo del carrete antes de publicar sin haber creado nada.
+     *
+     * **El tipo lo decide el servidor**, que es quien ve el archivo de verdad.
+     * Deducirlo de la extension en el telefono es fragil: una ruta firmada o
+     * con parametros deja de terminar en `.mp4` y el reproductor no aparece.
      */
-    public function photo(ImageUploadRequest $request): JsonResponse
+    public function media(Request $request): JsonResponse
     {
-        $ruta = $request->file('imagen')->store('publications', 'public');
+        $request->validate([
+            'archivo' => [
+                'required',
+                'file',
+                'mimes:jpg,jpeg,png,webp,mp4,mov,m4v',
+                'max:'.self::MAX_KB_VIDEO,
+            ],
+        ], [
+            'archivo.required' => 'Elige una foto o un vídeo.',
+            'archivo.mimes' => 'Solo aceptamos fotos JPG, PNG o WEBP y vídeos MP4 o MOV.',
+            'archivo.max' => 'El archivo no puede pasar de 50 MB.',
+        ]);
+
+        $archivo = $request->file('archivo');
+        $esVideo = str_starts_with((string) $archivo->getMimeType(), 'video/');
+
+        // El limite del video es generoso porque un clip pesa; el de la foto
+        // no tiene por que heredarlo. Una imagen de 30 MB es un descuido, no
+        // una intencion, y subirla arruina la carga de quien luego la mire.
+        if (! $esVideo && $archivo->getSize() > self::MAX_KB_FOTO * 1024) {
+            return ApiResponse::error(
+                'Una foto no puede pasar de 5 MB.',
+                status: 422,
+            );
+        }
+
+        $ruta = $archivo->store('publications', 'public');
 
         return ApiResponse::success(
-            ['url' => Storage::disk('public')->url($ruta)],
-            'Foto subida.',
+            [
+                'url' => Storage::disk('public')->url($ruta),
+                'tipo' => $esVideo ? 'video' : 'foto',
+            ],
+            $esVideo ? 'Vídeo subido.' : 'Foto subida.',
             201,
         );
     }
@@ -119,16 +157,17 @@ class PublicationController extends Controller
 
         $datos = $request->validate([
             'texto' => ['nullable', 'string', 'max:2000'],
-            'fotos' => ['required', 'array', 'min:1', 'max:'.self::MAX_FOTOS],
-            'fotos.*' => ['required', 'string', 'url', 'max:2048'],
+            'medios' => ['required', 'array', 'min:1', 'max:'.self::MAX_MEDIOS],
+            'medios.*.tipo' => ['required', Rule::in(['foto', 'video'])],
+            'medios.*.url' => ['required', 'string', 'url', 'max:2048'],
             'evento_id' => [
                 'nullable',
                 Rule::exists('events', 'id')
                     ->where('organizador_id', $usuario->id),
             ],
         ], [
-            'fotos.required' => 'Una publicación necesita al menos una foto.',
-            'fotos.max' => 'Como máximo '.self::MAX_FOTOS.' fotos por publicación.',
+            'medios.required' => 'Una publicación necesita al menos una foto o un vídeo.',
+            'medios.max' => 'Como máximo '.self::MAX_MEDIOS.' piezas por publicación.',
             'evento_id.exists' => 'Ese evento no es tuyo.',
         ]);
 
@@ -136,7 +175,7 @@ class PublicationController extends Controller
             'organizador_id' => $usuario->id,
             'evento_id' => $datos['evento_id'] ?? null,
             'texto' => $datos['texto'] ?? null,
-            'fotos' => array_values($datos['fotos']),
+            'medios' => array_values($datos['medios']),
         ]);
 
         $publicacion->loadCount('comentarios');
