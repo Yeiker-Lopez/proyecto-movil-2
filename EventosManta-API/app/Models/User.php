@@ -4,6 +4,7 @@ namespace App\Models;
 
 use Database\Factories\UserFactory;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
+use Illuminate\Database\Eloquent\Relations\BelongsToMany;
 use Illuminate\Database\Eloquent\Relations\HasMany;
 use Illuminate\Foundation\Auth\User as Authenticatable;
 use Illuminate\Notifications\Notifiable;
@@ -117,6 +118,33 @@ class User extends Authenticatable
     public function eventosOrganizados(): HasMany
     {
         return $this->hasMany(Event::class, 'organizador_id');
+    }
+
+    /**
+     * Organizadores a los que sigue esta cuenta.
+     *
+     * Las dos relaciones apuntan a `users` desde `users`: la misma tabla
+     * pivote leida en los dos sentidos.
+     */
+    public function siguiendo(): BelongsToMany
+    {
+        return $this->belongsToMany(
+            self::class,
+            'seguimientos',
+            'usuario_id',
+            'organizador_id',
+        )->withTimestamps();
+    }
+
+    /** Cuentas que siguen a este organizador. */
+    public function seguidores(): BelongsToMany
+    {
+        return $this->belongsToMany(
+            self::class,
+            'seguimientos',
+            'organizador_id',
+            'usuario_id',
+        )->withTimestamps();
     }
 
     public function tickets(): HasMany
