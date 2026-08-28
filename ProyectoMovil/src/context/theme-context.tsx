@@ -36,13 +36,23 @@ export function AppThemeProvider({ children }: { children: React.ReactNode }) {
 
   useEffect(() => {
     (async () => {
+      let almacenado: string | null = null;
+
       try {
-        const stored = await AsyncStorage.getItem(STORAGE_KEY);
-        if (stored === "light" || stored === "dark" || stored === "system") {
-          setModeState(stored);
-        }
+        almacenado = await AsyncStorage.getItem(STORAGE_KEY);
       } catch (error) {
         console.warn("No se pudo cargar la configuración de tema.", error);
+      }
+
+      // La comprobacion va fuera del `try`: una cadena de operadores logicos
+      // dentro de uno deja este contexto fuera del compilador de React, y sin
+      // aviso. Se valida el valor porque en disco puede haber cualquier cosa.
+      if (
+        almacenado === "light" ||
+        almacenado === "dark" ||
+        almacenado === "system"
+      ) {
+        setModeState(almacenado);
       }
     })();
   }, []);

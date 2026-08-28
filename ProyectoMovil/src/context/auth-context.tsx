@@ -181,32 +181,64 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
   const [isLoading, setIsLoading] = useState(true);
 
   useEffect(() => {
+    /*
+     * Cada `try` envuelve solo la llamada que puede fallar, y las condiciones
+     * se resuelven fuera de ellos.
+     *
+     * No es estilo: el compilador de React se rinde ante un `finally` y ante
+     * operadores logicos dentro de un `try`, y al rendirse deja sin memoizar
+     * este contexto, que envuelve la aplicacion entera. Lo hace en silencio.
+     * `node scripts/auditar-compilador.js src/context/auth-context.tsx` lo
+     * comprueba.
+     */
     const loadSession = async () => {
-      try {
-        const storedUser = await AsyncStorage.getItem(StorageKeys.USER);
-        const token = await loadJSON<string>(StorageKeys.TOKEN);
+      let almacenado: string | null = null;
+      let token: string | null = null;
 
-        if (storedUser && token) {
-          setUser(JSON.parse(storedUser));
-          try {
-            const me = await apiGet<MeResponse>("/me");
-            const freshUser = mapApiUserToAuthUser(me.data.user);
-            setUser(freshUser);
-            await AsyncStorage.setItem(
-              StorageKeys.USER,
-              JSON.stringify(freshUser),
-            );
-          } catch {
-            setUser(null);
-            await setAuthToken(null);
-            await AsyncStorage.removeItem(StorageKeys.USER);
-          }
-        }
+      try {
+        almacenado = await AsyncStorage.getItem(StorageKeys.USER);
+        token = await loadJSON<string>(StorageKeys.TOKEN);
       } catch (error) {
         console.warn("No se pudo restaurar la sesión.", error);
-      } finally {
-        setIsLoading(false);
       }
+
+      if (!almacenado || !token) {
+        setIsLoading(false);
+        return;
+      }
+
+      let usuarioGuardado: AuthUser | null = null;
+
+      try {
+        usuarioGuardado = JSON.parse(almacenado) as AuthUser;
+      } catch (error) {
+        console.warn("No se pudo restaurar la sesión.", error);
+      }
+
+      if (!usuarioGuardado) {
+        setIsLoading(false);
+        return;
+      }
+
+      // La sesion guardada se pinta ya, y se refresca contra la API: el rol o
+      // el estado de verificacion pueden haber cambiado desde la ultima vez.
+      setUser(usuarioGuardado);
+
+      try {
+        const me = await apiGet<MeResponse>("/me");
+        const freshUser = mapApiUserToAuthUser(me.data.user);
+        setUser(freshUser);
+        await AsyncStorage.setItem(
+          StorageKeys.USER,
+          JSON.stringify(freshUser),
+        );
+      } catch {
+        setUser(null);
+        await setAuthToken(null);
+        await AsyncStorage.removeItem(StorageKeys.USER);
+      }
+
+      setIsLoading(false);
     };
 
     loadSession();
@@ -248,12 +280,15 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
     // La validacion de forma la hace `validateRegistrationForm` en la pantalla;
     // aqui solo se arma la peticion. La API vuelve a validarlo todo.
     const esOrganizador = payload.profile === "organizador";
-    let response;
 
-    try {
-      response = esOrganizador
-        ? await apiUpload<LoginResponse>("/register", buildRegistrationForm(payload))
-        : await apiPost<LoginResponse>("/register", {
+    // El ternario se resuelve fuera del `try`, envuelto en una funcion para no
+    // adelantar la llamada: dentro de un `try`, una expresion condicional deja
+    // el archivo entero fuera del compilador de React, y en silencio.
+    const enviarRegistro = esOrganizador
+      ? () =>
+          apiUpload<LoginResponse>("/register", buildRegistrationForm(payload))
+      : () =>
+          apiPost<LoginResponse>("/register", {
             perfil: payload.profile,
             nombre: payload.name.trim(),
             email: payload.email.trim().toLowerCase(),
@@ -265,6 +300,11 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
             ciudad: payload.city.trim(),
             acepta_terminos: payload.acceptedTerms,
           });
+
+    let response;
+
+    try {
+      response = await enviarRegistro();
     } catch (error) {
       return {
         success: false,
