@@ -65,7 +65,10 @@ export function ScanQrScreen() {
   const [history, setHistory] = useState<ScanHistoryItem[]>([]);
   const [scanning, setScanning] = useState(true);
   const scanLock = useRef(false);
-  const scanLine = useRef(new Animated.Value(0)).current;
+  // `useState` con inicializador perezoso, no `useRef(...).current`: leer
+  // `.current` durante el render deja la pantalla fuera del compilador de
+  // React. El valor se crea una sola vez y su identidad no cambia.
+  const [scanLine] = useState(() => new Animated.Value(0));
 
   const loadHistory = useCallback(async () => {
     setHistory(await getScanHistory());

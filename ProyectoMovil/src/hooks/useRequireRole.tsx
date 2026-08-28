@@ -12,6 +12,17 @@ import { useEffect } from "react";
 export function useRequireRole(...allowedRoles: UserRole[]) {
   const { isAuthenticated, user } = useAuth();
 
+  /*
+   * `allowedRoles` es un rest: su identidad cambia en cada render, asi que
+   * como dependencia reejecutaria el efecto siempre. Se compara por valor.
+   *
+   * La clave se calcula **fuera** del efecto y se usa como unica dependencia,
+   * en lugar de silenciar exhaustive-deps: el compilador de React renuncia a
+   * optimizar cualquier archivo con una regla de React desactivada, y lo hace
+   * en silencio.
+   */
+  const rolesPermitidos = allowedRoles.join(",");
+
   useEffect(() => {
     if (!isAuthenticated) {
       router.replace("/login");
@@ -19,13 +30,10 @@ export function useRequireRole(...allowedRoles: UserRole[]) {
     }
 
     // Autenticado pero sin el rol: vuelve al feed publico.
-    if (user && !allowedRoles.includes(user.role)) {
+    if (user && !rolesPermitidos.split(",").includes(user.role)) {
       router.replace("/(tabs)");
     }
-    // `allowedRoles` es un rest, asi que su identidad cambia en cada render;
-    // se compara por valor para no reejecutar el efecto sin motivo.
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [isAuthenticated, user, allowedRoles.join(",")]);
+  }, [isAuthenticated, user, rolesPermitidos]);
 }
 
 /** Protege pantallas que cualquier usuario autenticado puede usar. */

@@ -41,8 +41,12 @@ export function EventDateTimeField({
   minimumDate,
   maximumDate,
   error,
-  icon = mode === "date" ? "Fecha" : "Hora",
+  icon: iconoRecibido,
 }: EventDateTimeFieldProps) {
+  // El valor por defecto se calcula aqui y no en el destructurado: un ternario
+  // como default de parametro no lo sabe reordenar el compilador de React, y
+  // deja el componente entero sin memoizar.
+  const icon = iconoRecibido ?? (mode === "date" ? "Fecha" : "Hora");
   const colors = useAppColors();
   const { effectiveMode } = useAppTheme();
   const styles = useMemo(() => getStyles(colors, !!error), [colors, error]);

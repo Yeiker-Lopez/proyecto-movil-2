@@ -30,7 +30,11 @@ const TOAST_DURATION_MS = 2800;
 export function ToastProvider({ children }: { children: React.ReactNode }) {
   const colors = useAppColors();
   const [toast, setToast] = useState<ToastItem | null>(null);
-  const opacity = useRef(new Animated.Value(0)).current;
+  // `useState` con inicializador perezoso, no `useRef(...).current`: leer
+  // `.current` durante el render deja este contexto fuera del compilador de
+  // React. El valor se crea una sola vez igual, y aqui la estabilidad esta
+  // garantizada, que es justo lo que necesita una animacion.
+  const [opacity] = useState(() => new Animated.Value(0));
   const hideTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
   const counter = useRef(0);
 
