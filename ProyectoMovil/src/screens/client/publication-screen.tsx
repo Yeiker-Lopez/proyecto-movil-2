@@ -545,7 +545,9 @@ const getStyles = (
     borrar: {
       width: 40,
       height: 40,
-      borderRadius: 20,
+      // Mismo radio que el boton de volver: son dos controles de la misma
+      // cabecera y a distinto radio se leerian como piezas de sitios distintos.
+      borderRadius: 13,
       alignItems: "center",
       justifyContent: "center",
       backgroundColor: "rgba(10,16,26,0.30)",
