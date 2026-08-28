@@ -22,7 +22,7 @@ import { useToast } from "@/src/context/toast-context";
 import { getEventById } from "@/src/services/events-service";
 import { isFavorite, toggleFavorite } from "@/src/services/favorites-service";
 import type { EventItem } from "@/src/types";
-import { Fuente } from "@/constants/theme";
+import { Fuente, Type } from "@/constants/theme";
 
 const DESCRIPTION_LIMIT = 140;
 
@@ -135,7 +135,28 @@ export function EventDetailScreen({ id }: { id?: string }) {
         contentContainerStyle={styles.content}
         showsVerticalScrollIndicator={false}
       >
-        <StackBackHeader />
+        <StackBackHeader
+          derecha={
+            event.createdBy ? (
+              <Pressable
+                onPress={() =>
+                  router.push({
+                    pathname: "/organizer-profile",
+                    params: { id: event.createdBy },
+                  })
+                }
+                hitSlop={10}
+                style={styles.organizadorAvatar}
+                accessibilityRole="button"
+                accessibilityLabel={`Ver la página de ${event.organizer}`}
+              >
+                <Text style={styles.organizadorIniciales}>
+                  {event.organizer.slice(0, 2).toUpperCase()}
+                </Text>
+              </Pressable>
+            ) : null
+          }
+        />
         <Image source={{ uri: event.image }} style={styles.image} />
         <View style={styles.body}>
           <View style={styles.headerRow}>
@@ -224,9 +245,8 @@ const getStyles = (
   colors: typeof import("@/constants/theme").AppThemeColors.light,
 ) =>
   StyleSheet.create({
-    container: { flex: 1, backgroundColor: "transparent", },
+    container: { flex: 1, backgroundColor: "transparent" },
     content: { paddingBottom: 100 },
-    loadingText: { padding: 20, color: colors.heading },
     image: { height: 260, width: "100%" },
     body: {
       backgroundColor: colors.surface,
@@ -300,6 +320,29 @@ const getStyles = (
       fontFamily: Fuente.negrita,
       marginTop: 6,
       fontSize: 13,
+    },
+    /**
+     * Acceso a la pagina del organizador, en la esquina de la cabecera.
+     *
+     * Sin etiqueta: es la contrapartida de ponerlo ahi. A cambio no le quita
+     * sitio a nada y esta siempre en el mismo lugar, se haya hecho scroll o
+     * no. El nombre viaja en la etiqueta de accesibilidad.
+     */
+    organizadorAvatar: {
+      width: 38,
+      height: 38,
+      borderRadius: 19,
+      alignItems: "center",
+      justifyContent: "center",
+      backgroundColor: colors.primary,
+      borderWidth: 2,
+      borderColor: colors.background,
+    },
+    organizadorIniciales: {
+      ...Type.caption,
+      fontSize: 13,
+      fontFamily: Fuente.extra,
+      color: colors.heading,
     },
     infoCard: {
       backgroundColor: colors.background,

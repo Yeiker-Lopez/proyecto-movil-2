@@ -19,6 +19,10 @@ export default function OrganizerLayout() {
       <Stack.Screen name="attendees" options={{ headerShown: false }} />
       <Stack.Screen name="stats" options={{ headerShown: false }} />
       <Stack.Screen name="scan-qr" options={{ headerShown: false }} />
+      <Stack.Screen
+        name="create-publication"
+        options={{ headerShown: false }}
+      />
     </Stack>
   );
 }

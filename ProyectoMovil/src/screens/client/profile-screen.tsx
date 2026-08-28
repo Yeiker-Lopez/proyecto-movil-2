@@ -37,6 +37,7 @@ const loTuyoItems = [
   { label: "Mis entradas", action: "tickets", contador: "entradas" },
   { label: "Mis favoritos", action: "favorites", contador: "favoritos" },
   { label: "Historial de compras", action: "history" },
+  { label: "Organizadores que sigues", action: "following" },
 ];
 
 /** Solo para quien la API autoriza a publicar; a un cliente le daria 403. */
@@ -262,6 +263,9 @@ export function ProfileScreen() {
         break;
       case "account":
         router.push("/account");
+        break;
+      case "following":
+        router.push("/following");
         break;
       case "admin":
         router.push("/admin");
@@ -516,7 +520,7 @@ const getStyles = (
 ) =>
   StyleSheet.create({
     container: { flex: 1, backgroundColor: "transparent" },
-    content: { paddingBottom: 100 },
+    content: { paddingBottom: Space.lg },
     /* --- Carne de cuenta --- */
     carne: {
       marginHorizontal: Space.lg,

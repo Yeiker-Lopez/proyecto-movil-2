@@ -93,6 +93,18 @@ export default function RootLayout() {
 
                 <Stack.Screen name="account" options={{ headerShown: false }} />
                 <Stack.Screen
+                  name="following"
+                  options={{ headerShown: false }}
+                />
+                <Stack.Screen
+                  name="organizer-profile"
+                  options={{ headerShown: false }}
+                />
+                <Stack.Screen
+                  name="publication"
+                  options={{ headerShown: false }}
+                />
+                <Stack.Screen
                   name="notifications"
                   options={{ headerShown: false }}
                 />
