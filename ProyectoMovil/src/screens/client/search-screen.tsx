@@ -9,6 +9,7 @@ import React, {
 } from "react";
 import {
   ActivityIndicator,
+  FlatList,
   Keyboard,
   KeyboardAvoidingView,
   Platform,
@@ -202,159 +203,174 @@ export function SearchScreen() {
         style={styles.flex}
         keyboardVerticalOffset={0}
       >
-        <ScrollView
+        {/*
+          FlatList, no ScrollView: los resultados no tienen longitud acotada y
+          antes se montaban todos de golpe con `.map()`, cada uno con su imagen
+          remota. Era la ultima de las nueve listas sin virtualizar.
+
+          La cabecera va como **elemento**, no como funcion ni componente: el
+          buscador es un TextInput y VirtualizedList remonta una cabecera-funcion
+          en cada render, de modo que perderia el foco a cada tecla.
+        */}
+        <FlatList
           contentContainerStyle={[styles.content, { paddingTop: alturaBanda }]}
+          data={!loading && !error ? events : []}
+          keyExtractor={(evento) => evento.id}
           keyboardShouldPersistTaps="handled"
           showsVerticalScrollIndicator={false}
           keyboardDismissMode="on-drag"
-        >
-          <Text style={styles.titulo}>Explorar</Text>
+          initialNumToRender={6}
+          renderItem={({ item, index }) => (
+            <Animated.View
+              entering={FadeIn.delay(Math.min(index, 8) * 45).duration(280)}
+              style={styles.fila}
+            >
+              <EventCardHorizontal
+                event={item}
+                saved={false}
+                onPress={() => abrirEvento(item)}
+                onToggleSave={() => abrirEvento(item)}
+              />
+            </Animated.View>
+          )}
+          ListHeaderComponent={
+            <View>
+              <Text style={styles.titulo}>Explorar</Text>
 
-          {/*
-            El buscador va arriba, dentro del flujo. Antes flotaba sobre el
-            contenido y se solapaba con la barra de navegacion inferior, que
-            paso de flotante a fija.
-          */}
-          <View style={styles.barra}>
-            <Ionicons name="search" size={18} color={colors.secondaryText} />
-
-            <TextInput
-              ref={entrada}
-              value={texto}
-              onChangeText={setTexto}
-              placeholder="Busca eventos, lugares..."
-              placeholderTextColor={colors.secondaryText}
-              style={styles.barraInput}
-              returnKeyType="search"
-              autoCapitalize="sentences"
-              autoCorrect={false}
-              onSubmitEditing={() => Keyboard.dismiss()}
-            />
-
-            {texto.length > 0 ? (
-              <Pressable
-                onPress={() => setTexto("")}
-                hitSlop={10}
-                accessibilityRole="button"
-                accessibilityLabel="Borrar la búsqueda"
-              >
+              {/*
+                El buscador va arriba, dentro del flujo. Antes flotaba sobre el
+                contenido y se solapaba con la barra de navegacion inferior, que
+                paso de flotante a fija.
+              */}
+              <View style={styles.barra}>
                 <Ionicons
-                  name="close-circle"
+                  name="search"
                   size={18}
                   color={colors.secondaryText}
                 />
-              </Pressable>
-            ) : null}
-          </View>
 
-          {/* Fila de filtros. Sangra hasta el borde para que se vea que hay
-              mas contenido a la derecha sin necesidad de flechas. */}
-          <ScrollView
-            horizontal
-            showsHorizontalScrollIndicator={false}
-            contentContainerStyle={styles.pills}
-            style={styles.pillsScroll}
-          >
-            {FILTROS_RAPIDOS.map((filtro) => {
-              const seleccionado = activo === filtro.id;
+                <TextInput
+                  ref={entrada}
+                  value={texto}
+                  onChangeText={setTexto}
+                  placeholder="Busca eventos, lugares..."
+                  placeholderTextColor={colors.secondaryText}
+                  style={styles.barraInput}
+                  returnKeyType="search"
+                  autoCapitalize="sentences"
+                  autoCorrect={false}
+                  onSubmitEditing={() => Keyboard.dismiss()}
+                />
 
-              return (
-                <Pressable
-                  key={filtro.id}
-                  onPress={() => alternarFiltro(filtro.id)}
-                  style={[styles.pill, seleccionado && styles.pillActiva]}
-                  accessibilityRole="button"
-                  accessibilityState={{ selected: seleccionado }}
-                >
-                  <Text
-                    style={[
-                      styles.pillTexto,
-                      seleccionado && styles.pillTextoActivo,
-                    ]}
+                {texto.length > 0 ? (
+                  <Pressable
+                    onPress={() => setTexto("")}
+                    hitSlop={10}
+                    accessibilityRole="button"
+                    accessibilityLabel="Borrar la búsqueda"
                   >
-                    {filtro.etiqueta}
+                    <Ionicons
+                      name="close-circle"
+                      size={18}
+                      color={colors.secondaryText}
+                    />
+                  </Pressable>
+                ) : null}
+              </View>
+
+              {/* Fila de filtros. Sangra hasta el borde para que se vea que hay
+                  mas contenido a la derecha sin necesidad de flechas. Sigue
+                  siendo un ScrollView: es horizontal, no anida scroll vertical
+                  y son cinco elementos fijos. */}
+              <ScrollView
+                horizontal
+                showsHorizontalScrollIndicator={false}
+                contentContainerStyle={styles.pills}
+                style={styles.pillsScroll}
+              >
+                {FILTROS_RAPIDOS.map((filtro) => {
+                  const seleccionado = activo === filtro.id;
+
+                  return (
+                    <Pressable
+                      key={filtro.id}
+                      onPress={() => alternarFiltro(filtro.id)}
+                      style={[styles.pill, seleccionado && styles.pillActiva]}
+                      accessibilityRole="button"
+                      accessibilityState={{ selected: seleccionado }}
+                    >
+                      <Text
+                        style={[
+                          styles.pillTexto,
+                          seleccionado && styles.pillTextoActivo,
+                        ]}
+                      >
+                        {filtro.etiqueta}
+                      </Text>
+                    </Pressable>
+                  );
+                })}
+              </ScrollView>
+
+              <View style={styles.resultadosCabecera}>
+                <Text style={styles.resultadosTitulo}>
+                  {hayCriterio ? "Resultados" : "Toda la agenda"}
+                </Text>
+                {!loading && !error ? (
+                  <Text style={styles.resultadosCuenta}>
+                    {total} {total === 1 ? "evento" : "eventos"}
                   </Text>
-                </Pressable>
-              );
-            })}
-          </ScrollView>
-
-          <View style={styles.resultadosCabecera}>
-            <Text style={styles.resultadosTitulo}>
-              {hayCriterio ? "Resultados" : "Toda la agenda"}
-            </Text>
-            {!loading && !error ? (
-              <Text style={styles.resultadosCuenta}>
-                {total} {total === 1 ? "evento" : "eventos"}
-              </Text>
-            ) : null}
-          </View>
-
-          {loading ? <LoadingState message="Buscando..." /> : null}
-
-          {error ? (
-            <NetworkErrorState message={error} onRetry={cargarPrimeraPagina} />
-          ) : null}
-
-          {!loading && !error && events.length === 0 ? (
-            <View style={styles.vacio}>
-              <EmptyState
-                title="Nada por aquí"
-                description="Prueba con otras palabras o quita los filtros."
-                actionLabel="Ver todo"
-                onAction={() => {
-                  setTexto("");
-                  setActivo(null);
-                }}
-              />
-
-              <Text style={styles.sugerenciasTitulo}>PRUEBA CON</Text>
-              {SUGERENCIAS.map((sugerencia) => (
-                <Pressable
-                  key={sugerencia}
-                  onPress={() => setTexto(sugerencia)}
-                  style={styles.sugerencia}
-                >
-                  <Text style={styles.sugerenciaTexto}>{sugerencia}</Text>
-                  <Text style={styles.sugerenciaFlecha}>{Glyph.arrow}</Text>
-                </Pressable>
-              ))}
+                ) : null}
+              </View>
             </View>
-          ) : null}
+          }
+          ListEmptyComponent={
+            loading ? (
+              <LoadingState message="Buscando..." />
+            ) : error ? (
+              <NetworkErrorState message={error} onRetry={cargarPrimeraPagina} />
+            ) : (
+              <View style={styles.vacio}>
+                <EmptyState
+                  title="Nada por aquí"
+                  description="Prueba con otras palabras o quita los filtros."
+                  actionLabel="Ver todo"
+                  onAction={() => {
+                    setTexto("");
+                    setActivo(null);
+                  }}
+                />
 
-          {!loading && !error
-            ? events.map((evento, indice) => (
-                <Animated.View
-                  key={evento.id}
-                  entering={FadeIn.delay(Math.min(indice, 8) * 45).duration(
-                    280,
-                  )}
-                  style={styles.fila}
-                >
-                  <EventCardHorizontal
-                    event={evento}
-                    saved={false}
-                    onPress={() => abrirEvento(evento)}
-                    onToggleSave={() => abrirEvento(evento)}
-                  />
-                </Animated.View>
-              ))
-            : null}
-
-          {page < lastPage && !loading ? (
-            <Pressable
-              onPress={cargarMas}
-              style={styles.masBoton}
-              disabled={loadingMore}
-            >
-              {loadingMore ? (
-                <ActivityIndicator color={colors.primaryStrong} />
-              ) : (
-                <Text style={styles.masTexto}>Ver más eventos</Text>
-              )}
-            </Pressable>
-          ) : null}
-        </ScrollView>
+                <Text style={styles.sugerenciasTitulo}>PRUEBA CON</Text>
+                {SUGERENCIAS.map((sugerencia) => (
+                  <Pressable
+                    key={sugerencia}
+                    onPress={() => setTexto(sugerencia)}
+                    style={styles.sugerencia}
+                  >
+                    <Text style={styles.sugerenciaTexto}>{sugerencia}</Text>
+                    <Text style={styles.sugerenciaFlecha}>{Glyph.arrow}</Text>
+                  </Pressable>
+                ))}
+              </View>
+            )
+          }
+          ListFooterComponent={
+            page < lastPage && !loading ? (
+              <Pressable
+                onPress={cargarMas}
+                style={styles.masBoton}
+                disabled={loadingMore}
+              >
+                {loadingMore ? (
+                  <ActivityIndicator color={colors.primaryStrong} />
+                ) : (
+                  <Text style={styles.masTexto}>Ver más eventos</Text>
+                )}
+              </Pressable>
+            ) : null
+          }
+        />
       </KeyboardAvoidingView>
     </SafeAreaView>
   );
