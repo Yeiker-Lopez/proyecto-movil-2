@@ -1,6 +1,6 @@
 # Plan de acción — EventosManta
 
-**Estado:** ✅ **CERRADO** (con tres cabos sueltos) · **Última actualización:** 28 de agosto de 2026
+**Estado:** ✅ **CERRADO** (queda solo CORS) · **Última actualización:** 28 de agosto de 2026
 **Origen:** auditoría de código sobre el commit `14702aa`.
 **Reverificado** fase por fase el 28 de agosto de 2026 sobre `46655ee`, ya con el
 backend en ejecución. El detalle de esa comprobación está en *Estado actual verificado*.
@@ -12,26 +12,30 @@ backend en ejecución. El detalle de esa comprobación está en *Estado actual v
 >
 > | Fase | | Fase | |
 > |---|---|---|---|
-> | 1 · Entorno | ✅ | 9 · N+1 y Policy | ⚠️ 9.3 |
-> | 2 · Filtros de fecha | ✅ | 10.1 · Virtualizar (8/9) | ⚠️ |
-> | 3 · Código muerto | ✅ | 10.2 · Compilador | ✅ |
+> | 1 · Entorno | ✅ | 9 · N+1 y Policy | ✅ |
+> | 2 · Filtros de fecha | ✅ | 10.1 · Virtualizar (9/9) | ✅ |
+> | 3 · Código muerto | ✅ | 10.2 · Compilador (104/106) | ✅ |
 > | 4 · Formato con Pint | ✅ | 10.3 · Favoritos | ✅ |
 > | 5 · Roles y acceso | ✅ | 11 · Validaciones | ✅ |
 > | 6 · Paginación | ✅ | 12 · Pruebas (61) | ✅ backend |
 > | 7 · Contrato del QR | ✅ | 13 · Empaquetado | ⚠️ CORS |
 > | 8 · Endpoints organizador | ✅ | 14 · SafeAreaView | ✅ |
 >
-> ### Los tres cabos sueltos, verificados el 28 de agosto
+> ### Los tres cabos sueltos que quedaban, cerrados el 28 de agosto
 >
-> 1. **`search-screen.tsx` es la única de las nueve listas sin virtualizar.** La
->    cabecera anterior de este documento cantaba 9/9; son 8/9. La pantalla sigue con
->    `ScrollView` + `.map()` sobre `events` (línea 326), justo el patrón que la
->    Fase 10.1 vino a eliminar. Las otras ocho sí usan `FlatList`.
-> 2. **Fase 9.3 sin hacer.** El formateo de horas sigue triplicado:
->    `EventResource::formatearHora`, `TicketController::formatearHorario` —que además
->    lo repite dos veces en su cuerpo— y `Event::haFinalizado()`.
+> 1. **`search-screen.tsx` era la única de las nueve listas sin virtualizar** —la
+>    cabecera anterior cantaba 9/9 y eran 8/9—. Ya usa `FlatList`, con el buscador en
+>    `ListHeaderComponent` **como elemento**, según la regla 4 de más abajo.
+> 2. **Fase 9.3 hecha.** El formateo de horas, que estaba por triplicado, vive en
+>    `Event::formatearHora`.
 > 3. **`config/cors.php` con `allowed_origins => ['*']`**, sin variante para
->    producción. Ya figuraba abajo; sigue sin tocar.
+>    producción. **Sigue sin tocar**: es lo que permite desarrollar, y cerrarlo exige
+>    saber el dominio de producción. Es el único punto abierto de la Fase 13.
+>
+> Al cerrar el primero se auditó la cobertura del compilador de React en los 106
+> archivos, no solo en los 36 de la Fase 10.2: **quedaban 6 archivos fuera sin querer,
+> entre ellos los dos contextos que envuelven la aplicación entera.** Recuperados.
+> Detalle y causas nuevas, en la Fase 10.2.
 >
 > El resto de la Fase 13 sí se cerró: el `README` apunta al remoto correcto,
 > `package.json` se llama `eventsmanta`, el icono es PNG y `usesCleartextTraffic`
@@ -67,7 +71,8 @@ dedujo:
 | Suite del backend | `php artisan test` | **61 de 61 en verde** |
 | Formato del backend | `./vendor/bin/pint --test` | **passed** |
 | Retornos de carro sueltos | `perl` sobre `app/Http/Controllers/Api/*.php` | **0** en los 12 archivos |
-| Listas virtualizadas | `grep -c FlatList` en las 9 pantallas | **8 de 9** ← falta `search-screen` |
+| Listas virtualizadas | `grep -c FlatList` en las 9 pantallas | **9 de 9** |
+| Cobertura del compilador | `node scripts/auditar-compilador.js` | **104 de 106** (2 a propósito) |
 | PHP en PATH | `php -v` | ✅ 8.4.25 |
 | Composer en PATH | `composer -V` | ✅ 2.10.3 |
 | `vendor/` del backend | `ls EventosManta-API/vendor` | ✅ existe |
@@ -117,7 +122,7 @@ mensaje (consistencia con el historial existente).
 
 ## Reglas del proyecto
 
-Dos restricciones no evidentes. La primera ya provocó una regresión.
+Cuatro restricciones no evidentes. La primera ya provocó una regresión.
 
 ### 1. El compilador de React está activo y se desactiva en silencio
 
@@ -150,11 +155,21 @@ Construcciones que **desactivan** el compilador, comprobadas en este proyecto:
 | `try { … } finally { … }` | Si el `catch` no relanza, pon el código después del bloque |
 | `try` sin `catch` | Añade `catch` |
 | Ternarios, `??` o `?.` **dentro** de un `try` | Resuélvelos en variables antes del `try` |
-| Acceso a `ref.current` durante el render | Muévelo a un efecto o un manejador |
+| Acceso a `ref.current` durante el render | Muévelo a un efecto o un manejador. Si solo guardas un valor estable —un `Animated.Value`—, `useState` con inicializador perezoso |
+| Un ternario como valor por defecto de un parámetro | Calcúlalo en el cuerpo con `??` |
+| Una regla `react-hooks/*` desactivada en el archivo | Reescribe para no necesitar el `disable`: basta uno para perder el archivo entero |
 | `import()` dinámico | Sin alternativa: memoiza a mano ese archivo |
 
-**Antes de dar por buena una optimización de render, ejecuta la auditoría** (script en
-la Fase 10 pendiente). `tsc` y `eslint` no detectan nada de esto.
+**Antes de dar por buena una optimización de render, ejecuta la auditoría:**
+
+```bash
+node scripts/auditar-compilador.js              # todo el proyecto
+node scripts/auditar-compilador.js ruta/x.tsx   # un archivo
+```
+
+Sale con código 1 si alguno se ha caído. `tsc` y `eslint` no detectan nada de esto:
+las tres últimas filas de la tabla se descubrieron precisamente así, con seis archivos
+fuera del compilador sin que nada lo indicara.
 
 ### 2. Los finales de línea se van de las manos
 
@@ -257,6 +272,26 @@ Los 4 archivos restantes se memoizan a mano y **no deben forzarse**:
 
 **Resultado medido: de 28 a 32 de 36 automáticos, más 4 manuales.** 8 archivos
 tocados en lugar de 36.
+
+> **Ampliado el 28 de agosto de 2026.** Aquella medida cubría los 36 archivos con
+> `getStyles`, no el proyecto entero. Auditados los **106** `.tsx`, quedaban 8 fuera
+> —no 4—, y solo 2 a propósito. Los otros 6 se recuperaron: los dos contextos que
+> envuelven la aplicación (`auth-context`, `theme-context`), `toast-context`,
+> `scan-qr-screen`, `event-datetime-field` y `useRequireRole`. **Hoy: 104 de 106.**
+>
+> Los 2 restantes son `event-location-picker` y `event-map-preview`, fuera por el
+> `import()` dinámico que evita cargar `react-native-maps` cuando no hace falta.
+>
+> La auditoría ya no depende de recordar cómo se hacía:
+> `node scripts/auditar-compilador.js` la ejecuta sobre todo el proyecto y sale con
+> código 1 si algún archivo se ha caído. Dos causas nuevas, que no estaban en la
+> tabla de las *Reglas del proyecto*:
+>
+> | Construcción | Alternativa |
+> |---|---|
+> | `useRef(...).current` leído en el render | `useState` con inicializador perezoso |
+> | Un ternario como valor por defecto de un parámetro | Calcularlo en el cuerpo con `??` |
+> | Una regla `react-hooks/*` desactivada en el archivo | Reescribir para no necesitar el `disable` |
 
 ---
 
