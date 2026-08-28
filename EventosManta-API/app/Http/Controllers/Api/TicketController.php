@@ -322,18 +322,13 @@ class TicketController extends Controller
 
     private function formatearHorario(Event $evento): ?string
     {
+        $inicio = Event::formatearHora($evento->hora_inicio);
+        $fin = Event::formatearHora($evento->hora_fin);
 
-        $inicio = is_string($evento->hora_inicio)
-            ? substr($evento->hora_inicio, 0, 5)
-            : $evento->hora_inicio?->format('H:i');
-        $fin = is_string($evento->hora_fin)
-            ? substr($evento->hora_fin, 0, 5)
-            : $evento->hora_fin?->format('H:i');
         if ($inicio === null || $fin === null) {
             return null;
         }
 
         return "{$inicio} - {$fin}";
-
     }
 }

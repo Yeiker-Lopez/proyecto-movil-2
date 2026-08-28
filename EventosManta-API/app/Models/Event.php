@@ -97,11 +97,33 @@ class Event extends Model
 
     public function haFinalizado(): bool
     {
-        $horaFin = is_string($this->hora_fin)
-            ? $this->hora_fin
-            : $this->hora_fin->format('H:i:s');
+        $horaFin = self::formatearHora($this->hora_fin, 'H:i:s');
         $finEvento = Carbon::parse($this->fecha->toDateString().' '.$horaFin);
 
         return now()->greaterThan($finEvento);
+    }
+
+    /**
+     * Normaliza una hora que puede llegar como cadena o como objeto de fecha.
+     *
+     * Segun venga del modelo recien guardado o releido de la base, `hora_inicio` y
+     * `hora_fin` son un `string` («20:00:00») o un `CarbonInterface`. Esta distincion
+     * estaba resuelta por triplicado —en EventResource, en TicketController y aqui
+     * mismo—, y la copia de TicketController repetia ademas el ternario para cada una
+     * de las dos horas.
+     *
+     * @param  string  $formato  'H:i' para mostrar, 'H:i:s' para construir una fecha.
+     */
+    public static function formatearHora(mixed $hora, string $formato = 'H:i'): ?string
+    {
+        if ($hora === null) {
+            return null;
+        }
+
+        if (is_string($hora)) {
+            return substr($hora, 0, $formato === 'H:i:s' ? 8 : 5);
+        }
+
+        return $hora->format($formato);
     }
 }

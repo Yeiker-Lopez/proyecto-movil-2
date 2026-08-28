@@ -14,8 +14,8 @@ class EventResource extends JsonResource
      */
     public function toArray(Request $request): array
     {
-        $horaInicio = $this->formatearHora($this->hora_inicio);
-        $horaFin = $this->formatearHora($this->hora_fin);
+        $horaInicio = Event::formatearHora($this->hora_inicio);
+        $horaFin = Event::formatearHora($this->hora_fin);
         /*
          * Los agregados se toman **solo** de lo que haya cargado la consulta.
          *
@@ -62,17 +62,5 @@ class EventResource extends JsonResource
             'created_at' => $this->created_at?->toIso8601String(),
             'updated_at' => $this->updated_at?->toIso8601String(),
         ];
-    }
-
-    private function formatearHora(mixed $hora): ?string
-    {
-        if ($hora === null) {
-            return null;
-        }
-        if (is_string($hora)) {
-            return substr($hora, 0, 5);
-        }
-
-        return $hora->format('H:i');
     }
 }
