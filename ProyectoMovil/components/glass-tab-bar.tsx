@@ -9,6 +9,7 @@ import Animated, {
   withTiming,
 } from "react-native-reanimated";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
+import { CommonActions } from "@react-navigation/native";
 import type { BottomTabBarProps } from "@react-navigation/bottom-tabs";
 
 import { Fuente, Space, Type } from "@/constants/theme";
@@ -26,7 +27,14 @@ type NombreIcono = React.ComponentProps<typeof Ionicons>["name"];
  * Suma: relleno superior (10) + icono (23) + hueco (3) + etiqueta (14) +
  * relleno inferior (4).
  */
-export const TAB_BAR_HEIGHT = 54;
+/**
+ * Alto real de la pildora, en puntos.
+ *
+ * Lo usan las pantallas para reservar hueco debajo de su contenido y la
+ * burbuja para no meterse debajo. Subio de 54 a 64 al despegarla del borde:
+ * la pildora tiene ahora su propio relleno arriba y abajo.
+ */
+export const TAB_BAR_HEIGHT = 64;
 
 /**
  * Icono de cada pestana, por nombre de ruta.
@@ -88,7 +96,9 @@ function TabItem({ etiqueta, icono, activa, onPress }: ItemProps) {
   return (
     <Pressable
       onPress={onPress}
-      style={styles.item}
+      // La pestana se apaga mientras el dedo esta encima. Sin esa senal, un
+      // toque que tarda en navegar se siente como un toque perdido.
+      style={({ pressed }) => [styles.item, pressed && styles.itemPulsado]}
       accessibilityRole="button"
       accessibilityState={{ selected: activa }}
       accessibilityLabel={etiqueta}
@@ -136,58 +146,91 @@ export function GlassTabBar({
   // `tabBarItemStyle: { display: "none" }`.
   const visibles = state.routes.filter((route) => {
     const itemStyle = descriptors[route.key].options.tabBarItemStyle as
-      | { display?: string }
-      | undefined;
+      { display?: string } | undefined;
 
     return itemStyle?.display !== "none";
   });
 
   const rutaActiva = state.routes[state.index];
 
+  const separacion = Math.max(insets.bottom, Space.md);
+
   return (
-    <View
-      style={[
-        styles.wrapper,
-        { paddingBottom: Math.max(insets.bottom, Space.sm) },
-      ]}
-    >
-      {/* Cristal real: aqui si compensa el desenfoque, porque es un unico
-          componente fijo y no una lista de tarjetas. */}
-      <BlurView
-        intensity={Platform.OS === "android" ? 60 : 40}
-        tint={effectiveMode === "dark" ? "dark" : "light"}
-        style={StyleSheet.absoluteFill}
-      />
+    /*
+      La barra ocupa sitio de verdad en el layout: **no** va posicionada en
+      absoluto.
 
-      <View style={styles.fila}>
-        {visibles.map((route) => {
-          const { options } = descriptors[route.key];
-          const activa = route.key === rutaActiva?.key;
-          const etiqueta =
-            typeof options.title === "string" ? options.title : route.name;
+      Cuando lo estaba, React Navigation medía cero de alto para ella y la
+      pildora quedaba pintada fuera de los limites de su contenedor. Se veia
+      perfecta y no respondia a ningun toque, que es lo que estaba pasando.
 
-          const onPress = () => {
-            const evento = navigation.emit({
-              type: "tabPress",
-              target: route.key,
-              canPreventDefault: true,
-            });
+      El contenedor es transparente y solo reserva el hueco; la pildora flota
+      dentro de el con sus margenes y su sombra, asi que se ve igual. La unica
+      diferencia es que el contenido ya no pasa por debajo, cosa que ademas
+      evita que la barra tape nada.
+    */
+    <View style={[styles.zona, { paddingBottom: separacion }]}>
+      <View style={styles.wrapper}>
+        {/* El desenfoque va en su propia capa recortada: la pildora no puede
+            llevar `overflow: "hidden"` o se recortaria tambien su sombra. */}
+        <View style={styles.recorte}>
+          <BlurView
+            intensity={Platform.OS === "android" ? 60 : 40}
+            tint={effectiveMode === "dark" ? "dark" : "light"}
+            style={StyleSheet.absoluteFill}
+          />
+        </View>
 
-            if (!activa && !evento.defaultPrevented) {
-              navigation.navigate(route.name);
-            }
-          };
+        <View style={styles.fila}>
+          {visibles.map((route) => {
+            const { options } = descriptors[route.key];
+            const activa = route.key === rutaActiva?.key;
+            const etiqueta =
+              typeof options.title === "string" ? options.title : route.name;
 
-          return (
-            <TabItem
-              key={route.key}
-              etiqueta={etiqueta}
-              icono={iconoDe(route.name, activa)}
-              activa={activa}
-              onPress={onPress}
-            />
-          );
-        })}
+            const onPress = () => {
+              const evento = navigation.emit({
+                type: "tabPress",
+                target: route.key,
+                canPreventDefault: true,
+              });
+
+              if (activa || evento.defaultPrevented) {
+                return;
+              }
+
+              /*
+                Se despacha con `target: state.key` a proposito, y no con
+                `navigation.navigate(nombre)`.
+
+                Expo Router sustituye el enrutador de pestanas por uno propio
+                que empieza asi:
+
+                    if (action.target && action.target !== state.key)
+                      return null;
+
+                Una accion sin el `target` de **este** navegador se descarta en
+                silencio: ni error, ni aviso, ni navegacion. La barra respondia
+                al dedo y no pasaba nada. Es exactamente lo que hace la barra
+                original de React Navigation.
+              */
+              navigation.dispatch({
+                ...CommonActions.navigate({ name: route.name, merge: true }),
+                target: state.key,
+              });
+            };
+
+            return (
+              <TabItem
+                key={route.key}
+                etiqueta={etiqueta}
+                icono={iconoDe(route.name, activa)}
+                activa={activa}
+                onPress={onPress}
+              />
+            );
+          })}
+        </View>
       </View>
     </View>
   );
@@ -197,31 +240,66 @@ const getStyles = (
   colors: typeof import("@/constants/theme").AppThemeColors.light,
 ) =>
   StyleSheet.create({
+    /**
+     * Pildora flotante.
+     *
+     * `overflow: "hidden"` recorta el desenfoque a la forma redondeada; sin
+     * el, el cristal sale cuadrado por debajo de las esquinas. Y la sombra va
+     * en un contenedor aparte —`sombra`— porque en iOS una vista con
+     * `overflow: "hidden"` recorta tambien su propia sombra.
+     */
+    /** Franja transparente que reserva el hueco. Ver la nota del render. */
+    zona: {
+      backgroundColor: "transparent",
+      justifyContent: "flex-start",
+    },
     wrapper: {
-      position: "absolute",
-      left: 0,
-      right: 0,
-      bottom: 0,
+      marginHorizontal: Space.md,
+      height: TAB_BAR_HEIGHT,
+      borderRadius: 28,
+      borderWidth: 1,
+      borderColor: colors.border,
       backgroundColor: colors.surface,
-      borderTopWidth: StyleSheet.hairlineWidth,
-      borderTopColor: colors.border,
+      shadowColor: "#07131F",
+      shadowOpacity: 0.22,
+      shadowRadius: 22,
+      shadowOffset: { width: 0, height: 10 },
+      elevation: 14,
+    },
+    recorte: {
+      ...StyleSheet.absoluteFillObject,
+      borderRadius: 28,
       overflow: "hidden",
     },
     fila: {
+      flex: 1,
       flexDirection: "row",
-      paddingTop: Space.sm + 2,
+      /*
+        `stretch` y no `center`.
+
+        Con `center` cada pestana medía solo lo que mide su contenido —icono,
+        hueco y etiqueta: unos 41 puntos— y quedaba flotando en el centro de
+        una pildora de 64. Los once puntos de arriba y los once de abajo eran
+        pildora muerta: se ven como parte del boton y no responden. Con
+        `stretch` la pestana llega de borde a borde y todo lo que parece
+        pulsable lo es.
+      */
+      alignItems: "stretch",
+      paddingHorizontal: Space.xs,
     },
     item: {
       flex: 1,
       alignItems: "center",
       justifyContent: "center",
       gap: 3,
-      paddingBottom: Space.xs,
     },
+    itemPulsado: { opacity: 0.45 },
     /** Barra corta sobre la pestana activa. */
     barra: {
       position: "absolute",
-      top: -(Space.sm + 2),
+      // Dentro de la pildora: al estirar las pestanas, un valor negativo la
+      // sacaria por encima del cristal.
+      top: Space.sm,
       width: 26,
       height: 3,
       borderRadius: 2,

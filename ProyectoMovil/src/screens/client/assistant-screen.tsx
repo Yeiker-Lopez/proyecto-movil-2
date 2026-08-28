@@ -1,6 +1,6 @@
 import { Ionicons } from "@expo/vector-icons";
 import { useRouter } from "expo-router";
-import React, { useCallback, useEffect, useRef, useState } from "react";
+import React, { useCallback, useRef, useState } from "react";
 import {
   ActivityIndicator,
   Keyboard,
@@ -23,7 +23,6 @@ import { AssistantBackground } from "@/components/assistant-background";
 import { AssistantOrb } from "@/components/assistant-orb";
 import { AuthRequiredModal } from "@/components/auth-required-modal";
 import { EventCardHorizontal } from "@/components/event-card-horizontal";
-import { TAB_BAR_HEIGHT } from "@/components/glass-tab-bar";
 import { Fuente, Space, Type } from "@/constants/theme";
 import { usePreferences } from "@/src/context/preferences-context";
 import { useAppColors } from "@/src/context/theme-context";
@@ -77,36 +76,10 @@ export function AssistantScreen() {
   const [texto, setTexto] = useState("");
   const [pensando, setPensando] = useState(false);
   const [authPromptVisible, setAuthPromptVisible] = useState(false);
-  const [tecladoAbierto, setTecladoAbierto] = useState(false);
   const { reducirAnimaciones } = usePreferences();
 
   // `undefined` desactiva la animacion de entrada sin tocar el arbol.
   const entrada = reducirAnimaciones ? undefined : FadeInDown.duration(220);
-
-  /*
-    Mientras el teclado esta abierto, la barra de navegacion queda debajo de el
-    y su hueco sobra. Sin esto, `KeyboardAvoidingView` empuja el campo por
-    encima del teclado y ademas se le suma la reserva de la barra: el campo
-    acababa flotando a casi cien puntos del teclado y tapando las sugerencias.
-
-    En iOS se escucha `Will` y en Android `Did`: son los eventos que existen en
-    cada plataforma, y usar el que no toca deja el ajuste a destiempo.
-  */
-  useEffect(() => {
-    const abre = Keyboard.addListener(
-      Platform.OS === "ios" ? "keyboardWillShow" : "keyboardDidShow",
-      () => setTecladoAbierto(true),
-    );
-    const cierra = Keyboard.addListener(
-      Platform.OS === "ios" ? "keyboardWillHide" : "keyboardDidHide",
-      () => setTecladoAbierto(false),
-    );
-
-    return () => {
-      abre.remove();
-      cierra.remove();
-    };
-  }, []);
 
   const alFinal = useCallback(() => {
     // Sin el retardo, el desplazamiento ocurre antes de que el turno nuevo
@@ -329,11 +302,9 @@ export function AssistantScreen() {
         <View
           style={[
             styles.barraWrapper,
-            {
-              paddingBottom: tecladoAbierto
-                ? Space.sm
-                : insets.bottom + TAB_BAR_HEIGHT + Space.sm,
-            },
+            // La barra de pestanas ocupa sitio propio en el layout, asi que
+            // aqui ya no hay que reservarle nada.
+            { paddingBottom: Space.sm },
           ]}
         >
           <View style={styles.barra}>

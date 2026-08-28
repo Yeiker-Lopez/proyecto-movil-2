@@ -231,7 +231,7 @@ const getStyles = (
 ) =>
   StyleSheet.create({
     container: { flex: 1, backgroundColor: "transparent" },
-    content: { paddingBottom: 100 },
+    content: { paddingBottom: Space.lg },
     /**
      * Mismo patron que «Explorar» y «Asistente»: titulo grande directamente
      * sobre el fondo, sin banda blanca propia. La franja opaca partia la

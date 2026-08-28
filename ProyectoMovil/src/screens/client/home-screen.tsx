@@ -364,7 +364,8 @@ const getStyles = (
     container: { flex: 1, backgroundColor: "transparent" },
     // Deja sitio a la barra flotante para que la ultima seccion no quede
     // atrapada debajo del cristal.
-    content: { paddingBottom: 120 },
+    // La barra de pestanas ya reserva su hueco; aqui solo hace falta aire.
+    content: { paddingBottom: Space.lg },
     interruptor: { paddingHorizontal: Space.lg },
     accionFila: {
       paddingHorizontal: Space.lg,

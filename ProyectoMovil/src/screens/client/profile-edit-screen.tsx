@@ -12,6 +12,7 @@ import {
 import { SafeAreaView } from "react-native-safe-area-context";
 
 import { FormFieldError } from "@/components/form-field-error";
+import { StackBackHeader } from "@/components/stack-back-header";
 import { useAppColors } from "@/src/context/theme-context";
 import { useAuth } from "@/src/context/auth-context";
 import { useToast } from "@/src/context/toast-context";
@@ -83,11 +84,8 @@ export function ProfileEditScreen() {
   return (
     <SafeAreaView style={styles.container}>
       <ScrollView contentContainerStyle={styles.content}>
-        <Pressable onPress={() => router.back()} style={styles.backButton}>
-          <Text style={styles.backText}>← Volver</Text>
-        </Pressable>
+        <StackBackHeader title="Editar perfil" />
 
-        <Text style={styles.title}>Mi perfil</Text>
         <Text style={styles.subtitle}>
           Actualiza tu nombre y correo electrónico.
         </Text>
@@ -149,11 +147,8 @@ const getStyles = (
   colors: typeof import("@/constants/theme").AppThemeColors.light,
 ) =>
   StyleSheet.create({
-    container: { flex: 1, backgroundColor: "transparent", },
+    container: { flex: 1, backgroundColor: "transparent" },
     content: { padding: 20, paddingBottom: 32 },
-    backButton: { marginBottom: 12 },
-    backText: { color: colors.primaryStrong, fontSize: 15, fontWeight: "600", fontFamily: Fuente.semi },
-    title: { color: colors.heading, fontSize: 24, fontWeight: "800", fontFamily: Fuente.extra },
     subtitle: {
       color: colors.secondaryText,
       fontSize: 14,
@@ -163,7 +158,8 @@ const getStyles = (
     label: {
       color: colors.heading,
       fontSize: 14,
-      fontWeight: "700", fontFamily: Fuente.negrita,
+      fontWeight: "700",
+      fontFamily: Fuente.negrita,
       marginBottom: 6,
     },
     input: {
@@ -192,7 +188,8 @@ const getStyles = (
     infoValue: {
       color: colors.heading,
       fontSize: 15,
-      fontWeight: "700", fontFamily: Fuente.negrita,
+      fontWeight: "700",
+      fontFamily: Fuente.negrita,
       marginTop: 4,
     },
     saveButton: {
@@ -201,5 +198,10 @@ const getStyles = (
       paddingVertical: 14,
       alignItems: "center",
     },
-    saveText: { color: "#fff", fontWeight: "800", fontFamily: Fuente.extra, fontSize: 15 },
+    saveText: {
+      color: "#fff",
+      fontWeight: "800",
+      fontFamily: Fuente.extra,
+      fontSize: 15,
+    },
   });
